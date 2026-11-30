@@ -722,17 +722,17 @@ var monthIncome = (incomeCfg, month, monthNumber) => {
   return { rows, total: rows.reduce((t2, r) => t2 + r.amount, 0) };
 };
 var LIVING = "living";
-var allocation = (plan, month, income) => {
-  const val = (k) => int(month && month[k] !== void 0 ? month[k] : plan[k]);
-  const saved = Object.keys(plan).filter((k) => !k.startsWith("file") && k !== LIVING && typeof plan[k] === "number").reduce((s2, k) => s2 + val(k), 0);
-  const hasLiving = month ? month[LIVING] !== void 0 : plan[LIVING] !== void 0;
+var allocation = (plan2, month, income) => {
+  const val = (k) => int(month && month[k] !== void 0 ? month[k] : plan2[k]);
+  const saved = Object.keys(plan2).filter((k) => !k.startsWith("file") && k !== LIVING && typeof plan2[k] === "number").reduce((s2, k) => s2 + val(k), 0);
+  const hasLiving = month ? month[LIVING] !== void 0 : plan2[LIVING] !== void 0;
   const living = hasLiving ? val(LIVING) : income - saved;
   return { living, saved, income, gap: income - saved - living };
 };
-var computeMonth = ({ month, days, plan, daily, fixed, income, oneTime = null }) => {
+var computeMonth = ({ month, days, plan: plan2, daily, fixed, income, oneTime = null }) => {
   const has = (k) => !!month && month[k] !== void 0;
-  const savings = Object.keys(plan).filter((k) => !k.startsWith("file") && k !== LIVING && typeof plan[k] === "number").map((k) => [k, int(has(k) ? month[k] : plan[k])]);
-  const alloc = allocation(plan, month, income);
+  const savings = Object.keys(plan2).filter((k) => !k.startsWith("file") && k !== LIVING && typeof plan2[k] === "number").map((k) => [k, int(has(k) ? month[k] : plan2[k])]);
+  const alloc = allocation(plan2, month, income);
   const saved = alloc.saved;
   const dailyProps = [...new Set(daily.flatMap((x) => x.spending))];
   const custom = /* @__PURE__ */ new Set(), skipped = {};
@@ -790,9 +790,9 @@ var computeMonth = ({ month, days, plan, daily, fixed, income, oneTime = null })
   };
 };
 var spentOnDay = (fm, counts = () => true) => Object.keys(fm).filter((k) => !IGNORE.includes(k) && typeof fm[k] === "number" && counts(k)).reduce((s2, k) => s2 + (Number(fm[k]) || 0), 0);
-var investBuckets = (inv, plan, monthKey, fx = () => 0, base2 = "TWD") => {
+var investBuckets = (inv, plan2, monthKey, fx = () => 0, base2 = "TWD") => {
   const alloc = arr2(inv?.allocation);
-  if (!alloc.length || !(plan > 0)) return null;
+  if (!alloc.length || !(plan2 > 0)) return null;
   const keyOf2 = (c) => {
     const x = String(c ?? "").toLowerCase();
     const m = alloc.find((b) => String(b.key).toLowerCase() === x || String(b.label).toLowerCase() === x);
@@ -800,7 +800,7 @@ var investBuckets = (inv, plan, monthKey, fx = () => 0, base2 = "TWD") => {
   };
   let assigned = 0;
   const buckets = alloc.map((b, i) => {
-    const target = i === alloc.length - 1 ? plan - assigned : Math.floor(plan * (Number(b.pct) || 0) / 100);
+    const target = i === alloc.length - 1 ? plan2 - assigned : Math.floor(plan2 * (Number(b.pct) || 0) / 100);
     assigned += target;
     return { key: String(b.key).toLowerCase(), label: String(b.label ?? b.key), target, bought: 0 };
   });
@@ -876,12 +876,12 @@ var Store = class {
     const monthPath = this.monthNotePath(new Date(year, month, 1));
     const fm = this.fm(monthPath);
     const days = this.days(year, month);
-    const plan = this.fm(this.path(FILES.savings)) ?? {};
+    const plan2 = this.fm(this.path(FILES.savings)) ?? {};
     const inc = monthIncome(this.fm(this.path(FILES.income)), fm, month + 1);
     const dcfg = this.fm(this.path(FILES.daily));
     const daily = budgetItems(dcfg), oneTime = oneTimeOf(dcfg);
     const fixed = budgetItems(this.fm(this.path(FILES.fixed)));
-    return { monthPath, month: fm, days, plan, inc, daily, fixed, oneTime, M: computeMonth({ month: fm, days, plan, daily, fixed, income: inc.total, oneTime }) };
+    return { monthPath, month: fm, days, plan: plan2, inc, daily, fixed, oneTime, M: computeMonth({ month: fm, days, plan: plan2, daily, fixed, income: inc.total, oneTime }) };
   }
   // A day's note ("YYYY-MM-DD"), wherever it is filed in its month
   day(date) {
@@ -932,8 +932,8 @@ ${DAY_BODY}`);
   }
   // Every month note's amount for a savings-plan key (its own value, else the plan default); legacy = made before the living line
   monthLines(key) {
-    const plan = this.fm(this.path(FILES.savings)) ?? {};
-    return this.monthNotes().map((m) => ({ amount: Number(m.fm[key] !== void 0 ? m.fm[key] : plan[key]) || 0, legacy: m.fm[LIVING] === void 0 }));
+    const plan2 = this.fm(this.path(FILES.savings)) ?? {};
+    return this.monthNotes().map((m) => ({ amount: Number(m.fm[key] !== void 0 ? m.fm[key] : plan2[key]) || 0, legacy: m.fm[LIVING] === void 0 }));
   }
   // This month's amount for a savings-plan key: the month note's own value, else the plan default
   allocation(key, now = /* @__PURE__ */ new Date()) {
@@ -4254,6 +4254,74 @@ var fiveMin = (B) => withTicks({ ...emptyBars(), ohlc: true, ...B.pc ? { pc: B.p
 
 // src/ui/index.ts
 var import_obsidian11 = require("obsidian");
+
+// src/ui/morph.ts
+var STILL_ATTR = "data-zl-still";
+var STAND_IN = /* @__PURE__ */ new WeakMap();
+var onScreen = (el2) => {
+  let e = el2;
+  for (let i = 0; i < 50 && !e.isConnected && STAND_IN.has(e); i++) e = STAND_IN.get(e);
+  return e;
+};
+var plan = (o, n, ops) => {
+  if (o.hasAttribute(STILL_ATTR)) {
+    ops.push(() => o.replaceWith(n));
+    return true;
+  }
+  if (o.tagName !== n.tagName) return false;
+  if (o instanceof HTMLCanvasElement) {
+    ops.push(() => o.replaceWith(n));
+    return true;
+  }
+  if (o.dataset?.k !== n.dataset?.k) return false;
+  const oa = Array.from(o.attributes), na = Array.from(n.attributes);
+  if (oa.length !== na.length || na.some((a) => o.getAttribute(a.name) !== a.value)) {
+    ops.push(() => {
+      oa.forEach((a) => {
+        if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+      });
+      na.forEach((a) => {
+        if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+      });
+    });
+  }
+  const oc = Array.from(o.childNodes), nc = Array.from(n.childNodes);
+  if (oc.length !== nc.length) return false;
+  const keyed = (l) => l.length > 1 && l.every((c) => c instanceof HTMLElement && c.dataset.k !== void 0);
+  let olds = oc;
+  if (keyed(oc) && keyed(nc)) {
+    const by = new Map(oc.map((c) => [c.dataset.k, c]));
+    if (by.size !== oc.length) return false;
+    const order = nc.map((c) => by.get(c.dataset.k));
+    if (order.some((c) => !c)) return false;
+    olds = order;
+    if (olds.some((c, i) => c !== oc[i])) ops.push(() => {
+      o.append(...olds);
+    });
+  }
+  for (let i = 0; i < nc.length; i++) {
+    const a = olds[i], b = nc[i];
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType === Node.TEXT_NODE) {
+      if (a.nodeValue !== b.nodeValue) ops.push(() => {
+        a.nodeValue = b.nodeValue;
+      });
+      continue;
+    }
+    if (a.nodeType !== Node.ELEMENT_NODE) continue;
+    if (!plan(a, b, ops)) return false;
+  }
+  return true;
+};
+var morph = (o, n) => {
+  const ops = [];
+  if (!plan(o, n, ops)) return false;
+  ops.forEach((op) => op());
+  STAND_IN.set(n, o);
+  return true;
+};
+
+// src/ui/index.ts
 var h = (parent, tag, cls, text2) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -4265,6 +4333,7 @@ var adopt = (parent, el2) => {
   if (el2.isConnected && el2.parentElement !== parent) {
     const still = el2.cloneNode(true);
     if (el2 instanceof HTMLCanvasElement && still instanceof HTMLCanvasElement) still.getContext("2d")?.drawImage(el2, 0, 0);
+    still.setAttribute(STILL_ATTR, "");
     el2.replaceWith(still);
   }
   parent.appendChild(el2);
@@ -8786,8 +8855,8 @@ var mixPage = (x) => {
   el2.addClass("zl-c-stack");
   const fab = { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(void 0, el2) };
   const sel = /* @__PURE__ */ new Date(), mk = `${sel.getFullYear()}-${String(sel.getMonth() + 1).padStart(2, "0")}`;
-  const { plan, month } = ctx.plugin.store.monthData(sel.getFullYear(), sel.getMonth());
-  const amt = Number(month?.[PLAN_KEY] ?? plan[PLAN_KEY]) || 0;
+  const { plan: plan2, month } = ctx.plugin.store.monthData(sel.getFullYear(), sel.getMonth());
+  const amt = Number(month?.[PLAN_KEY] ?? plan2[PLAN_KEY]) || 0;
   const bs = investBuckets(ctx.plugin.store.fm(ctx.plugin.store.path(FILES.invest)), amt, mk, x.fx, x.cur);
   const toBuy = bs ? bs.reduce((s2, b) => s2 + Math.max(0, b.target - b.bought), 0) : null;
   summary(el2, { key: "mix", label: t("iCashWait"), value: num(x.cash), items: toBuy !== null ? [[t("iToBuy"), num(toBuy)]] : [] });
@@ -10149,12 +10218,12 @@ var assetPage = (x, p) => {
     const it = h(r, "div");
     return [h(it, "span", "zl-sum-k", k.toUpperCase()), h(it, "span", "zl-sum-v" + (hot ? " is-hot" : ""), v)];
   });
-  const plan = r.lastElementChild;
-  plan.addClass("zl-hold-go");
-  plan.toggleClass("is-dim", !p.dca);
-  plan.setAttr("role", "button");
-  plan.setAttr("aria-label", t("iPlanT"));
-  plan.addEventListener("click", (e) => {
+  const plan2 = r.lastElementChild;
+  plan2.addClass("zl-hold-go");
+  plan2.toggleClass("is-dim", !p.dca);
+  plan2.setAttr("role", "button");
+  plan2.setAttr("aria-label", t("iPlanT"));
+  plan2.addEventListener("click", (e) => {
     e.preventDefault();
     x.editPlan(p);
   });
@@ -10690,8 +10759,8 @@ var investPage = {
     const held = [...P.positions.filter((p) => p.shares > 0).map((p) => prices.symbol(p.ticker)), ...P.watch.map((w) => prices.symbol(w))];
     prices.refresh([...held, ...curs.map((c) => prices.fxSymbol(c, cur))]);
     prices.track(held);
-    const plan = store.fm(store.path(FILES.savings)) ?? {};
-    const contributed = store.monthNotes().reduce((s2, m) => s2 + (Number(m.fm[PLAN_KEY] !== void 0 ? m.fm[PLAN_KEY] : plan[PLAN_KEY]) || 0), 0);
+    const plan2 = store.fm(store.path(FILES.savings)) ?? {};
+    const contributed = store.monthNotes().reduce((s2, m) => s2 + (Number(m.fm[PLAN_KEY] !== void 0 ? m.fm[PLAN_KEY] : plan2[PLAN_KEY]) || 0), 0);
     const ACC = store.path(ACCOUNTS_FILE);
     const A = buildAccounts(store.fm(ACC));
     const cash = investCash(A.list, P.buckets.map((b) => b.key)) ?? contributed - P.bought;
@@ -11035,6 +11104,7 @@ var investPage = {
       });
     };
     const search = (from, pick, ask) => {
+      from = onScreen(from);
       const src = ctx.plugin.search, held2 = () => xs.P.positions.filter((p) => p.shares > 0).map((p) => p.ticker);
       openSearch(from, src, {
         mine: (q) => {
@@ -11785,7 +11855,7 @@ var editAllocation = (ctx, key, what) => {
 
 // src/calc/goals.ts
 var list4 = (v) => (Array.isArray(v) ? v : v ? [v] : []).filter((x) => x && typeof x === "object");
-var planSaved = (months, plan, key) => months.reduce((s2, m) => s2 + int(m.fm[key] !== void 0 ? m.fm[key] : plan[key]), 0);
+var planSaved = (months, plan2, key) => months.reduce((s2, m) => s2 + int(m.fm[key] !== void 0 ? m.fm[key] : plan2[key]), 0);
 var lineHeld = (accounts, key) => {
   const own = accounts.filter((a) => a.line === key);
   return own.length ? own.reduce((s2, a) => s2 + a.balance, 0) : null;
@@ -11939,18 +12009,18 @@ var daysSince = (d, now = /* @__PURE__ */ new Date()) => {
 var netWorth = (plugin) => {
   const { store, settings, prices } = plugin;
   const cur = settings.baseCurrency;
-  const plan = store.fm(store.path(FILES.savings)) ?? {};
+  const plan2 = store.fm(store.path(FILES.savings)) ?? {};
   const months = store.monthNotes();
   const A = buildAccounts(store.fm(store.path(ACCOUNTS_FILE)));
-  const G = buildGoals(store.fm(store.path(FILES.goals)), (key) => planSaved(months, plan, key), (key) => lineHeld(A.list, key));
+  const G = buildGoals(store.fm(store.path(FILES.goals)), (key) => planSaved(months, plan2, key), (key) => lineHeld(A.list, key));
   const inv = store.fm(store.path(FILES.invest));
   const fb = inv?.fx_fallback ?? {};
   const P = buildPortfolio(inv, (tk) => prices.price(tk), (c) => prices.fx(c, cur, fb), "", cur);
-  const d = computeDebt(store.fm(store.path(FILES.debt)), Number(plan.student_loan) || 0, store.monthLines("student_loan"), /* @__PURE__ */ new Date());
+  const d = computeDebt(store.fm(store.path(FILES.debt)), Number(plan2.student_loan) || 0, store.monthLines("student_loan"), /* @__PURE__ */ new Date());
   const L2 = buildLedger(store.fm(store.path(FILES.ledger))?.ledger);
   const parts = [
     { key: "goals", label: t("nwFunds"), value: G.totalSaved },
-    { key: "invest", label: t("nwInvest"), value: P.value + (investCash(A.list, P.buckets.map((b) => b.key)) ?? planSaved(months, plan, "investment") - P.bought) },
+    { key: "invest", label: t("nwInvest"), value: P.value + (investCash(A.list, P.buckets.map((b) => b.key)) ?? planSaved(months, plan2, "investment") - P.bought) },
     ...d.exists && d.grace ? [{ key: "debt", label: t("nwLoanSavings"), value: lineHeld(A.list, "student_loan") ?? d.toInvestment + d.loanPrep }] : [],
     { key: "ledger", label: t("nwFriends"), value: L2.net },
     ...d.exists ? [{ key: "debt", label: t("nwDebt"), value: -d.balance }] : []
@@ -12390,10 +12460,10 @@ var goalsPage = {
     const { store, settings } = ctx.plugin;
     const cur = settings.baseCurrency;
     const CFG = store.path(FILES.goals);
-    const plan = store.fm(store.path(FILES.savings)) ?? {};
+    const plan2 = store.fm(store.path(FILES.savings)) ?? {};
     const months = store.monthNotes();
     const A = buildAccounts(store.fm(store.path(ACCOUNTS_FILE)));
-    const G = buildGoals(store.fm(CFG), (key2) => planSaved(months, plan, key2), (key2) => lineHeld(A.list, key2));
+    const G = buildGoals(store.fm(CFG), (key2) => planSaved(months, plan2, key2), (key2) => lineHeld(A.list, key2));
     const updateGoal = (name, fn) => store.update(CFG, (f) => {
       const g = (Array.isArray(f.goals) ? f.goals : []).find((x) => x.name === name);
       if (g) fn(g);
@@ -12714,7 +12784,7 @@ var logPage = {
     if (key.startsWith("amt:") || key.startsWith("amt1:")) return dayAmountPage(ctx, key);
     if (key === "items") return itemsPage(ctx);
     if (key.startsWith("items:")) return itemGroupPage(ctx, Number(key.slice(6)));
-    const { monthPath, month, days, plan, inc, daily, fixed, oneTime, M } = store.monthData(sel.year, sel.month);
+    const { monthPath, month, days, plan: plan2, inc, daily, fixed, oneTime, M } = store.monthData(sel.year, sel.month);
     const gotoMonth = (y, m) => {
       ctx.plugin.logMonth = { year: y, month: m };
       ctx.goTab("log");
@@ -12739,7 +12809,7 @@ var logPage = {
     const editAmount = (title, value, save, _neg = false, note) => openPad(ctx, { title, sub: label, current: value, cur, setOnly: true, note, save: async (n) => {
       await save(n);
     } });
-    const x = { ctx, cur, label, month, M, inc, plan, writeMonth, editAmount };
+    const x = { ctx, cur, label, month, M, inc, plan: plan2, writeMonth, editAmount };
     if (key === "income") return incomePage(x);
     if (key === "savings") return savingsPage(x);
     if (key === "fixed") return fixedPage(x);
@@ -13031,10 +13101,10 @@ var savingsPage = (x) => {
     const owner = k === "investment" ? "invest" : k === "student_loan" ? "debt" : goalFunds.includes(k) ? "goals" : null;
     return { k: cap2(k), v: num(v), dim: !v, onTap: owner ? () => ctx.goTab(owner) : void 0 };
   }));
-  const plan = Number(M.savings.find(([k]) => k === "investment")?.[1]) || 0;
+  const plan2 = Number(M.savings.find(([k]) => k === "investment")?.[1]) || 0;
   const sel = ctx.plugin.logMonth;
   const inv = store.fm(store.path(FILES.invest));
-  const buckets = investBuckets(inv, plan, `${sel.year}-${String(sel.month + 1).padStart(2, "0")}`, (c) => ctx.plugin.prices.fx(c, cur, inv?.fx_fallback ?? {}), cur);
+  const buckets = investBuckets(inv, plan2, `${sel.year}-${String(sel.month + 1).padStart(2, "0")}`, (c) => ctx.plugin.prices.fx(c, cur, inv?.fx_fallback ?? {}), cur);
   if (buckets) {
     const bg = h(el2, "div", "zl-c-group");
     sec(bg, t("investThisMonth").toUpperCase());
@@ -13531,7 +13601,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
       e.stale = true;
     });
     liveTick(opening === void 0);
-    void this.render(k).finally(() => {
+    void this.render(k, true).finally(() => {
       liveTick(false);
       if (opening && this.key() === k) this.scrollEl.querySelectorAll(".zl-board").forEach((b) => b.dispatchEvent(new Event("zl-replay")));
     });
@@ -13543,7 +13613,8 @@ var LedgerView = class extends import_obsidian17.ItemView {
     this.buildTabs();
     this.draw();
   }
-  async render(key) {
+  // live: a price redraw (no note changed): the page on screen may be patched in place (mount)
+  async render(key, live = false) {
     const [tab, ...rest] = key.split("/");
     const frame = this.router.stack(tab).find((f) => f.key === rest.join("/")) ?? { key: "root", title: "" };
     const mine = (this.tokens.get(key) ?? 0) + 1;
@@ -13578,9 +13649,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
     const old = this.cache.get(key);
     const entry = { out, scroll: old?.scroll ?? 0, stale: false };
     this.cache.set(key, entry);
-    if (this.key() === key) this.mount(key, entry, false);
+    if (this.key() === key) this.mount(key, entry, false, live);
   }
-  mount(key, e, restoreScroll) {
+  mount(key, e, restoreScroll, live = false) {
     const prev = this.cache.get(this.shown);
     if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
     this.scrollSaved = false;
@@ -13598,8 +13669,20 @@ var LedgerView = class extends import_obsidian17.ItemView {
     }
     e.out.el.dataset.page = key;
     e.out.el.toggleClass("zl-invest", this.router.tab === "invest");
-    this.scrollEl.replaceChildren(e.out.el);
-    this.animateIn(e.out.el);
+    const cur = this.scrollEl.firstElementChild;
+    if (same && live && !restoreScroll && /^invest\/(holdings|watch)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+      const short2 = cur.hasClass("is-short");
+      cur.removeClass("is-short");
+      if (morph(cur, e.out.el)) e.out = { ...e.out, el: cur };
+      else {
+        cur.toggleClass("is-short", short2);
+        this.plugin.debug.note(`live ${key}: swapped (shape changed)`);
+      }
+    }
+    if (this.scrollEl.firstElementChild !== e.out.el) {
+      this.scrollEl.replaceChildren(e.out.el);
+      this.animateIn(e.out.el);
+    }
     this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
     this.appEl.toggleClass("is-still", !!e.out.still);
     this.shown = key;
