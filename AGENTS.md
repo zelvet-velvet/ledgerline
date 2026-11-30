@@ -6,6 +6,7 @@ Ledgerline is an Obsidian plugin: a personal finance app (Log, Debt, Goals, Ledg
 - The work log (status, plan, test checklists) is the project's Folio vault, `../ledgerline-folio`, if it sits next to this repo. Its commands (`/cmd-sync`, `/cmd-rollover`, …) are linked in as skills; read `../ledgerline-folio/LLM/DEV_STATUS.md` at the start of a session.
 - UI work: read `Docs/Design/Design Rules/Design Rules.md` (the core), then only the topic notes its index lists for what you build, then that page's Vellum screen in `Docs/Design/Ledgerline/` and its source file. Reuse the shared parts named there; a new shared rule goes into its topic note first.
 - New pages are proposed as Vellum screens marked mock (`"mock": true`) and picked before they are built.
+- Before reading or writing a Vellum screen, read `Docs/Design/VELLUM.md`: the screen format and workflow (mocks, `_before/`, `_edited/`, marks), written by the installed Vellum. Don't edit it; Vellum rewrites it on each update.
 
 ## Rules
 - **Never put real financial data in this repo** (amounts, names, accounts, holdings, keys): it is public. The demo data is made up; tests use made-up numbers.
