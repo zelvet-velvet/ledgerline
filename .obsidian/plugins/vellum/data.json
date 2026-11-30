@@ -1,5 +1,5 @@
 {
-  "folder": "Docs/Design/Screens",
+  "folder": "Docs/Design/Ledgerline",
   "colors": {
     "paper": "var(--ze-bg, var(--background-secondary))",
     "text": "var(--ze-text, var(--text-normal))",
@@ -9,6 +9,48 @@
     "loud": "var(--ze-accent, var(--color-red))",
     "accent": "var(--interactive-accent)"
   },
+  "ui": {},
+  "uiThemes": {
+    "Light": {
+      "panels": "#ECE9E1",
+      "side": "#E3DFD5",
+      "hover": "#1C1B1914",
+      "device": "#E3DFD5",
+      "field": "#F6F3EC",
+      "border": "#D5D1C7",
+      "borderh": "#6D6A63",
+      "text": "#1C1B19",
+      "muted": "#6D6A63",
+      "faint": "#8C887F",
+      "onaccent": "#F6F3EC",
+      "accent": "#E8461F",
+      "accenth": "#D13C17",
+      "red": "#C4314B",
+      "mock": "#4F7FEA",
+      "changed": "#D69E00",
+      "edited": "#2C9A55"
+    },
+    "Dark": {
+      "panels": "#1F1F22",
+      "side": "#18181B",
+      "hover": "#E6E3DC14",
+      "device": "#18181B",
+      "field": "#18181B",
+      "border": "#36363B",
+      "borderh": "#96969B",
+      "text": "#E6E3DC",
+      "muted": "#96969B",
+      "faint": "#77777C",
+      "onaccent": "#1F1F22",
+      "accent": "#FF5C38",
+      "accenth": "#FF7552",
+      "red": "#E5484D",
+      "mock": "#7FA6FF",
+      "changed": "#F2C94C",
+      "edited": "#5DD39E"
+    }
+  },
+  "uiTheme": "Light",
   "fonts": {
     "ui": "var(--ze-font-ui, \"ZL IBM Plex Mono\", ui-monospace, monospace)",
     "display": "var(--ze-font-display, \"ZL Anton\", Impact, sans-serif)",
@@ -24,5 +66,50 @@
     "frame": true,
     "others": true,
     "guides": true
-  }
+  },
+  "measure": {
+    "content": "hide",
+    "weight": 1.5,
+    "stripes": "custom",
+    "grid": true,
+    "far": "faint",
+    "dim": 40,
+    "frames": "dashed",
+    "strength": 100,
+    "hatch": 6,
+    "hatchW": 2.5,
+    "hatchS": 30,
+    "step": 0,
+    "farAt": 25
+  },
+  "edit": {
+    "arrow": 1,
+    "hold": true,
+    "markSize": 11,
+    "labelSize": 11,
+    "noteW": 0,
+    "noteStack": true
+  },
+  "keys": {},
+  "news": true,
+  "seen": "0.13.2",
+  "themeKeys": [
+    "panels",
+    "side",
+    "hover",
+    "device",
+    "field",
+    "border",
+    "borderh",
+    "text",
+    "muted",
+    "faint",
+    "onaccent",
+    "accent",
+    "accenth",
+    "red",
+    "mock",
+    "changed",
+    "edited"
+  ]
 }

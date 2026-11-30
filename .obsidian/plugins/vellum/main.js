@@ -23,32 +23,39 @@ __export(main_exports, {
   default: () => VellumPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian5 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 
 // src/editor.ts
 var import_obsidian3 = require("obsidian");
 
 // src/devices.ts
+var KINDS = [["phone", "Phone"], ["tablet", "Tablet"], ["window", "Window"], ["web", "Web page"]];
 var DEVICES = [
-  { id: "iphone-air", brand: "Apple", name: "iPhone Air", w: 420, h: 912, radius: 62, cut: "island", top: 68, bottom: 34, side: { left: 68, bottom: 21 } },
-  { id: "iphone-16-pro", brand: "Apple", name: "iPhone 16 Pro / 17 / 17 Pro", w: 402, h: 874, radius: 62, cut: "island", top: 62, bottom: 34, side: { left: 62, bottom: 21 } },
-  { id: "iphone-16-pro-max", brand: "Apple", name: "iPhone 16 Pro Max / 17 Pro Max", w: 440, h: 956, radius: 62, cut: "island", top: 62, bottom: 34, side: { left: 62, bottom: 21 } },
-  { id: "iphone-16", brand: "Apple", name: "iPhone 16", w: 393, h: 852, radius: 55, cut: "island", top: 59, bottom: 34, side: { left: 59, bottom: 21 } },
-  { id: "iphone-14", brand: "Apple", name: "iPhone 13 / 14", w: 390, h: 844, radius: 47, cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
-  { id: "iphone-12-pro-max", brand: "Apple", name: "iPhone 12 Pro Max", w: 428, h: 926, radius: 53, cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
-  { id: "iphone-12", brand: "Apple", name: "iPhone 12 / 12 Pro", w: 390, h: 844, radius: 47, cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
-  { id: "iphone-12-mini", brand: "Apple", name: "iPhone 12 mini", w: 375, h: 812, radius: 44, cut: "notch", top: 50, bottom: 34, side: { left: 50, bottom: 21 } },
-  { id: "iphone-se", brand: "Apple", name: "iPhone SE", w: 375, h: 667, radius: 0, cut: "none", top: 20, bottom: 0, side: { left: 0, bottom: 0 } },
-  { id: "pixel-8", brand: "Google", name: "Pixel 8", w: 412, h: 915, radius: 40, cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } },
-  { id: "galaxy-s24", brand: "Samsung", name: "Galaxy S24 / S25", w: 360, h: 780, radius: 36, cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } }
+  { id: "iphone-air", brand: "Apple", name: "iPhone Air", w: 420, h: 912, radius: 62, kind: "phone", cut: "island", top: 68, bottom: 34, side: { left: 68, bottom: 21 } },
+  { id: "iphone-16-pro", brand: "Apple", name: "iPhone 16 Pro / 17 / 17 Pro", w: 402, h: 874, radius: 62, kind: "phone", cut: "island", top: 62, bottom: 34, side: { left: 62, bottom: 21 } },
+  { id: "iphone-16-pro-max", brand: "Apple", name: "iPhone 16 Pro Max / 17 Pro Max", w: 440, h: 956, radius: 62, kind: "phone", cut: "island", top: 62, bottom: 34, side: { left: 62, bottom: 21 } },
+  { id: "iphone-16", brand: "Apple", name: "iPhone 16", w: 393, h: 852, radius: 55, kind: "phone", cut: "island", top: 59, bottom: 34, side: { left: 59, bottom: 21 } },
+  { id: "iphone-14", brand: "Apple", name: "iPhone 13 / 14", w: 390, h: 844, radius: 47, kind: "phone", cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
+  { id: "iphone-12-pro-max", brand: "Apple", name: "iPhone 12 Pro Max", w: 428, h: 926, radius: 53, kind: "phone", cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
+  { id: "iphone-12", brand: "Apple", name: "iPhone 12 / 12 Pro", w: 390, h: 844, radius: 47, kind: "phone", cut: "notch", top: 47, bottom: 34, side: { left: 47, bottom: 21 } },
+  { id: "iphone-12-mini", brand: "Apple", name: "iPhone 12 mini", w: 375, h: 812, radius: 44, kind: "phone", cut: "notch", top: 50, bottom: 34, side: { left: 50, bottom: 21 } },
+  { id: "iphone-se", brand: "Apple", name: "iPhone SE", w: 375, h: 667, radius: 0, kind: "phone", cut: "none", top: 20, bottom: 0, side: { left: 0, bottom: 0 } },
+  { id: "pixel-8", brand: "Google", name: "Pixel 8", w: 412, h: 915, radius: 40, kind: "phone", cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } },
+  { id: "galaxy-s24", brand: "Samsung", name: "Galaxy S24 / S25", w: 360, h: 780, radius: 36, kind: "phone", cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } }
 ];
-DEVICES.push({ id: "galaxy-s25-ultra", brand: "Samsung", name: "Galaxy S25 Ultra", w: 412, h: 891, radius: 24, cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } });
-var customDevice = (w, h) => ({ id: `custom-${w}x${h}`, brand: "Custom", name: `Custom ${w} \xD7 ${h}`, w, h, radius: 40, cut: "none", top: 44, bottom: 24, side: { left: 0, bottom: 20 } });
+DEVICES.push({ id: "galaxy-s25-ultra", brand: "Samsung", name: "Galaxy S25 Ultra", w: 412, h: 891, radius: 24, kind: "phone", cut: "hole", top: 32, bottom: 24, side: { left: 32, bottom: 24 } });
+var customDevice = (w, h, kind = "phone") => {
+  const id = `custom-${w}x${h}${kind === "phone" ? "" : `-${kind}`}`, name = `Custom ${w} \xD7 ${h}`;
+  if (kind === "phone") return { id, brand: "Custom", name, kind, w, h, radius: 40, cut: "none", top: 44, bottom: 24, side: { left: 0, bottom: 20 } };
+  if (kind === "tablet") return { id, brand: "Custom", name, kind, w, h, radius: 18, cut: "none", top: 24, bottom: 20, side: { left: 0, bottom: 20 } };
+  return { id, brand: "Custom", name, kind, w, h, radius: 0, cut: "none", top: 0, bottom: 0, side: { left: 0, bottom: 0 } };
+};
 var deviceOf = (id) => {
-  const m = /^custom-(\d{3,4})x(\d{3,4})$/.exec(id ?? "");
-  if (m) return customDevice(Number(m[1]), Number(m[2]));
+  const m = /^custom-(\d{3,4})x(\d{3,4})(?:-(tablet|window|web))?$/.exec(id ?? "");
+  if (m) return customDevice(Number(m[1]), Number(m[2]), m[3] ?? "phone");
   return DEVICES.find((d) => d.id === id) ?? DEVICES[0];
 };
+var barOf = (d) => d.kind === "phone" || d.kind === "tablet" ? "ios" : "none";
 var framed = (d, radius) => radius === void 0 ? d : { ...d, radius };
 var screenOf = (d, side) => side ? { W: d.h, H: d.w, safe: { top: 0, left: d.side.left, right: d.side.left, bottom: d.side.bottom } } : { W: d.w, H: d.h, safe: { top: d.top, left: 0, right: 0, bottom: d.bottom } };
 
@@ -87,6 +94,10 @@ var parseDoc = (source) => {
       if (Array.isArray(p.marks)) {
         q.marks = p.marks.filter((m) => m && typeof m.id === "string" && ["note", "area", "line"].includes(m.kind) && typeof m.x === "number" && typeof m.y === "number");
         if (!q.marks.length) delete q.marks;
+        for (const m of q.marks ?? []) {
+          for (const k of ["tx", "ty"]) if (m[k] !== void 0 && (typeof m[k] !== "number" || m.kind !== "note")) delete m[k];
+          if (m.side !== void 0 && (m.kind !== "note" || !["left", "right", "above", "below"].includes(m.side))) delete m.side;
+        }
       } else delete q.marks;
       return q;
     });
@@ -95,13 +106,40 @@ var parseDoc = (source) => {
     if (sf) doc.safe = sf;
     if (sl) doc.safeLand = sl;
     frameOfDoc(v, doc);
+    coloursOfDoc(v, doc);
     return { doc };
   } catch (e) {
     return { doc: empty, error: `The vellum JSON could not be read: ${e.message}` };
   }
 };
-var serialiseDoc = (d) => `{"id": ${JSON.stringify(d.id)}, "device": ${JSON.stringify(d.device)}, ` + (d.safe ? `"safe": ${JSON.stringify(d.safe)}, ` : "") + (d.safeLand ? `"safeLand": ${JSON.stringify(d.safeLand)}, ` : "") + (d.radius !== void 0 ? `"radius": ${d.radius}, ` : "") + (d.bar ? `"bar": ${JSON.stringify(d.bar)}, ` : "") + `"pages": [
+var serialiseDoc = (d) => `{"id": ${JSON.stringify(d.id)}, "device": ${JSON.stringify(d.device)}, ` + (d.safe ? `"safe": ${JSON.stringify(d.safe)}, ` : "") + (d.safeLand ? `"safeLand": ${JSON.stringify(d.safeLand)}, ` : "") + (d.radius !== void 0 ? `"radius": ${d.radius}, ` : "") + (d.bar ? `"bar": ${JSON.stringify(d.bar)}, ` : "") + (d.colors ? `"colors": ${JSON.stringify(d.colors)}, ` : "") + (d.themes ? `"themes": ${JSON.stringify(d.themes)}, ` : "") + (d.theme ? `"theme": ${JSON.stringify(d.theme)}, ` : "") + `"pages": [
 ` + d.pages.map((p) => "  " + JSON.stringify(p)).join(",\n") + "\n]}";
+var paletteOf = (v) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return void 0;
+  const out = {};
+  for (const [k, c] of Object.entries(v)) if (k && typeof c === "string" && c.trim()) out[k] = c.trim();
+  return Object.keys(out).length ? out : void 0;
+};
+var coloursOfDoc = (v, doc) => {
+  const c = paletteOf(v.colors);
+  if (c) doc.colors = c;
+  if (v.themes && typeof v.themes === "object" && !Array.isArray(v.themes)) {
+    const t = {};
+    for (const [k, p] of Object.entries(v.themes)) if (k && p && typeof p === "object" && !Array.isArray(p)) t[k] = paletteOf(p) ?? {};
+    if (Object.keys(t).length) doc.themes = t;
+  }
+  if (typeof v.theme === "string" && v.theme) doc.theme = v.theme;
+};
+var themeOn = (doc, dark, pick) => {
+  const t = doc.themes;
+  if (!t) return void 0;
+  let n = pick ?? doc.theme;
+  if (!n) return void 0;
+  if (n === "auto") n = dark ? "dark" : "light";
+  return n in t ? n : void 0;
+};
+var hasAuto = (doc) => !!doc.themes?.light && !!doc.themes?.dark;
+var docColours = (doc, theme) => ({ ...doc.colors, ...theme ? doc.themes?.[theme] : void 0 });
 var insetsOf = (v) => {
   if (!v || typeof v !== "object") return void 0;
   const out = {};
@@ -113,9 +151,9 @@ var insetsOf = (v) => {
 };
 var axes = (g = "tl") => [g.includes("l") ? -1 : g.includes("r") ? 1 : 0, g.includes("t") ? -1 : g.includes("b") ? 1 : 0];
 var gravityOf = (x, y) => GRAVITIES[(y + 1) * 3 + (x + 1)];
-var findItem = (items, id) => {
-  for (const it of items) {
-    if (it.id === id) return { item: it, list: items };
+var findItem = (items2, id) => {
+  for (const it of items2) {
+    if (it.id === id) return { item: it, list: items2 };
     if (it.items) {
       const f = findItem(it.items, id);
       if (f) return f;
@@ -123,8 +161,8 @@ var findItem = (items, id) => {
   }
   return null;
 };
-var parentOf = (items, id, up = null) => {
-  for (const it of items) {
+var parentOf = (items2, id, up = null) => {
+  for (const it of items2) {
     if (it.id === id) return up;
     if (it.items) {
       const f = parentOf(it.items, id, it);
@@ -209,6 +247,8 @@ var UI_COLORS = [
   { id: "panels", name: "Panels", group: "Surfaces", vars: ["--background-primary"] },
   { id: "side", name: "Side areas", group: "Surfaces", vars: ["--background-secondary"] },
   { id: "hover", name: "Hover", group: "Surfaces", vars: ["--background-modifier-hover"] },
+  { id: "device", name: "Device area", group: "Surfaces", vars: ["--vlu-device"], follow: "var(--background-secondary)" },
+  // under the screens list; side areas until set
   { id: "field", name: "Input boxes", group: "Surfaces", vars: ["--background-modifier-form-field"] },
   { id: "border", name: "Borders", group: "Lines", vars: ["--background-modifier-border"] },
   { id: "borderh", name: "Borders on hover", group: "Lines", vars: ["--background-modifier-border-hover"] },
@@ -219,9 +259,83 @@ var UI_COLORS = [
   { id: "accent", name: "Accent", group: "Accent", vars: ["--interactive-accent"] },
   { id: "accenth", name: "Accent hover", group: "Accent", vars: ["--interactive-accent-hover"] },
   { id: "red", name: "Warnings", group: "Signals", vars: ["--color-red", "--text-error"] },
-  { id: "guide", name: "Snap guides", group: "Signals", vars: ["--vlu-guide"], follow: "var(--color-pink, #e93147)" }
+  { id: "guide", name: "Snap guides", group: "Signals", vars: ["--vlu-guide"], follow: "var(--color-pink, #e93147)" },
   // its own variable: block kinds use Obsidian's pink too
+  { id: "measure", name: "Measure", group: "Signals", vars: ["--vlu-measure"], follow: "var(--interactive-accent)" },
+  // M + drag: the area, frames, gaps and sizes
+  { id: "mock", name: "Mock screens", group: "Signals", vars: ["--vlu-mock"], follow: "var(--color-orange, #ec7500)" },
+  // a proposal's frame, tag and name, everywhere it shows
+  { id: "changed", name: "Changed screens", group: "Signals", vars: ["--vlu-changed"], follow: "var(--color-yellow, #e0ac00)" },
+  // a screen the agent changed, waiting for Keep or Undo
+  { id: "edited", name: "Edited screens", group: "Signals", vars: ["--vlu-edited"], follow: "var(--color-green, #08b94e)" }
+  // a screen the user edited since it was built, waiting for the agent
 ];
+var EDITOR_THEMES = {
+  Light: {
+    panels: "#ECE9E1",
+    side: "#E3DFD5",
+    hover: "#1C1B1914",
+    device: "#E3DFD5",
+    field: "#F6F3EC",
+    border: "#D5D1C7",
+    borderh: "#6D6A63",
+    text: "#1C1B19",
+    muted: "#6D6A63",
+    faint: "#8C887F",
+    onaccent: "#F6F3EC",
+    accent: "#E8461F",
+    accenth: "#D13C17",
+    red: "#C4314B",
+    mock: "#4F7FEA",
+    changed: "#D69E00",
+    edited: "#2C9A55"
+    // apart from the accent; darkened where they are text (styles.css)
+  },
+  Dark: {
+    panels: "#1F1F22",
+    side: "#18181B",
+    hover: "#E6E3DC14",
+    device: "#18181B",
+    field: "#18181B",
+    border: "#36363B",
+    borderh: "#96969B",
+    text: "#E6E3DC",
+    muted: "#96969B",
+    faint: "#77777C",
+    onaccent: "#1F1F22",
+    accent: "#FF5C38",
+    accenth: "#FF7552",
+    red: "#E5484D",
+    mock: "#7FA6FF",
+    changed: "#F2C94C",
+    edited: "#5DD39E"
+  }
+};
+var UI_DERIVED = {
+  "--background-primary-alt": "var(--background-secondary)",
+  "--background-secondary-alt": "var(--background-secondary)",
+  "--interactive-normal": "color-mix(in srgb, var(--text-normal) 7%, var(--background-primary))",
+  "--interactive-hover": "color-mix(in srgb, var(--text-normal) 12%, var(--background-primary))",
+  "--background-modifier-active-hover": "color-mix(in srgb, var(--interactive-accent) 15%, transparent)",
+  "--icon-color": "var(--text-muted)",
+  "--icon-color-hover": "var(--text-normal)",
+  "--icon-color-active": "var(--interactive-accent)",
+  "--icon-color-focused": "var(--text-normal)",
+  "--text-accent": "var(--interactive-accent)",
+  "--text-accent-hover": "var(--interactive-accent-hover)",
+  "--text-selection": "color-mix(in srgb, var(--interactive-accent) 30%, transparent)",
+  "--scrollbar-bg": "transparent",
+  "--scrollbar-thumb-bg": "color-mix(in srgb, var(--text-normal) 16%, transparent)",
+  "--scrollbar-active-thumb-bg": "color-mix(in srgb, var(--text-normal) 28%, transparent)",
+  "--background-modifier-border-focus": "var(--text-muted)",
+  "--caret-color": "var(--text-normal)"
+};
+var modeOf = (ui) => {
+  const m = /^#([0-9a-f]{6})/i.exec(ui.panels ?? "");
+  if (!m) return void 0;
+  const n = parseInt(m[1], 16), y = 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+  return y < 128 ? "dark" : "light";
+};
 var BASE_KINDS = [
   { id: "hero", icon: "hash", name: "summary / number", color: "var(--color-blue)" },
   { id: "nav", icon: "heading", name: "title / nav", color: "var(--text-faint)" },
@@ -250,6 +364,7 @@ var applyLook = (t, s, o) => {
     const c = colorOf(t, o.stroke ?? "line"), w = px(o.sw), sd = o.sides || "trbl";
     if (["t", "r", "b", "l"].every((x) => sd.includes(x))) {
       s.boxShadow = `inset 0 0 0 ${w} ${c}`;
+      s.setProperty("--vl-own", s.boxShadow);
       return;
     }
     const at = { t: `top / 100% ${w}`, b: `bottom / 100% ${w}`, l: `left / ${w} 100%`, r: `right / ${w} 100%` };
@@ -298,7 +413,7 @@ var flow = (el, it, dir) => {
   s.flexShrink = main === "fill" ? "1" : "0";
 };
 var drawItem = (t, parent, it, inFlow, lineUp = "left", inGroup = false) => {
-  const el = parent.createDiv({ cls: `vl-it vl-i-${it.type}`, attr: { "data-id": it.id } });
+  const el = parent.createDiv({ cls: `vl-it vl-i-${it.type}` + (it.lock ? " is-lock" : ""), attr: { "data-id": it.id } });
   if (inFlow) flow(el, it, inFlow);
   else {
     el.addClass("is-abs");
@@ -453,10 +568,17 @@ var srcOf = (source) => {
   return m && !source.trim().startsWith("{") ? (0, import_obsidian2.normalizePath)(m[1].replace(/^["']|["']$/g, "")) : null;
 };
 var DOC = "_doc.json";
+var BEFORE = "_before";
+var EDITED = "_edited";
+var storeHooks = {};
 var pageText = (p) => {
-  const { blocks, land, ...meta } = p;
+  const { blocks: blocks2, land, ...meta } = p;
   const list = (l) => l.length ? "[\n" + l.map((b) => "  " + JSON.stringify(b)).join(",\n") + "\n]" : "[]";
-  return `${JSON.stringify(meta).slice(0, -1)}, "blocks": ${list(blocks)}` + (land ? `, "land": ${list(land)}` : "") + "}\n";
+  return `${JSON.stringify(meta).slice(0, -1)}, "blocks": ${list(blocks2)}` + (land ? `, "land": ${list(land)}` : "") + "}\n";
+};
+var tidy = (text) => {
+  const p = parseDoc(`{"pages": [${text}]}`).doc.pages[0];
+  return p ? pageText(p) : text;
 };
 var fileName = (name) => name.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Screen";
 var FolderStore = class {
@@ -466,6 +588,10 @@ var FolderStore = class {
     this.dir = dir;
     this.files = /* @__PURE__ */ new Map();
     // page id → its file, as loaded or last saved
+    this.befores = /* @__PURE__ */ new Map();
+    // page id → its copy in _before/, read with the folder
+    this.edits = /* @__PURE__ */ new Map();
+    // page id → its copy in _edited/: the user's edits waiting to be built
     this.ownUntil = 0;
   }
   watches(path) {
@@ -497,10 +623,36 @@ var FolderStore = class {
       pages.push(doc2.pages[0]);
       this.files.set(doc2.pages[0].id, f.path);
     }
-    const order = meta.order ?? [];
+    this.befores.clear();
+    const bf = this.app.vault.getAbstractFileByPath(`${this.dir}/${BEFORE}`);
+    if (bf instanceof import_obsidian2.TFolder) for (const f of bf.children) {
+      if (!(f instanceof import_obsidian2.TFile) || f.extension !== "json") continue;
+      const text = await this.app.vault.read(f), { doc: doc2, error } = parseDoc(`{"pages": [${text}]}`), p = doc2.pages[0];
+      if (!error && p && pages.some((q) => q.id === p.id)) this.befores.set(p.id, { path: f.path, page: p, text });
+    }
+    this.edits.clear();
+    const ef = this.app.vault.getAbstractFileByPath(`${this.dir}/${EDITED}`);
+    if (ef instanceof import_obsidian2.TFolder) for (const f of ef.children) {
+      if (!(f instanceof import_obsidian2.TFile) || f.extension !== "json") continue;
+      const text = await this.app.vault.read(f);
+      let raw = {};
+      try {
+        raw = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      if (typeof raw.id !== "string") continue;
+      const own = pages.find((q) => q.id === raw.id);
+      if (raw.new === true) {
+        if (own) this.edits.set(raw.id, { path: f.path, name: own.name, text, kind: "new" });
+        continue;
+      }
+      this.edits.set(raw.id, { path: f.path, name: own?.name ?? (typeof raw.name === "string" ? raw.name : f.basename), text, kind: own ? "edited" : "removed" });
+    }
+    const order2 = meta.order ?? [];
     const at = (p) => {
-      const i = order.indexOf(p.id);
-      return i < 0 ? order.length : i;
+      const i = order2.indexOf(p.id);
+      return i < 0 ? order2.length : i;
     };
     pages.sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
     const doc = { id: meta.id ?? id, device: meta.device ?? "iphone-16-pro", pages };
@@ -508,7 +660,70 @@ var FolderStore = class {
     if (sf) doc.safe = sf;
     if (sl) doc.safeLand = sl;
     frameOfDoc(meta, doc);
+    coloursOfDoc(meta, doc);
     return { doc, error: bad.length ? `Not read (fix the JSON): ${bad.join(", ")}` : void 0 };
+  }
+  // the change to a screen kept: its copy goes
+  async keep(id) {
+    const b = this.befores.get(id);
+    if (!b) return;
+    this.ownUntil = Date.now() + 2e3;
+    const f = this.app.vault.getAbstractFileByPath(b.path);
+    if (f instanceof import_obsidian2.TFile) await this.app.fileManager.trashFile(f);
+    this.befores.delete(id);
+    this.ownUntil = Date.now() + 1500;
+  }
+  // the change undone: the copy written back as the screen's file, then the copy goes (to the trash, as a kept one)
+  async restore(id) {
+    const b = this.befores.get(id);
+    if (!b) return;
+    const v = this.app.vault, path = this.files.get(id) ?? (0, import_obsidian2.normalizePath)(`${this.dir}/${fileName(b.page.name)}.json`);
+    this.ownUntil = Date.now() + 2e3;
+    const f = v.getAbstractFileByPath(path), text = pageText(b.page);
+    if (f instanceof import_obsidian2.TFile) await v.modify(f, text);
+    else await v.create(path, text);
+    await this.keep(id);
+  }
+  // edits built (or not to be): their copies go
+  async built(ids) {
+    this.ownUntil = Date.now() + 2e3;
+    for (const id of ids) {
+      const e = this.edits.get(id);
+      if (!e) continue;
+      const f = this.app.vault.getAbstractFileByPath(e.path);
+      if (f instanceof import_obsidian2.TFile) await this.app.fileManager.trashFile(f);
+      this.edits.delete(id);
+    }
+    this.ownUntil = Date.now() + 1500;
+  }
+  // a screen's copy in _edited/, named as its file (a name another screen's copy has: a number)
+  async editCopy(id, file, name, text, kind) {
+    const v = this.app.vault, dir = `${this.dir}/${EDITED}`;
+    if (!(v.getAbstractFileByPath(dir) instanceof import_obsidian2.TFolder)) await v.createFolder(dir);
+    const base = file.split("/").pop().replace(/\.json$/, "");
+    let path = (0, import_obsidian2.normalizePath)(`${dir}/${base}.json`), n = 2;
+    while (v.getAbstractFileByPath(path)) path = (0, import_obsidian2.normalizePath)(`${dir}/${base} ${n++}.json`);
+    await v.create(path, text);
+    this.edits.set(id, { path, name, text, kind });
+  }
+  // only the colours and themes into _doc.json (the Colours window's Save); the rest of the file as it is. No
+  // _doc.json yet (an app never saved): the whole app is saved, as its first save would
+  async saveColours(doc) {
+    const v = this.app.vault, m = v.getAbstractFileByPath(`${this.dir}/${DOC}`);
+    if (!(m instanceof import_obsidian2.TFile)) return this.save(doc);
+    this.ownUntil = Date.now() + 2e3;
+    let meta = {};
+    try {
+      meta = JSON.parse(await v.read(m));
+    } catch {
+      meta = { id: doc.id, device: doc.device, order: doc.pages.map((p) => p.id) };
+    }
+    meta.colors = doc.colors;
+    meta.themes = doc.themes;
+    meta.theme = doc.theme;
+    const text = JSON.stringify(meta, null, 2) + "\n";
+    if (await v.read(m) !== text) await v.modify(m, text);
+    this.ownUntil = Date.now() + 1500;
   }
   async save(doc) {
     const v = this.app.vault;
@@ -522,8 +737,22 @@ var FolderStore = class {
       taken.add(path);
       target.set(p.id, path);
     }
+    const was = /* @__PURE__ */ new Map();
+    for (const [id, path] of this.files) {
+      const f = v.getAbstractFileByPath(path);
+      if (f instanceof import_obsidian2.TFile) was.set(id, await v.read(f));
+    }
+    const gone = (id) => this.edits.get(id) && this.built([id]);
     for (const p of doc.pages) {
-      const path = target.get(p.id), f = v.getAbstractFileByPath(path), text = pageText(p);
+      const path = target.get(p.id), f = v.getAbstractFileByPath(path), text = pageText(p), old = was.get(p.id), e = this.edits.get(p.id);
+      if (old !== text && (old === void 0 || tidy(old) !== text)) {
+        if (!e) await this.editCopy(p.id, path, p.name, old ?? JSON.stringify({ id: p.id, name: p.name, new: true }) + "\n", old === void 0 ? "new" : "edited");
+        else if (e.kind !== "new" && tidy(e.text) === text) await gone(p.id);
+        else {
+          e.name = p.name;
+          if (e.kind === "removed") e.kind = "edited";
+        }
+      }
       if (f instanceof import_obsidian2.TFile) {
         if (await v.read(f) !== text) await v.modify(f, text);
       } else await v.create(path, text);
@@ -531,24 +760,100 @@ var FolderStore = class {
     for (const path of ours) {
       if (taken.has(path)) continue;
       const f = v.getAbstractFileByPath(path);
+      const id = [...this.files].find(([, q]) => q === path)?.[0];
+      if (id && !doc.pages.some((p) => p.id === id)) {
+        const e = this.edits.get(id), old = was.get(id);
+        if (e?.kind === "new") await gone(id);
+        else if (!e && old !== void 0) await this.editCopy(id, path, parseDoc(`{"pages": [${old}]}`).doc.pages[0]?.name ?? id, old, "removed");
+        else if (e) e.kind = "removed";
+      }
       if (f instanceof import_obsidian2.TFile) await this.app.fileManager.trashFile(f);
     }
     this.files = target;
-    const meta = JSON.stringify({ id: doc.id, device: doc.device, safe: doc.safe, safeLand: doc.safeLand, radius: doc.radius, bar: doc.bar, order: doc.pages.map((p) => p.id) }, null, 2) + "\n";
+    const meta = JSON.stringify({ id: doc.id, device: doc.device, safe: doc.safe, safeLand: doc.safeLand, radius: doc.radius, bar: doc.bar, colors: doc.colors, themes: doc.themes, theme: doc.theme, order: doc.pages.map((p) => p.id) }, null, 2) + "\n";
     const m = v.getAbstractFileByPath(`${this.dir}/${DOC}`);
     if (m instanceof import_obsidian2.TFile) {
       if (await v.read(m) !== meta) await v.modify(m, meta);
-    } else await v.create(`${this.dir}/${DOC}`, meta);
+    } else {
+      await v.create(`${this.dir}/${DOC}`, meta);
+      await storeHooks.newApp?.(this.dir).catch(() => {
+      });
+    }
     this.ownUntil = Date.now() + 1500;
   }
 };
+
+// src/diff.ts
+var val = (v) => {
+  const s = v === void 0 ? "none" : JSON.stringify(v);
+  return s.length > 80 ? s.slice(0, 77) + "\u2026" : s;
+};
+var whole = (v) => {
+  const s = JSON.stringify(v);
+  return s.length > 600 ? s.slice(0, 597) + "\u2026 (the rest in the screen's file)" : s;
+};
+var itemName = (it) => `${it.type}${it.type === "text" ? ` "${(it.v ?? "").split("\n")[0].slice(0, 30)}"` : it.type === "icon" ? ` ${it.name ?? ""}` : ""} ${it.id ?? ""}`.trim();
+var blockName = (b) => `block "${b.name}" (${b.id})`;
+var keyOf = (x, i) => x.id ?? `#${i}`;
+var fields = (a, b, skip) => [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => !skip.includes(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => `${k}: ${val(a[k])} \u2192 ${val(b[k])}`);
+function items(was = [], now = [], at, out) {
+  const old = new Map(was.map((x, i) => [keyOf(x, i), x])), cur = new Map(now.map((x, i) => [keyOf(x, i), x]));
+  for (const [k, it] of cur) {
+    const o = old.get(k);
+    if (!o) {
+      out.push(`- ${at}: ${itemName(it)} added: ${whole(it)}`);
+      continue;
+    }
+    const f = fields(o, it, ["items"]);
+    if (f.length) out.push(`- ${at}, ${itemName(it)}: ${f.join(", ")}`);
+    if (o.items || it.items) items(o.items, it.items, `${at}, in ${itemName(it)}`, out);
+  }
+  for (const [k, it] of old) if (!cur.has(k)) out.push(`- ${at}: ${itemName(it)} removed`);
+  const ow = was.map((x, i) => keyOf(x, i)).filter((k) => cur.has(k)), nw = now.map((x, i) => keyOf(x, i)).filter((k) => old.has(k));
+  if (ow.join() !== nw.join()) out.push(`- ${at}: items in a new order: ${nw.join(", ")}`);
+}
+function blocks(was = [], now = [], layout, out) {
+  const old = new Map(was.map((b) => [b.id, b])), cur = new Map(now.map((b) => [b.id, b]));
+  for (const b of now) {
+    const o = old.get(b.id);
+    if (!o) {
+      out.push(`- ${layout}${blockName(b)} added: ${whole(b)}`);
+      continue;
+    }
+    const f = fields(o, b, ["items"]);
+    if (f.length) out.push(`- ${layout}${blockName(b)}: ${f.join(", ")}`);
+    items(o.items, b.items, `${layout}${blockName(b)}`, out);
+  }
+  for (const b of was) if (!cur.has(b.id)) out.push(`- ${layout}${blockName(b)} removed`);
+  const ow = was.map((b) => b.id).filter((k) => cur.has(k)), nw = now.map((b) => b.id).filter((k) => old.has(k));
+  if (ow.join() !== nw.join()) out.push(`- ${layout}blocks in a new order (bottom to top): ${nw.join(", ")}`);
+}
+function marks(was = [], now = [], out) {
+  const old = new Map(was.map((m) => [m.id, m])), cur = new Map(now.map((m) => [m.id, m]));
+  const name = (m) => `${m.kind}${m.text ? ` "${m.text.split("\n")[0].slice(0, 60)}"` : ""} (${m.id})`;
+  for (const m of now) {
+    const o = old.get(m.id);
+    if (!o) out.push(`- mark ${name(m)} added`);
+    else if (JSON.stringify(o) !== JSON.stringify(m)) out.push(`- mark ${name(m)} changed`);
+  }
+  for (const m of was) if (!cur.has(m.id)) out.push(`- mark ${name(m)} removed`);
+}
+function describeEdit(was, now) {
+  const out = [];
+  const f = fields(was, now, ["blocks", "land", "marks"]);
+  if (f.length) out.push(`- the screen: ${f.join(", ")}`);
+  blocks(was.blocks, now.blocks, "", out);
+  if (was.land || now.land) blocks(was.land, now.land, "landscape, ", out);
+  marks(was.marks, now.marks, out);
+  return out;
+}
 
 // src/flatten.ts
 var isFlow = (it) => it.type === "row" || it.type === "col";
 var r2 = (v) => Math.round(v * 100) / 100;
 var off = (a, L, W, room) => r2(a < 0 ? L : a > 0 ? room - L - W : L + W / 2 - room / 2);
 var canUngroup = (it, holder) => (isFlow(it) || it.type === "group") && (!holder || holder.type === "group");
-var flowsIn = (items) => items.reduce((n, it) => n + (isFlow(it) ? 1 : it.type === "group" ? flowsIn(it.items ?? []) : 0), 0);
+var flowsIn = (items2) => items2.reduce((n, it) => n + (isFlow(it) ? 1 : it.type === "group" ? flowsIn(it.items ?? []) : 0), 0);
 var drawOff = (t, doc, b) => {
   const host = doc.body.createDiv({ cls: "vl-measure" });
   const el = host.createDiv({ cls: "vl-block" });
@@ -623,6 +928,69 @@ var ungroupBlock = (t, doc, b, ids) => {
   }
   return n;
 };
+
+// src/snapgap.ts
+var lo = (b, axis) => axis === "x" ? b.L : b.T;
+var size = (b, axis) => axis === "x" ? b.W : b.H;
+var order = (axis) => (a, b) => lo(a, axis) - lo(b, axis) || size(a, axis) - size(b, axis);
+function rowOf(me, others, axis, edges) {
+  const across = (b) => axis === "x" ? b.T < me.T + me.H && me.T < b.T + b.H : b.L < me.L + me.W && me.L < b.L + b.W;
+  const hit = (a, b) => a.L < b.L + b.W && b.L < a.L + a.W && a.T < b.T + b.H && b.T < a.T + a.H;
+  const inside = (b, a) => a !== b && a.L <= b.L && b.L + b.W <= a.L + a.W && a.T <= b.T && b.T + b.H <= a.T + a.H && (a.W > b.W || a.H > b.H);
+  const free = others.filter((b) => !hit(b, me));
+  const row = free.filter((b) => across(b) && !free.some((a) => inside(b, a)));
+  if (edges) for (const e of edges) row.push(axis === "x" ? { L: e, T: me.T, W: 0, H: me.H } : { L: me.L, T: e, W: me.W, H: 0 });
+  return row.sort(order(axis));
+}
+function gapStops(me, others, axis, edges) {
+  const lo2 = (b) => axis === "x" ? b.L : b.T, size2 = (b) => axis === "x" ? b.W : b.H;
+  const row = rowOf(me, others, axis, edges);
+  if (!row.length) return [];
+  const mid = lo2(me) + size2(me) / 2, S = size2(me);
+  let before = null, after = null;
+  for (const o of row) {
+    if (lo2(o) + size2(o) <= mid && (!before || lo2(o) + size2(o) > lo2(before) + size2(before))) before = o;
+    if (lo2(o) >= mid && (!after || lo2(o) < lo2(after))) after = o;
+  }
+  const out = [];
+  const end = (b) => lo2(b) + size2(b);
+  if (before && after) {
+    const g = (lo2(after) - end(before) - S) / 2;
+    if (g >= 0) {
+      const at = end(before) + g;
+      out.push({ at, gap: Math.round(g), spans: [[end(before), at], [at + S, lo2(after)]] });
+    }
+  }
+  const gaps = [];
+  for (let i = 0; i + 1 < row.length; i++) {
+    const a = row[i], b = row[i + 1], g = lo2(b) - end(a);
+    if (g > 0 && !(a === before && b === after)) gaps.push([end(a), lo2(b)]);
+  }
+  for (const [f, t] of gaps) {
+    const g = t - f;
+    if (before) out.push({ at: end(before) + g, gap: Math.round(g), spans: [[f, t], [end(before), end(before) + g]] });
+    if (after) out.push({ at: lo2(after) - g - S, gap: Math.round(g), spans: [[f, t], [lo2(after) - g, lo2(after)]] });
+  }
+  return out;
+}
+function nearStop(stops, at, reach) {
+  let best = null;
+  for (const s of stops) if (Math.abs(s.at - at) <= reach && (!best || Math.abs(s.at - at) < Math.abs(best.at - at))) best = s;
+  return best;
+}
+function sameSize(v, sizes, reach) {
+  let best = null;
+  for (const s of sizes) if (Math.abs(s - v) <= reach && (best === null || Math.abs(s - v) < Math.abs(best - v))) best = s;
+  return best;
+}
+function sameGaps(me, others, axis, g, edges) {
+  const row = rowOf(me, others, axis, edges).concat(me).sort(order(axis)), out = [];
+  for (let i = 0; i + 1 < row.length; i++) {
+    const f = lo(row[i], axis) + size(row[i], axis), t = lo(row[i + 1], axis);
+    if (t - f > 0 && Math.round(t - f) === g) out.push([f, t]);
+  }
+  return out;
+}
 
 // src/overlay.ts
 var OVL_DEFAULT = {
@@ -879,36 +1247,131 @@ var setSnap = (c, save) => {
   snap = c;
   keepSnap = save;
 };
+var STRIPES = { light: { hatch: 6, hatchW: 1.5, hatchS: 30 }, strong: { hatch: 4, hatchW: 2, hatchS: 50 } };
+var MEASURE_DEFAULT = { content: "dim", weight: 1.5, stripes: "light", grid: true, far: "faint", dim: 40, frames: "dashed", strength: 100, ...STRIPES.light, step: 0, farAt: 25 };
+var measureCfg = { ...MEASURE_DEFAULT };
+var setMeasure = (c) => {
+  measureCfg = c;
+};
 var ovlGrid = 0;
 var grid = () => Math.max(1, ovlGrid || snap.grid || 1);
 var ovls = /* @__PURE__ */ new Map();
-var EDIT_DEFAULT = { arrow: 1, hold: true, markSize: 11, noteW: 0 };
+var EDIT_DEFAULT = { arrow: 1, hold: true, markSize: 11, labelSize: 11, noteW: 0, noteStack: true };
 var editCfg = { ...EDIT_DEFAULT };
 var setEdit = (c) => {
   editCfg = c;
 };
-var rgbOf = (c) => {
-  const m = c.match(/rgba?\(([^)]+)\)/);
-  if (!m) return null;
-  const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
-  return [v[0], v[1], v[2], v[3] ?? 1];
+var KEY_ACTIONS = [
+  { id: "edit", name: "Edit", desc: "Frames and safe areas", icon: "pencil", key: "1" },
+  { id: "show", name: "Show", desc: "The screen alone", icon: "play", key: "2" },
+  { id: "map", name: "Map", desc: "Every screen as a tree", icon: "network", key: "3" },
+  { id: "screens", name: "Screens list", desc: "Open or close the list on the left", icon: "sidebar-left", key: "[" },
+  { id: "panel", name: "Settings panel", desc: "Open or close the panel on the right, in Edit", icon: "sidebar-right", key: "]" },
+  { id: "save", name: "Save", desc: "Write the screens to their files", icon: "save", key: "Mod+S" },
+  { id: "undo", name: "Undo", desc: "", icon: "undo-2", key: "Mod+Z" },
+  { id: "redo", name: "Redo", desc: "Mod+Y too", icon: "redo-2", key: "Mod+Shift+Z" },
+  { id: "duplicate", name: "Duplicate", desc: "What is chosen", icon: "copy", key: "Mod+D" },
+  { id: "reference", name: "Copy reference", desc: "A line that points at what is chosen", icon: "link", key: "Mod+Shift+C" },
+  { id: "all", name: "Choose every block", desc: "On the screen", icon: "box-select", key: "Mod+A" },
+  { id: "group", name: "Group", desc: "The chosen items, in one block", icon: "group", key: "Mod+G" },
+  { id: "ungroup", name: "Ungroup", desc: "A group's items back in the block", icon: "ungroup", key: "Mod+Shift+G" },
+  { id: "measure", name: "Measure", desc: "Hold and drag an area: sizes and gaps; press again to clear", icon: "ruler", key: "M" },
+  { id: "before", name: "Before the change", desc: "Hold: a screen the agent changed, as it was", icon: "history", key: "B" },
+  { id: "fit", name: "Fit", desc: "Fit to the window; in the Map, Fit or Full", icon: "scan", key: "F" },
+  { id: "note", name: "Note or area", desc: "Click: a note; drag: an area", icon: "message-square-plus", key: "N" },
+  { id: "notes", name: "Show the notes", desc: "Or hide them", icon: "message-square", key: "Shift+N" },
+  { id: "overlay", name: "Show the overlay", desc: "Or hide it", icon: "grid-3x3", key: "Mod+'" },
+  { id: "bars", name: "Hide the bars", desc: "Or show them; in full screen, leaves it", icon: "panel-top", key: "Mod+." }
+];
+var FIXED_KEYS = [
+  ["Esc", "Let go, one level at a time; never closes the editor"],
+  ["Delete", "Delete what is chosen"],
+  ["Arrows", "Move what is chosen by 1; Shift: by the grid"],
+  ["Alt+drag", "Measure, as the Measure key; Alt during a drag: no snapping"],
+  ["\u2190 \u2192", "In Show: the previous or next screen"],
+  ["Arrows, Enter", "In the Map: the screen beside, above or below (its row, the one it opens from, the first it opens); Enter opens it"],
+  ["Mod+Y", "Redo"]
+];
+var keyMap = {};
+var setKeys = (m) => {
+  keyMap = m;
 };
-var far = (a, b) => {
-  const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
-  return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
+var keyOf2 = (id) => keyMap[id] || KEY_ACTIONS.find((a) => a.id === id)?.key || "";
+var comboOf = (e) => {
+  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return "";
+  const k = e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  return [e.ctrlKey || e.metaKey ? "Mod" : "", e.altKey ? "Alt" : "", e.shiftKey ? "Shift" : "", k].filter(Boolean).join("+");
 };
-function selInk(blockEl, itemEl) {
-  const win = blockEl.win, cs = win.getComputedStyle(itemEl);
-  let c = rgbOf(cs.backgroundColor);
-  if (!c || c[3] < 0.3) c = rgbOf(cs.color);
-  if (itemEl.hasClass("vl-i-img")) c = null;
-  const probe = blockEl.createDiv({ cls: "vl-accentprobe" });
-  const acc = rgbOf(win.getComputedStyle(probe).color);
-  probe.remove();
-  if (!c || !acc) return;
-  const base = c, pick = far(acc, base) > 220 ? acc : [acc, [34, 211, 238], [163, 230, 53], [255, 255, 255], [139, 92, 246], [20, 20, 24]].sort((a, b) => far(b, base) - far(a, base))[0];
-  blockEl.setCssProps({ "--vl-sel": `rgb(${pick[0]}, ${pick[1]}, ${pick[2]})`, "--vl-sel-ink": 0.299 * pick[0] + 0.587 * pick[1] + 0.114 * pick[2] > 150 ? "#111" : "#fff" });
-}
+var keyText = (k) => k.split("+").map((p) => p === "Mod" ? import_obsidian3.Platform.isMacOS ? "Cmd" : "Ctrl" : p).join("+");
+var insideBox = (b, a) => a !== b && a.L <= b.L && b.L + b.W <= a.L + a.W && a.T <= b.T && b.T + b.H <= a.T + a.H && (a.W > b.W || a.H > b.H);
+var COLOUR_KINDS = ["Text", "Blocks", "Shapes", "Lines", "Screens", "Notes"];
+var BACK = "";
+var colsOf = (d) => JSON.stringify({ colors: d.colors, themes: d.themes, theme: d.theme });
+var putCols = (d, cols) => {
+  const o = JSON.parse(cols);
+  if (o.colors) d.colors = o.colors;
+  else delete d.colors;
+  if (o.themes) d.themes = o.themes;
+  else delete d.themes;
+  if (o.theme) d.theme = o.theme;
+  else delete d.theme;
+  return d;
+};
+var designOf = (s) => {
+  const d = JSON.parse(s);
+  delete d.colors;
+  delete d.themes;
+  delete d.theme;
+  for (const p of d.pages) delete p.marks;
+  return JSON.stringify(d);
+};
+var colourUses = (d, name, to, at) => {
+  let n = 0;
+  const screens = /* @__PURE__ */ new Set(), kinds = {};
+  const hit = (o, keys, page, el) => {
+    const r = o;
+    for (const [k, kind, def] of keys) {
+      if ((r[k] ?? def) !== name) continue;
+      n++;
+      kinds[kind] = (kinds[kind] ?? 0) + 1;
+      if (page) {
+        screens.add(page);
+        if (el) at?.(page, el, k === "fill" && kind !== "Lines");
+      }
+      if (to !== void 0 && r[k] === name) r[k] = to;
+    }
+  };
+  const items2 = (its, page, block) => {
+    for (const it of its) {
+      const line = it.sw ? "line" : void 0, el = { block, item: it.id };
+      if (it.type === "text" || it.type === "icon") hit(it, [["color", "Text", "text"]], page, el);
+      else if (it.type === "line") hit(it, [["fill", "Lines", "line"]], page, el);
+      else hit(it, [["fill", "Shapes"], ["stroke", "Lines", line]], page, el);
+      if (it.items) items2(it.items, page, block);
+    }
+  };
+  if (d.bar) hit(d.bar, [["fill", "Screens"], ["ink", "Screens"]]);
+  for (const p of d.pages) {
+    if ((bgOf(d.pages, p) ?? "paper") === name) {
+      n++;
+      kinds.Screens = (kinds.Screens ?? 0) + 1;
+      screens.add(p.id);
+      at?.(p.id, {}, true);
+    }
+    if (to !== void 0 && p.bg === name) p.bg = to;
+    for (const b of [...p.blocks, ...p.land ?? []]) {
+      hit(b, [["fill", "Blocks"], ["stroke", "Blocks", b.sw ? "line" : void 0]], p.id, { block: b.id });
+      items2(b.items, p.id, b.id);
+    }
+    for (const m of p.marks ?? []) hit(m, [["color", "Notes"]], p.id);
+  }
+  return { n, screens: screens.size, kinds: COLOUR_KINDS.filter((k) => kinds[k]).map((k) => `${k} ${kinds[k]}`).join(" \xB7 ") };
+};
+var outerBoxes = (bs) => bs.filter((b) => !bs.some((a) => insideBox(b, a)));
+var shiftMarks = (gm, ox, oy) => gm.map((g) => {
+  const along = g.axis === "x" ? ox : oy, across = g.axis === "x" ? oy : ox;
+  return { ...g, from: g.from + along, to: g.to + along, at: g.at + across, a: g.a === void 0 ? void 0 : g.a + across, b: g.b === void 0 ? void 0 : g.b + across };
+});
 var near = (pts, lines, reach) => {
   let best = null;
   for (const q of pts) for (const l of lines) {
@@ -920,6 +1383,19 @@ var near = (pts, lines, reach) => {
 var toD = (a, L, W, bw) => Math.round(a < 0 ? L : a > 0 ? bw - L - W : L + W / 2 - bw / 2);
 var view = /* @__PURE__ */ new Map();
 var MARK_COLORS = { yellow: "#f5c84b", orange: "#ff8a3d", red: "#ff4d6d", green: "#2fbf71", blue: "#3d8bff", purple: "#9b6dff", gray: "#8a8f98" };
+var MARK_MEANINGS = [["yellow", "Remark", "message-circle"], ["red", "Problem", "triangle-alert|alert-triangle"], ["orange", "Question", "circle-help|help-circle"], ["green", "Done", "circle-check|check-circle"], ["blue", "How it works", "info"], ["purple", "Idea", "lightbulb"], ["gray", "Aside", "circle-minus|minus-circle"]];
+var NOTE_SIDES = { left: [-12, 0], right: [12, 0], above: [0, -14], below: [0, 14] };
+var SIDE_KEY = { left: "l", right: "r", above: "t", below: "b" };
+var sideOf = (m) => {
+  if (m.side) return SIDE_KEY[m.side];
+  const tx = m.tx ?? 0, ty = m.ty ?? 0;
+  return Math.abs(tx) >= Math.abs(ty) ? tx >= 0 ? "r" : "l" : ty >= 0 ? "b" : "t";
+};
+var noteSide = (m) => {
+  if (m.tx === void 0 && m.ty === void 0) return "right";
+  const hit = Object.entries(NOTE_SIDES).find(([k, o]) => o[0] === m.tx && o[1] === m.ty && (m.side ?? k) === k);
+  return hit ? hit[0] : "hand";
+};
 var markColor = (c) => MARK_COLORS[c ?? "yellow"] ?? c ?? MARK_COLORS.yellow;
 var reopen = /* @__PURE__ */ new Map();
 var VIEW = "vellum-editor";
@@ -948,11 +1424,16 @@ var VellumWindow = class extends import_obsidian3.ItemView {
     if (k && k !== this.key) {
       this.key = k;
       windows.set(k, this);
-      const ed = editors.get(k) ?? (k.includes(".md:") ? void 0 : await folderEditor(k.replace(/^vellum:/, "")));
-      if (ed) ed.mount(this.contentEl);
-      else {
+      const dir = k.includes(".md:") ? "" : k.replace(/^vellum:/, "");
+      const gone = !editors.has(k) && dir !== "" && !await folderThere(this.app, dir);
+      const ed = gone ? void 0 : editors.get(k) ?? (dir ? await folderEditor(dir) : void 0);
+      if (ed) {
+        this.frame();
+        ed.mount(this.contentEl);
+        this.raiseAfterReload();
+      } else {
         this.contentEl.empty();
-        this.contentEl.createDiv({ cls: "vl-err", text: "Open the note with this Vellum block, then Open editor." });
+        this.contentEl.createDiv({ cls: "vl-err", text: gone ? `The folder ${dir} is gone: it was moved or deleted. Close this window and open the app again.` : "Open the note with this Vellum block, then Open editor." });
       }
     }
     return super.setState(state, result);
@@ -960,6 +1441,66 @@ var VellumWindow = class extends import_obsidian3.ItemView {
   async onClose() {
     if (windows.get(this.key) === this) windows.delete(this.key);
     editors.get(this.key)?.unmount();
+  }
+  async onOpen() {
+    this.registerEvent(this.app.workspace.on("layout-change", () => {
+      if (this.frame()) editors.get(this.key)?.drawBar();
+    }));
+  }
+  // Vellum alone in its window: Obsidian's tab bar and the view's back / forward row are hidden and the editor's top bar
+  // is the window's bar (it drags the window, with its own window buttons when Obsidian draws the frame). Another tab
+  // put in the window brings them back. True when that changed
+  frame() {
+    const w = this.containerEl.win, body = w.document.body;
+    if (w === window || import_obsidian3.Platform.isMobile) return false;
+    const alone = w.document.querySelectorAll(".workspace-leaf").length === 1, was = body.hasClass("vl-own-window");
+    body.toggleClass("vl-own-window", alone);
+    return was !== alone;
+  }
+  // a reload (Ctrl+R) with the editor's window in front: Obsidian opens the main window on top of it again. As the main
+  // window unloads (noteFocus) the editor's notes on the device that it had the focus; once Obsidian has put it back,
+  // its window is raised (#98). Only when the main window really took the focus, and once: raising it on a timer (twice)
+  // swapped the two windows back and forth, and they blinked
+  raiseAfterReload() {
+    this.app.workspace.onLayoutReady(() => {
+      const w = this.containerEl.win;
+      if (w === window) return;
+      const r = (() => {
+        try {
+          return JSON.parse(getLocal(RAISE_KEY) ?? "null");
+        } catch {
+          return null;
+        }
+      })();
+      if (!r || r.key !== this.key || Date.now() - (r.at ?? 0) > 6e4) return;
+      setLocal(RAISE_KEY, null);
+      const t0 = Date.now();
+      const tick = () => {
+        if (!this.containerEl.isConnected) return;
+        if (window.document.hasFocus() && !w.document.hasFocus()) {
+          const ew = w.electronWindow;
+          try {
+            ew?.moveTop?.();
+            ew?.focus?.();
+          } catch {
+          }
+          w.focus();
+          return;
+        }
+        if (Date.now() - t0 < 3e3) window.setTimeout(tick, 100);
+      };
+      tick();
+    });
+  }
+};
+var RAISE_KEY = "vellum:raise-after-reload";
+var noteFocus = () => {
+  for (const [key, v] of windows) {
+    const w = v.containerEl.win;
+    if (w !== window && w.document.hasFocus()) {
+      setLocal(RAISE_KEY, JSON.stringify({ key, at: Date.now() }));
+      return;
+    }
   }
 };
 var raise = (win) => {
@@ -972,6 +1513,57 @@ var raise = (win) => {
   } catch {
   }
   win.focus();
+};
+var toScreenOf = (win, on) => {
+  const a = win.screen, b = on.screen;
+  if (a.availLeft === b.availLeft && a.availTop === b.availTop) return;
+  const ew = win.electronWindow;
+  const sz = ew?.getBounds?.() ?? { width: win.outerWidth, height: win.outerHeight };
+  const sl = b.availLeft ?? 0, st = b.availTop ?? 0;
+  const x = Math.round(Math.min(Math.max(on.screenX + (on.outerWidth - sz.width) / 2, sl), sl + b.availWidth - sz.width));
+  const y = Math.round(Math.min(Math.max(on.screenY + (on.outerHeight - sz.height) / 2, st), st + b.availHeight - sz.height));
+  try {
+    if (ew?.setPosition) ew.setPosition(x, y);
+    else win.moveTo(x, y);
+  } catch {
+  }
+};
+var canon = (v) => v === void 0 ? "" : JSON.stringify(v, (_k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x);
+var merge3 = (base, mine, theirs) => {
+  const clash = [], clashKeys = [];
+  const pick = (b, m, t, onClash) => {
+    const cb = canon(b), cm = canon(m), ct = canon(t);
+    if (cm === cb || cm === ct) return t;
+    if (ct === cb) return m;
+    onClash();
+    return t;
+  };
+  const doc = { ...theirs };
+  const B = base, M = mine, T = theirs;
+  for (const k of /* @__PURE__ */ new Set([...Object.keys(B), ...Object.keys(M), ...Object.keys(T)])) {
+    if (k === "pages") continue;
+    const v = pick(B[k], M[k], T[k], () => clashKeys.push(k));
+    if (v === void 0) delete doc[k];
+    else doc[k] = v;
+  }
+  const by = (d) => new Map(d.pages.map((p) => [p.id, p]));
+  const bp = by(base), mp = by(mine), tp = by(theirs);
+  const ids = /* @__PURE__ */ new Set([...bp.keys(), ...mp.keys(), ...tp.keys()]), out = /* @__PURE__ */ new Map();
+  for (const id of ids) {
+    const v = pick(bp.get(id), mp.get(id), tp.get(id), () => clash.push(id));
+    if (v) out.set(id, v);
+  }
+  const ord = (d) => d.pages.map((p) => p.id), bo = canon(ord(base)), mo = ord(mine);
+  const list = (canon(mo) !== bo && canon(ord(theirs)) === bo ? mo : ord(theirs)).filter((id) => out.has(id));
+  mo.forEach((id, i) => {
+    if (out.has(id) && !list.includes(id)) {
+      const prev = mo.slice(0, i).reverse().find((x) => list.includes(x));
+      list.splice(prev ? list.indexOf(prev) + 1 : 0, 0, id);
+    }
+  });
+  for (const id of out.keys()) if (!list.includes(id)) list.push(id);
+  doc.pages = list.map((id) => out.get(id));
+  return { doc, clash, clashKeys };
 };
 var Editor = class {
   // store: the folder the doc is kept in (src: in the block), with the doc as read; none = the JSON in the block itself
@@ -991,18 +1583,78 @@ var Editor = class {
     // the theme's colours as --vl-* on an element (the card in the note, the workspace on the body)
     // the look from the host. The editor's own colours are set as Obsidian's variables on the editor, which the screens inside
     // it would inherit: a screen colour that names a changed variable reads a copy of Obsidian's value instead (--vlr--…)
+    // The app's own colours (_doc.json: colors, then the theme on show) go over the settings' screen colours
     this.ui = {};
+    this.host = {};
+    this.lookKey = "";
+    this.colSaved = "";
+    // the app's colours and themes as in its _doc.json
+    this.colRenames = [];
     this.stale = null;
+    this.staleIds = null;
+    this.staleKeys = [];
+    this.holdBefore = false;
     // ---- marks: notes, areas and guide lines on a screen (in the note, for the people and the agent), in the layout on show
+    this.measuring = false;
+    // the Measure key is held: a drag measures its area
+    // a measure shown (until a click or the Measure key again): its screen and area, kept across redraws (a zoom, Fit),
+    // and its numbers, for Copy reference
+    this.measured = null;
     this.marking = false;
     this.focusMark = false;
     // several blocks chosen at once (an area dragged out, Shift+click, Ctrl+A): kept for the page selection it was made
     // with, so any other choice lets it go by itself
     this.group = null;
+    this.escOff = null;
     this.railTop = 0;
+    this.mapLay = null;
+    // lays the Map's drawn thumbnails out at another zoom
+    // what is measured follows the zoom once the steps stop
+    this.remeasureT = 0;
     this.appMenu = null;
+    // "": the Obsidian colours
+    // ---- the app's colours window (from the button in the top bar): its themes, which one it opens in, and each colour
+    // name's value in the theme on show (or in the app's one palette). Edits are the doc's (undo, Save); choosing a theme
+    // to look at is not. Esc, the ✕ or a click outside closes it
+    this.lookOpen = false;
+    this.lookWin = null;
+    this.lookOff = null;
+    // the themes as chips (Obsidian: the colours of your Obsidian theme and Settings → Vellum, then each of the app's; ⋯ on
+    // the one shown renames, copies or deletes it; + a new one of any name), the one the app opens in, then the colours
+    // of the theme shown. The same parts as Settings → Screen colours with this app chosen
+    this.themeChips = null;
+    // a menu under its button, one at a time: the editor keeps its clicks to itself, so Obsidian's menu never hears a
+    // press elsewhere; it closes on one here. A click on its button again closes it
+    this.popped = null;
+    // the screens rail: every page as a row, sub pages indented under the page they open from (with how you get there);
+    // a tap opens it, + beside a row adds a page opened from it; the device for the whole note at the foot
+    // a number in the rail's foot held or dragged: the rail is not drawn again until it is let go (drawn again, the box
+    // would move and lose the pointer, leaving its bubble behind)
+    this.devOpen = false;
+    // the device's own window (from the button under the screens list): which device, what a custom size is, and the
+    // frame every screen shares. The right panel stays the screen's; Esc, the ✕ or a screen or block chosen closes it
+    this.devWin = null;
+    this.devAt = null;
+    // where its top bar dragged it (till the editor closes)
+    this.devOff = null;
     // a screen as a small picture (the rail's rows): drawn again only when the screen changed
     this.thumbs = /* @__PURE__ */ new Map();
+    // the stage's Map, kept while the screens' tree, the device, the orientation and the colours stay the same: built
+    // ahead in Edit and Show, so pressing Map only shows it. A thumbnail whose screen changed is drawn again (fillMap)
+    this.mapCache = null;
+    this.mapRun = 0;
+    this.mapAhead = 0;
+    this.mapPick = (p) => {
+      this.setView({ page: p.id });
+      this.setMode("edit");
+    };
+    this.roomWas = null;
+    this.roomShift = null;
+    this.info = null;
+    this.infoT = 0;
+    this.ptr = null;
+    // the pointer, last seen over the editor
+    this.ptrDown = false;
     this.keepTop = 0;
     // while dragging: only the numbers change (the panel stays as it is)
     this.liveText = /* @__PURE__ */ new Map();
@@ -1016,11 +1668,12 @@ var Editor = class {
     // can't be chosen (this one, those under it: a loop) stay in the list and say why
     this.parentClose = null;
     this.howKept = /* @__PURE__ */ new Map();
-    this.lookFrom(host);
     this.kinds = host.kinds ?? BASE_KINDS;
     const { doc, error } = loaded2 ?? parseDoc(source);
     this.doc = doc;
+    this.lookFrom(host);
     this.saved = serialiseDoc(doc);
+    this.colSaved = colsOf(doc);
     this.card = el ? el.createDiv({ cls: "vl vl-card" }) : createDiv({ cls: "vl vl-card" });
     if (error && !store) {
       this.card.createDiv({ cls: "vl-err", text: error + " Fix it in the source view." });
@@ -1032,11 +1685,13 @@ var Editor = class {
       try {
         const d = JSON.parse(draft);
         if (d.doc && d.base === this.saved) this.doc = d.doc;
+        else if (d.doc && d.base) this.takeOutside(parseDoc(d.base).doc, d.doc, this.doc);
         else if (d.doc) this.stale = d.doc;
         else if (d.pages) this.stale = d;
       } catch {
       }
     }
+    this.lookFrom(host);
     this.paint(this.card);
     const onResize = () => {
       if (this.root?.isConnected && this.v.fit) this.drawPages();
@@ -1045,7 +1700,10 @@ var Editor = class {
     const key = this.draftKey();
     editors.set(key, this);
     live.add(this);
-    if (!el || !ctx) return;
+    if (!el || !ctx) {
+      plugin.register(() => window.removeEventListener("resize", onResize));
+      return;
+    }
     const life = new import_obsidian3.MarkdownRenderChild(el);
     life.onunload = () => {
       window.removeEventListener("resize", onResize);
@@ -1074,23 +1732,60 @@ var Editor = class {
     }
   }
   lookFrom(host) {
+    this.host = host;
     this.ui = { ...host.ui };
     const changed = new Set(UI_COLORS.filter((u) => this.ui[u.id]).flatMap((u) => u.vars));
-    const colors = { ...BASE_THEME.colors, ...host.theme?.colors };
+    const own = docColours(this.doc, this.themeName());
+    this.lookKey = JSON.stringify(own);
+    const colors = { ...BASE_THEME.colors, ...host.theme?.colors, ...own };
     for (const k of Object.keys(colors)) colors[k] = colors[k].replace(/var\((--[\w-]+)/g, (m, v) => changed.has(v) ? `var(--vlr${v}` : m);
     this.theme = { colors, fonts: { ...BASE_THEME.fonts, ...host.theme?.fonts } };
   }
   paintLook(e) {
     for (const c of Object.keys(this.theme.colors)) e.style.setProperty(`--vl-${c}`, this.theme.colors[c]);
     const obsidian = getComputedStyle(e.doc.body), own = e === this.root;
+    const at = own ? e.closest(".workspace-leaf-content") ?? e : null;
+    if (own) e.toggleClass("is-light", (this.host.mode ?? (this.dark() ? "dark" : "light")) === "light");
+    if (at) {
+      at.toggleClass("theme-dark", this.host.mode === "dark");
+      at.toggleClass("theme-light", this.host.mode === "light");
+      for (const [name, v] of Object.entries(UI_DERIVED)) {
+        if (this.host.mode) at.style.setProperty(name, v);
+        else at.style.removeProperty(name);
+      }
+    }
     for (const u of UI_COLORS) for (const name of u.vars) {
       if (this.ui[u.id]) {
         e.style.setProperty(`--vlr${name}`, obsidian.getPropertyValue(name).trim());
-        if (own) e.style.setProperty(name, this.ui[u.id]);
+        at?.style.setProperty(name, this.ui[u.id]);
       } else {
         e.style.removeProperty(`--vlr${name}`);
-        if (own) e.style.removeProperty(name);
+        at?.style.removeProperty(name);
       }
+    }
+  }
+  // the app theme on show: the switch's, else the doc's ("auto": as Obsidian is light or dark)
+  dark() {
+    return (this.root?.doc ?? activeDocument).body.hasClass("theme-dark");
+  }
+  // (every window of Obsidian has the same)
+  themeName() {
+    return themeOn(this.doc, this.dark(), this.v.look);
+  }
+  // the app's colours changed (the switch, the file, an undo, Obsidian light / dark under "auto"): the look again
+  lookCheck() {
+    if (JSON.stringify(docColours(this.doc, this.themeName())) === this.lookKey) return false;
+    this.lookFrom(this.host);
+    this.paintLook(this.card);
+    if (this.root) this.paintLook(this.root);
+    this.thumbs.clear();
+    return true;
+  }
+  // Obsidian's light or dark changed: only the editors whose app follows it draw again
+  lookAgain() {
+    if (this.lookCheck()) {
+      if (this.root) this.draw();
+      else this.drawCard();
     }
   }
   // the settings changed (or Obsidian's theme): the open editor takes them at once
@@ -1114,10 +1809,11 @@ var Editor = class {
   // the editor opens in the Map (when there are screens); an app's folder remembers its last screen on the device, so
   // switching back (or reopening Obsidian) has it chosen
   get v() {
-    return view.get(this.doc.id) ?? { zoom: 0.75, fit: true, show: false, rail: !import_obsidian3.Platform.isMobile && window.innerWidth >= 1e3, map: this.doc.pages.length > 0, page: this.store ? getLocal(`vellum:page:${this.store.dir}`) ?? void 0 : void 0 };
+    const map = this.doc.pages.length > 0;
+    return view.get(this.draftKey()) ?? { zoom: 0.75, fit: true, show: false, rail: false, railShow: map ? false : void 0, panel: import_obsidian3.Platform.isMobile ? void 0 : false, map, page: this.store ? getLocal(`vellum:page:${this.store.dir}`) ?? void 0 : void 0 };
   }
   setView(p) {
-    view.set(this.doc.id, { ...this.v, ...p });
+    view.set(this.draftKey(), { ...this.v, ...p });
     if (p.page && this.store) try {
       setLocal(`vellum:page:${this.store.dir}`, p.page);
     } catch {
@@ -1126,8 +1822,64 @@ var Editor = class {
   snap() {
     return JSON.stringify(this.doc);
   }
+  // the screens unsaved (an app in a folder: its colours aside, they have their own Save in the Colours window)
   get dirty() {
-    return serialiseDoc(this.doc) !== this.saved;
+    return serialiseDoc(this.store ? putCols({ ...this.doc }, this.colSaved) : this.doc) !== this.saved;
+  }
+  // colours renamed since then (their items too): Reset names them back
+  get colDirty() {
+    return !!this.store && colsOf(this.doc) !== this.colSaved;
+  }
+  // the Colours window's Save: only the colours and themes, into _doc.json; the screens' unsaved work stays unsaved
+  async saveColours() {
+    if (!this.store) return;
+    await this.store.saveColours(this.doc);
+    this.colSaved = colsOf(this.doc);
+    this.colRenames = [];
+    this.saved = serialiseDoc(putCols(JSON.parse(this.saved), this.colSaved));
+    this.draftPut();
+    this.drawBar();
+    this.lookBar();
+    this.drawCard();
+    this.hint("Colours saved", this.lookWin?.querySelector(".vl-lookbar") ?? void 0);
+  }
+  // Reset: every colour and theme back as last saved; a rename since then put back on its items too
+  resetColours() {
+    for (const [from, to] of [...this.colRenames].reverse()) {
+      colourUses(this.doc, to, from);
+      const ren = (l) => l.map((x) => {
+        const b = x.startsWith(BACK), o = JSON.parse(b ? x.slice(BACK.length) : x);
+        colourUses(o, to, from);
+        return (b ? BACK : "") + JSON.stringify(o);
+      });
+      this.past = ren(this.past);
+      this.future = ren(this.future);
+    }
+    this.colRenames = [];
+    putCols(this.doc, this.colSaved);
+    if (this.v.look && !(this.v.look in (this.doc.themes ?? {}))) this.setView({ look: void 0 });
+    this.draftPut();
+    this.draw();
+    if (this.lookOpen) this.drawLooks(true);
+  }
+  // the Colours window's bar: shown once a colour or theme differs from the saved file
+  lookBar() {
+    const b = this.lookWin?.querySelector(".vl-lookbar");
+    if (!b) return;
+    b.empty();
+    b.toggleClass("is-on", this.colDirty);
+    if (!this.colDirty) return;
+    b.createSpan({ cls: "vl-lookbart", text: "Colours changed" });
+    const rs = b.createEl("button", { cls: "vl-lookrs", attr: { "aria-label": "Every colour and theme back as last saved" } });
+    (0, import_obsidian3.setIcon)(rs.createSpan(), "rotate-ccw");
+    rs.appendText("Reset");
+    rs.addEventListener("click", () => this.resetColours());
+    const sv = b.createEl("button", { cls: "vl-looksv mod-cta", attr: { "aria-label": "Write the colours and themes to the app's _doc.json (the screens are saved apart)" } });
+    (0, import_obsidian3.setIcon)(sv.createSpan(), "save");
+    sv.appendText("Save colours");
+    sv.addEventListener("click", () => {
+      void this.saveColours().catch((e) => new import_obsidian3.Notice(`Vellum: colours not saved (${e.message})`));
+    });
   }
   draftKey() {
     return this.store ? `vellum:${this.store.dir}` : `vellum:${this.ctx.sourcePath}:${this.doc.id}`;
@@ -1141,16 +1893,35 @@ var Editor = class {
   }
   draftPut() {
     try {
-      if (this.dirty) setLocal(this.draftKey(), JSON.stringify({ base: this.saved, doc: this.doc }));
+      if (this.dirty || this.colDirty) setLocal(this.draftKey(), JSON.stringify({ base: this.saved, doc: this.doc }));
       else if (!this.stale) setLocal(this.draftKey(), null);
     } catch {
     }
   }
-  // a discrete change: one undo step
-  edit(fn, panel = true) {
+  // the screens (and app settings) both sides changed; null: all of it
+  // the files changed under unsaved edits: merged screen by screen; what both changed shows the files' version, and
+  // your version of it waits in the banner
+  takeOutside(base, mine, theirs) {
+    const { doc, clash, clashKeys } = merge3(base, mine, theirs);
+    this.doc = doc;
+    if (clash.length || clashKeys.length) {
+      this.stale = mine;
+      this.staleIds = clash;
+      this.staleKeys = clashKeys;
+    } else {
+      this.stale = null;
+      this.staleIds = null;
+      this.staleKeys = [];
+    }
+  }
+  // a discrete change: one undo step. Undo steps through the design only: marks (notes for the people and the agent)
+  // and the app's colours and themes are carried through undo as they are now, so a change to them alone is no step.
+  // step "back": a delete of one of them (a mark, a colour, a theme) is a step, and its undo brings back only what was
+  // deleted; "none": no step at all (a colour renamed: the steps kept are renamed with it)
+  edit(fn, panel = true, step = "design") {
     const s = this.snap();
     fn();
-    this.commit(s, panel);
+    this.commit(s, panel, step);
   }
   // a continuous change (typing, dragging, scrubbing): begin once, apply many, end once
   begin() {
@@ -1163,16 +1934,17 @@ var Editor = class {
       this.commit(s, false);
     }
   }
-  commit(before, panel) {
-    const was = serialiseDoc(JSON.parse(before)) !== this.saved;
-    if (before !== this.snap()) {
-      this.past.push(before);
+  commit(before, panel, step = "design") {
+    const was = serialiseDoc(JSON.parse(before)) !== this.saved, now = this.snap();
+    if (before !== now && step !== "none" && (step === "back" || designOf(before) !== designOf(now))) {
+      this.past.push((step === "back" ? BACK : "") + before);
       this.future = [];
     }
     this.draftPut();
     this.drawPages();
     if (panel) this.drawPanel();
     else this.drawBar();
+    this.lookBar();
     if (!was && this.dirty) this.hint("Unsaved: kept on this device until you save", void 0, false);
   }
   // a short note under the Save button for a few seconds (floats: nothing moves)
@@ -1196,32 +1968,53 @@ var Editor = class {
     window.setTimeout(() => h.remove(), 2200);
   }
   undo() {
-    const s = this.past.pop();
-    if (!s) return;
-    this.future.push(this.snap());
-    this.doc = JSON.parse(s);
-    this.fixSel();
-    this.draftPut();
-    this.draw();
+    this.step(this.past, this.future, true);
   }
   redo() {
-    const s = this.future.pop();
+    this.step(this.future, this.past, false);
+  }
+  // one step from `from` (pushed onto `to`): the design as it was; the marks and colours as they are now, except a
+  // delete's step: undone, what it deleted comes back; redone, it is deleted again
+  step(from, to, undo) {
+    const s = from.pop();
     if (!s) return;
-    this.past.push(this.snap());
-    this.doc = JSON.parse(s);
+    const back = s.startsWith(BACK), d = JSON.parse(back ? s.slice(BACK.length) : s), cur = this.doc;
+    to.push((back ? BACK : "") + this.snap());
+    if (!back || undo) {
+      for (const p of d.pages) {
+        const c = cur.pages.find((q) => q.id === p.id);
+        if (!c) continue;
+        const was = back ? (p.marks ?? []).filter((m) => !(c.marks ?? []).some((n) => n.id === m.id)) : [];
+        const ms = [...c.marks ?? [], ...was].map((m) => ({ ...m }));
+        if (ms.length) p.marks = ms;
+        else delete p.marks;
+      }
+      const merge = (now, then) => back ? { ...then, ...now } : now;
+      const colors = merge(cur.colors, d.colors), themes = {};
+      for (const n of /* @__PURE__ */ new Set([...Object.keys(cur.themes ?? {}), ...back ? Object.keys(d.themes ?? {}) : []])) themes[n] = { ...merge(cur.themes?.[n], d.themes?.[n]) };
+      if (colors && Object.keys(colors).length) d.colors = { ...colors };
+      else delete d.colors;
+      if (Object.keys(themes).length) d.themes = themes;
+      else delete d.themes;
+      const theme = cur.theme ?? (back ? d.theme : void 0);
+      if (theme) d.theme = theme;
+      else delete d.theme;
+    }
+    this.doc = d;
     this.fixSel();
     this.draftPut();
     this.draw();
   }
   save() {
     if (this.store) {
-      const text2 = serialiseDoc(this.doc), st = this.store;
-      st.save(this.doc).then(() => {
+      const out = putCols({ ...this.doc }, this.colSaved), text2 = serialiseDoc(out), st = this.store, ek = this.beforeKey();
+      st.save(out).then(() => {
         this.saved = text2;
-        try {
-          setLocal(this.draftKey(), null);
-        } catch {
+        if (this.beforeKey() !== ek) {
+          this.mapCache = null;
+          this.draw();
         }
+        this.draftPut();
         this.drawBar();
         this.drawCard();
         this.hint(`Saved to ${st.dir}`);
@@ -1259,15 +2052,108 @@ var Editor = class {
   // the folder changed outside (the agent, a sync): taken as it is; unsaved work here is offered back, never lost
   async outside() {
     if (!this.store) return;
-    const { doc } = await this.store.load(), text = serialiseDoc(doc);
-    if (text === this.saved) return;
-    if (this.dirty) this.stale = this.doc;
+    const was = this.beforeKey(), { doc } = await this.store.load(), text = serialiseDoc(doc);
+    if (text === this.saved) {
+      if (this.beforeKey() !== was) {
+        this.mapCache = null;
+        this.drawCard();
+        if (this.root?.isConnected) this.draw();
+      }
+      return;
+    }
+    const mine = this.dirty || this.colDirty ? this.doc : null, base = mine ? parseDoc(this.saved).doc : null;
     this.doc = doc;
     this.saved = text;
+    this.colSaved = colsOf(doc);
+    this.colRenames = [];
+    if (mine && base) this.takeOutside(base, mine, doc);
     this.fixSel();
     this.draftPut();
     this.drawCard();
     if (this.root?.isConnected) this.draw();
+  }
+  // ---- changes waiting for review: a screen the agent changed has its copy in _before/ (the store reads them)
+  beforeKey() {
+    return [...this.store?.befores.keys() ?? []].sort().join(",") + "|" + [...this.store?.edits ?? []].map(([id, e]) => id + e.kind).sort().join(",");
+  }
+  changed(p) {
+    return !!this.store?.befores.has(p.id);
+  }
+  changes() {
+    return this.doc.pages.filter((p) => this.changed(p));
+  }
+  // ---- the user's edits waiting to be built: a screen edited since it was built has its copy in _edited/ (the store reads them)
+  edited(p) {
+    return !!this.store?.edits.has(p.id);
+  }
+  edits() {
+    return [...this.store?.edits.entries() ?? []].map(([id, e]) => ({ id, ...e }));
+  }
+  // what changed: each screen edited since it was built (its copy against the screen now), facts only: what to do with
+  // them is the user's to say, and the agent guide's
+  copyEdits(at) {
+    const st = this.store, l = this.edits();
+    if (!st || !l.length) return;
+    const file = (path) => path ?? "";
+    const parts = l.map((e) => {
+      const p = this.doc.pages.find((q) => q.id === e.id);
+      if (e.kind === "removed") return `${e.name} (${e.path}): deleted`;
+      if (!p) return "";
+      if (e.kind === "new") return `${p.name} (${file(st.files.get(p.id))}): new`;
+      const was = parseDoc(`{"pages": [${e.text}]}`).doc.pages[0];
+      const lines = was ? describeEdit(was, p) : [];
+      return `${p.name} (${file(st.files.get(p.id))}): edited
+${lines.length ? lines.join("\n") : "- no change to the design"}`;
+    }).filter(Boolean);
+    const text = parts.join("\n\n") + "\n";
+    (this.root?.win ?? window).navigator.clipboard.writeText(text).then(() => this.hint("Changes copied", at), () => this.writer("Copy the changes", text, () => {
+    }));
+  }
+  async markBuilt(ids) {
+    if (!this.store) return;
+    await this.store.built(ids);
+    this.mapCache = null;
+    this.draw();
+    this.hint(ids.length > 1 ? `${ids.length} screens marked as built` : "Marked as built");
+  }
+  // the Before key is held: the changed screen drawn as it was
+  // the screen as drawn: its copy from before the change while the Before key is held (a copy: nothing edits it)
+  shown(p) {
+    const b = this.holdBefore ? this.store?.befores.get(p.id) : void 0;
+    return b ? JSON.parse(JSON.stringify(b.page)) : p;
+  }
+  async keepChange(ids) {
+    if (!this.store) return;
+    for (const id of ids) await this.store.keep(id);
+    this.mapCache = null;
+    this.draw();
+    this.hint(ids.length > 1 ? `Kept ${ids.length} changes` : "Change kept");
+  }
+  // undone: the copy goes back as the screen's file and the folder is read again. Not over unsaved work here: that
+  // would be offered back with the agent's version in it
+  async undoChange(p) {
+    if (!this.store) return;
+    if (this.dirty) {
+      this.hint("Save or undo your own edits first", void 0, false);
+      return;
+    }
+    await this.store.restore(p.id);
+    this.mapCache = null;
+    await this.outside();
+    this.draw();
+    this.hint(`${p.name}: back as it was`);
+  }
+  // the review button: the next changed screen after the one open, opened in Edit
+  nextChange() {
+    this.nextOf(this.changes());
+  }
+  // the next of these screens after the one open, opened in Edit with its panel
+  nextOf(l) {
+    if (!l.length) return;
+    const at = l.findIndex((p) => p.id === this.current()?.id), to = l[(at + 1) % l.length];
+    if (this.v.map || this.v.show) this.setMode("edit");
+    if (!import_obsidian3.Platform.isMobile) this.setView({ panel: true });
+    this.openPage(to);
   }
   // ---- what is chosen
   page(id = this.sel?.page) {
@@ -1326,6 +2212,7 @@ var Editor = class {
   }
   choose(s) {
     this.sel = s;
+    this.devOpen = false;
     this.drawPanel();
     this.drawPages();
   }
@@ -1407,7 +2294,7 @@ var Editor = class {
   drawMarks(scr, p, z) {
     const phone = scr.parentElement;
     phone.querySelector(":scope > .vl-marks")?.remove();
-    const layer = phone.createDiv({ cls: "vl-marks" }), iz = 1 / z;
+    const layer = phone.createDiv({ cls: "vl-marks" });
     Object.assign(layer.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform });
     for (const m of this.marksOf(p)) {
       const on = this.sel?.mark === m.id;
@@ -1422,6 +2309,12 @@ var Editor = class {
         if (m.text || on) {
           const bub = el.createDiv({ cls: "vl-mbub" + (mw ? " is-wide" : ""), text: by + (m.text || "Write the note in the panel") });
           if (mw) bub.style.setProperty("--mw", String(mw));
+          if (m.tx !== void 0 || m.ty !== void 0) {
+            const tx = m.tx ?? 0, ty = m.ty ?? 0, sd = sideOf(m);
+            bub.addClass("is-apart", `is-${sd}`);
+            if (noteSide(m) === "hand") bub.addClass("is-hand");
+            Object.assign(bub.style, { left: `${tx}px`, top: `${ty}px`, transform: { r: "translate(0, -50%)", l: "translate(-100%, -50%)", b: "translate(-50%, 0)", t: "translate(-50%, -100%)" }[sd] });
+          }
           if (on) bub.createDiv({ cls: "vl-mbw", attr: { "data-mbw": "1", "aria-label": "Drag to make the note wider or narrower" } });
         }
       } else if (m.kind === "area") {
@@ -1443,7 +2336,49 @@ var Editor = class {
       }
       el.addEventListener("pointerdown", (e) => this.markDown(e, p, scr, m, z));
     }
-    layer.style.setProperty("--vl-iz", String(iz));
+    layer.setCssProps({ "--vl-iz": "1" });
+    this.stackNotes(layer, z);
+  }
+  // notes whose bubbles would overlap: the lower one is pushed down until it clears the one above, with a thin line back
+  // to its pin. On display only: the file keeps the x y that was written (an agent can't tell how tall a text wraps)
+  stackNotes(layer, z) {
+    const gap = 4, list = [];
+    const placed = [], all = [];
+    layer.querySelectorAll(":scope > .vl-mark.is-note").forEach((el) => {
+      const bub = el.querySelector(":scope > .vl-mbub");
+      if (!bub || !bub.offsetHeight) return;
+      const px2 = parseFloat(el.style.left), py = parseFloat(el.style.top), er = el.getBoundingClientRect(), br = bub.getBoundingClientRect();
+      const n = { bub, px: px2, py, x: px2 + (br.left - er.left) / z, y: py + (br.top - er.top) / z, w: br.width / z, h: br.height / z, c: el.style.getPropertyValue("--mc"), dy: 0 };
+      all.push(n);
+      if (bub.hasClass("is-hand") || !editCfg.noteStack) placed.push(n);
+      else list.push(n);
+    });
+    list.sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const n of list) {
+      const y0 = n.y;
+      for (let moved = true; moved; ) {
+        moved = false;
+        for (const o of placed) if (n.x < o.x + o.w && o.x < n.x + n.w && n.y < o.y + o.h + gap && o.y < n.y + n.h) {
+          n.y = o.y + o.h + gap;
+          moved = true;
+        }
+      }
+      placed.push(n);
+      if (n.y !== y0) {
+        n.dy = n.y - y0;
+        n.bub.style.transform = `${n.bub.style.transform} translateY(${n.dy}px)`.trim();
+      }
+    }
+    let svg = null;
+    for (const n of all) {
+      const qx = Math.max(n.x, Math.min(n.px, n.x + n.w)), qy = Math.max(n.y, Math.min(n.py, n.y + n.h));
+      if (!n.dy && Math.hypot(qx - n.px, qy - n.py) <= 16) continue;
+      if (!svg) {
+        svg = layer.createSvg("svg", { cls: "vl-mleads" });
+        layer.prepend(svg);
+      }
+      svg.createSvg("line", { attr: { x1: n.px, y1: n.py, x2: qx, y2: qy, stroke: n.c, "stroke-width": 1 } });
+    }
   }
   // a mark: a press chooses it, a drag moves it (an area's corner resizes it); grid steps, Alt 1 px; lines and areas snap
   markDown(e, p, scr, m, z) {
@@ -1453,6 +2388,11 @@ var Editor = class {
     const bw = e.target.closest("[data-mbw]");
     if (bw) {
       this.noteWidth(e, p, scr, m, z, bw.parentElement);
+      return;
+    }
+    const bub = m.kind === "note" ? e.target.closest(".vl-mbub") : null;
+    if (bub) {
+      this.noteText(e, p, scr, m, z, bub);
       return;
     }
     const grip = !!e.target.closest("[data-mgrip]"), x0 = e.clientX, y0 = e.clientY, st = { ...m };
@@ -1539,9 +2479,56 @@ var Editor = class {
     scr.addEventListener("pointerup", up);
     scr.addEventListener("pointercancel", up);
   }
-  // a note's bubble: its right edge drags it wider or narrower (in monitor pixels, as the bubble keeps its size at any zoom)
+  // a note's text box dragged apart from its pin (the pin stays on what the note is about): kept as tx ty from the pin,
+  // to the box's left or right edge (top or bottom) by which side of the pin it is on; Alt: whole points, else the grid
+  noteText(e, p, scr, m, z, bub) {
+    const was = this.sel?.mark === m.id, x0 = e.clientX, y0 = e.clientY;
+    const pin = bub.parentElement.getBoundingClientRect(), r = bub.getBoundingClientRect();
+    const bx = (r.left - pin.left) / z, by = (r.top - pin.top) / z, bw = r.width / z, bh = r.height / z;
+    let moved = false;
+    scr.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 3) return;
+      if (!moved) {
+        moved = true;
+        this.begin();
+        if (!was) this.sel = { page: p.id, mark: m.id };
+      }
+      const sn = (v) => ev.altKey ? Math.round(v) : Math.round(v / grid()) * grid();
+      const nx = bx + (ev.clientX - x0) / z, ny = by + (ev.clientY - y0) / z;
+      const cx = nx + bw / 2, cy = ny + bh / 2, near2 = 8 / z;
+      if (Math.abs(cx) - bw / 2 >= Math.abs(cy) - bh / 2) {
+        m.side = cx >= 0 ? "right" : "left";
+        m.tx = sn(cx >= 0 ? nx : nx + bw);
+        m.ty = Math.abs(cy) < near2 ? 0 : sn(cy);
+      } else {
+        m.side = cy >= 0 ? "below" : "above";
+        m.ty = sn(cy >= 0 ? ny : ny + bh);
+        m.tx = Math.abs(cx) < near2 ? 0 : sn(cx);
+      }
+      this.drawMarks(scr, p, z);
+      this.livePanel();
+    };
+    const up = () => {
+      scr.removeEventListener("pointermove", move);
+      scr.removeEventListener("pointerup", up);
+      scr.removeEventListener("pointercancel", up);
+      if (moved) {
+        this.end();
+        this.drawPanel();
+      } else if (!was) {
+        this.sel = { page: p.id, mark: m.id };
+        this.drawPanel();
+        this.drawPages();
+      }
+    };
+    scr.addEventListener("pointermove", move);
+    scr.addEventListener("pointerup", up);
+    scr.addEventListener("pointercancel", up);
+  }
+  // a note's bubble: its right edge drags it wider or narrower (in screen points, as the bubble zooms with the screen)
   noteWidth(e, p, scr, m, z, bub) {
-    const x0 = e.clientX, w0 = m.w ?? Math.round(bub.getBoundingClientRect().width);
+    const x0 = e.clientX, w0 = m.w ?? Math.round(bub.getBoundingClientRect().width / z), sg = bub.hasClass("is-l") ? -1 : bub.hasClass("is-t") || bub.hasClass("is-b") ? 2 : 1;
     let moved = false;
     scr.setPointerCapture(e.pointerId);
     const move = (ev) => {
@@ -1550,7 +2537,7 @@ var Editor = class {
         moved = true;
         this.begin();
       }
-      m.w = Math.max(60, Math.min(600, Math.round(w0 + ev.clientX - x0)));
+      m.w = Math.max(60, Math.min(600, Math.round(w0 + sg * (ev.clientX - x0) / z)));
       this.drawMarks(scr, p, z);
       this.livePanel();
     };
@@ -1567,63 +2554,59 @@ var Editor = class {
   markPanel(body, p, m) {
     const names = { note: "Note", area: "Area", line: "Guide line" };
     const s = this.section(body, names[m.kind]);
-    if (m.by) s.createDiv({ cls: "vl-frameinfo", text: `Written by ${m.by}.` });
+    if (m.by) {
+      const w = s.createDiv({ cls: "vl-mby" });
+      (0, import_obsidian3.setIcon)(w.createSpan(), m.by === "agent" ? "bot" : "user");
+      w.createSpan({ text: `Written by ${m.by}` });
+    }
     this.text(s, () => m.text ?? "", (v) => {
       if (v.trim()) m.text = v;
       else delete m.text;
     }, { area: true, placeholder: m.kind === "note" ? "What to look at, what to change\u2026" : m.kind === "area" ? "A name: thumb zone, hero, the eye goes here\u2026" : "A name: content edge, baseline\u2026", title: names[m.kind] });
-    this.chips(s, Object.keys(MARK_COLORS).map((k) => [k, k]), m.color ?? "yellow", (v) => {
-      if (v === "yellow") delete m.color;
-      else m.color = v;
-    }, (v) => MARK_COLORS[v], true);
-    const r = s.createDiv({ cls: "vl-nums" });
-    if (m.kind === "line") {
-      this.chips(s, [["y", "Across", "move-horizontal"], ["x", "Down", "move-vertical"]], m.axis === "x" ? "x" : "y", (v) => {
-        m.axis = v;
-      });
-      if (m.axis === "x") this.num(r, "X", () => m.x, (v) => {
-        m.x = v;
-      });
-      else this.num(r, "Y", () => m.y, (v) => {
-        m.y = v;
-      });
-    } else {
-      this.num(r, "X", () => m.x, (v) => {
-        m.x = v;
-      });
-      this.num(r, "Y", () => m.y, (v) => {
-        m.y = v;
-      });
+    const ms = this.section(body, "Meaning");
+    const mg = ms.createDiv({ cls: "vl-mmean" }), now = m.color ?? "yellow";
+    for (const [c, word, icon] of MARK_MEANINGS) {
+      const b = mg.createEl("button", { cls: "vl-mmeant" + (c === now ? " is-on" : ""), attr: { "aria-label": `${word} (${c})` } });
+      b.style.setProperty("--mc", MARK_COLORS[c]);
+      const ic = b.createSpan({ cls: "vl-mmeani" });
+      for (const n of icon.split("|")) {
+        (0, import_obsidian3.setIcon)(ic, n);
+        if (ic.querySelector("svg")) break;
+      }
+      b.addEventListener("click", () => this.edit(() => {
+        if (c === "yellow") delete m.color;
+        else m.color = c;
+      }));
     }
-    const r3 = s.createDiv({ cls: "vl-nums" });
-    this.num(r3, "Text size", () => m.size ?? editCfg.markSize, (v) => {
-      if (v === editCfg.markSize) delete m.size;
-      else m.size = v;
-    }, { min: 8, max: 40, unit: "px" });
-    if (m.kind === "note") this.num(r3, "Width", () => m.w ?? (editCfg.noteW || 200), (v) => {
-      if (v === editCfg.noteW) delete m.w;
-      else m.w = v;
-    }, { min: 60, max: 600, unit: "px" });
-    if (m.kind === "note" && m.w) this.actions(s, [["move-horizontal", editCfg.noteW ? "Width: the default" : "Width: as wide as the text", () => this.edit(() => {
-      delete m.w;
-    })]]);
-    if (m.kind === "area") {
-      const r22 = s.createDiv({ cls: "vl-nums" });
-      this.num(r22, "W", () => m.w ?? 100, (v) => {
+    if (m.kind === "note") {
+      const t = this.section(body, "Text box"), side = noteSide(m);
+      this.seg(t, [["left", "Left", "arrow-left"], ["right", "Right", "arrow-right"], ["above", "Above", "arrow-up"], ["below", "Below", "arrow-down"]], side, (v) => {
+        [m.tx, m.ty] = NOTE_SIDES[v];
+        m.side = v;
+      }).addClass("is-stack");
+      t.createDiv({ cls: "vl-frameinfo", text: side === "hand" ? "Placed by hand. Pick a side to put it back beside the pin." : "Or drag the text box anywhere: the pin stays on what the note is about." });
+      const wr = this.frow(t, "Width");
+      this.seg(wr, [["auto", editCfg.noteW ? "Default" : "Fit the text"], ["set", "Set"]], m.w ? "set" : "auto", (v) => {
+        if (v === "auto") delete m.w;
+        else m.w = m.w ?? (editCfg.noteW || 200);
+      });
+      if (m.w) this.num(t.createDiv({ cls: "vl-nums" }), "Width", () => m.w ?? 200, (v) => {
         m.w = v;
-      }, { min: 8 });
-      this.num(r22, "H", () => m.h ?? 100, (v) => {
-        m.h = v;
-      }, { min: 8 });
+      }, { min: 60, max: 600, unit: "px" });
+    }
+    if (m.kind === "line") this.seg(this.section(body, "Direction"), [["y", "Across", "move-horizontal"], ["x", "Down", "move-vertical"]], m.axis === "x" ? "x" : "y", (v) => {
+      m.axis = v;
+    }).addClass("is-stack");
+    if (m.kind === "area") {
       const g = this.section(body, "Guide in it");
-      this.chips(g, [["none", "None"], ["thirds", "Thirds"], ["phi", "Golden grid"], ["spiral", "Spiral"], ["diag", "Triangles"], ["center", "Centre"]], m.guide ?? "none", (v) => {
+      this.seg(g, [["none", "None", "square"], ["thirds", "Thirds", "grid-3x3"], ["phi", "Golden", "layout-grid"], ["spiral", "Spiral", "shell"], ["diag", "Triangles", "triangle"], ["center", "Centre", "crosshair"]], m.guide ?? "none", (v) => {
         if (v === "none") delete m.guide;
         else m.guide = v;
-      });
-      if (m.guide === "spiral") this.chips(g, [["tl", "\u2196"], ["tr", "\u2197"], ["bl", "\u2199"], ["br", "\u2198"]], m.corner ?? "br", (v) => {
+      }).addClass("is-stack", "is-grid3");
+      if (m.guide === "spiral") this.seg(this.frow(g, "Turns into"), [["tl", "Top left", "arrow-up-left"], ["tr", "Top right", "arrow-up-right"], ["bl", "Bottom left", "arrow-down-left"], ["br", "Bottom right", "arrow-down-right"]], m.corner ?? "br", (v) => {
         if (v === "br") delete m.corner;
         else m.corner = v;
-      });
+      }, true);
       const { W, H } = this.screen(p), PHI2 = (1 + Math.sqrt(5)) / 2;
       this.actions(g, [
         ["ratio", "Golden shape", () => this.edit(() => {
@@ -1642,6 +2625,37 @@ var Editor = class {
         })]
       ]);
     }
+    const pl = this.section(body, "Size and place", true, { shut: true, hint: m.kind === "line" ? `${m.axis === "x" ? "x" : "y"} ${Math.round(m.axis === "x" ? m.x : m.y)}` : `${Math.round(m.x)}, ${Math.round(m.y)}` });
+    const r = pl.createDiv({ cls: "vl-nums" });
+    if (m.kind === "line") {
+      if (m.axis === "x") this.num(r, "X", () => m.x, (v) => {
+        m.x = v;
+      });
+      else this.num(r, "Y", () => m.y, (v) => {
+        m.y = v;
+      });
+    } else {
+      this.num(r, "X", () => m.x, (v) => {
+        m.x = v;
+      });
+      this.num(r, "Y", () => m.y, (v) => {
+        m.y = v;
+      });
+    }
+    if (m.kind === "area") {
+      const r22 = pl.createDiv({ cls: "vl-nums" });
+      this.num(r22, "W", () => m.w ?? 100, (v) => {
+        m.w = v;
+      }, { min: 8 });
+      this.num(r22, "H", () => m.h ?? 100, (v) => {
+        m.h = v;
+      }, { min: 8 });
+    }
+    this.num(pl.createDiv({ cls: "vl-nums" }), "Text size", () => m.size ?? editCfg.markSize, (v) => {
+      if (v === editCfg.markSize) delete m.size;
+      else m.size = v;
+    }, { min: 8, max: 40, unit: "px" });
+    this.actions(body, [["trash-2", `Delete the ${names[m.kind].toLowerCase()}`, () => this.remove()]]);
     if (this.focusMark) {
       this.focusMark = false;
       window.setTimeout(() => body.querySelector("textarea.vl-text")?.focus());
@@ -1690,6 +2704,7 @@ var Editor = class {
   }
   // ---- the card in the note: the screens as a small map, Open
   drawCard() {
+    this.lookCheck();
     const c = this.card;
     c.empty();
     const head = c.createDiv({ cls: "vl-chead" });
@@ -1730,24 +2745,103 @@ var Editor = class {
     });
   }
   mount(container) {
+    this.escOff?.();
+    this.escOff = null;
     this.root?.remove();
     const pop = container !== container.doc.body;
     if (pop) container.empty();
     const R = this.root = container.createDiv({ cls: "vl vl-ws" + (import_obsidian3.Platform.isMobile ? " is-phone" : "") + (pop ? " is-pop" : ""), attr: { tabindex: "-1" } });
     this.paint(R);
+    let inside = true;
+    const onDown = (e) => {
+      if (!R.isConnected) return R.win.removeEventListener("pointerdown", onDown, true);
+      inside = R.contains(e.target);
+    };
+    R.win.addEventListener("pointerdown", onDown, true);
+    const seen = /* @__PURE__ */ new WeakSet();
+    const run = (e) => {
+      if (seen.has(e)) return;
+      seen.add(e);
+      const a = R.doc.activeElement, lost = !a || a === R.doc.body;
+      if (lost && inside) R.focus({ preventScroll: true });
+      if (this.full() || lost && inside || a && (R === a || R.contains(a))) this.key(e);
+    };
     const onKey = (e) => {
       if (!R.isConnected) return R.win.removeEventListener("keydown", onKey, true);
-      const a = R.doc.activeElement;
-      if (a && (R === a || R.contains(a))) this.key(e);
+      run(e);
     };
     R.win.addEventListener("keydown", onKey, true);
-    if (pop) {
+    if (R.win !== window && !import_obsidian3.Platform.isMobile) {
+      const app2 = this.plugin.app, scope = new import_obsidian3.Scope(app2.scope);
+      scope.register([], "Escape", (e) => {
+        if (R.isConnected) run(e);
+        return false;
+      });
+      let on = false;
+      const push = () => {
+        if (!on && R.isConnected) {
+          app2.keymap.pushScope(scope);
+          on = true;
+        }
+      };
+      const pop2 = () => {
+        if (on) {
+          app2.keymap.popScope(scope);
+          on = false;
+        }
+      };
+      this.escOff = () => {
+        pop2();
+        R.win.removeEventListener("focus", push);
+        R.win.removeEventListener("blur", pop2);
+      };
+      R.win.addEventListener("focus", push);
+      R.win.addEventListener("blur", pop2);
+      if (R.doc.hasFocus()) push();
+    }
+    const unhold = () => {
+      if (!R.isConnected) {
+        R.win.removeEventListener("keyup", unhold, true);
+        R.win.removeEventListener("blur", unhold);
+        return;
+      }
+      if (this.measuring) {
+        this.measuring = false;
+        R.removeClass("is-measuring");
+        R.querySelectorAll(".vl-meas-hint").forEach((h) => h.remove());
+      }
+      if (this.holdBefore) {
+        this.holdBefore = false;
+        this.drawPages();
+      }
+    };
+    R.win.addEventListener("keyup", unhold, true);
+    R.win.addEventListener("blur", unhold);
+    R.win.addEventListener("pointerdown", () => {
+      this.ptrDown = true;
+    }, true);
+    R.win.addEventListener("pointerup", () => {
+      this.ptrDown = false;
+    }, true);
+    R.addEventListener("pointermove", (e) => {
+      this.ptr = { x: e.clientX, y: e.clientY };
+      const h = R.querySelector(".vl-meas-hint");
+      if (h) this.hintAt(h);
+    });
+    const back = (e) => {
+      if (e.button !== 3) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === "mouseup") this.up();
+    };
+    for (const t of ["mousedown", "mouseup", "auxclick"]) R.addEventListener(t, back, true);
+    {
       let raf = 0;
       new ResizeObserver(() => {
         if (!R.isConnected) return;
         window.cancelAnimationFrame(raf);
         raf = window.requestAnimationFrame(() => {
-          if (this.v.fit && this.pending === null) this.drawPages();
+          if ((this.v.fit || this.v.map && this.v.mapFit !== false) && this.pending === null) this.drawPages();
         });
       }).observe(R);
     }
@@ -1755,6 +2849,8 @@ var Editor = class {
     R.focus({ preventScroll: true });
   }
   unmount() {
+    this.escOff?.();
+    this.escOff = null;
     this.end();
     this.root?.remove();
     this.root = null;
@@ -1771,6 +2867,8 @@ var Editor = class {
     const R = this.root;
     if (!R) return;
     const was = this.wall?.isConnected ? { key: this.camKey(), l: this.wall.scrollLeft, t: this.wall.scrollTop } : null;
+    this.lookCheck();
+    this.unInfo();
     R.empty();
     this.panel = null;
     this.bar = R.createDiv({ cls: "vl-top" });
@@ -1785,11 +2883,34 @@ var Editor = class {
     });
     const mid = body.createDiv({ cls: "vl-mid" });
     this.wall = mid.createDiv({ cls: "vl-stage" });
+    let wf = 1, wat = { x: 0, y: 0 }, wraf = 0;
     this.wall.addEventListener("wheel", (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      this.zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, { x: e.clientX, y: e.clientY });
+      wf *= e.deltaY < 0 ? 1.1 : 1 / 1.1;
+      wat = { x: e.clientX, y: e.clientY };
+      if (!wraf) wraf = this.wall.win.requestAnimationFrame(() => {
+        wraf = 0;
+        const f = wf;
+        wf = 1;
+        this.zoomBy(f, wat);
+      });
     }, { passive: false });
+    this.wall.addEventListener("pointerdown", (e) => {
+      if (this.measured) {
+        const x0 = e.clientX, y0 = e.clientY, w = this.wall;
+        const up = (u) => {
+          w.removeEventListener("pointerup", up, true);
+          if (u.button === 0 && Math.abs(u.clientX - x0) + Math.abs(u.clientY - y0) < 4 && !this.measuring) this.unmeasure();
+        };
+        w.addEventListener("pointerup", up, true);
+      }
+      if (e.button !== 0 || this.marking) return;
+      const t = e.target, on = t.closest(".vl-screen[data-page]") ?? t.closest(".vl-tphone")?.querySelector(":scope > .vl-screen[data-page]") ?? null;
+      if (!(this.measuring || e.altKey && !t.closest("button"))) return;
+      const scr = on ?? (this.v.map ? this.nearestThumb(e.clientX, e.clientY) : this.wall.querySelector(".vl-screen[data-page]")), p = scr && this.doc.pages.find((x) => x.id === scr.dataset.page);
+      if (scr && p) this.measure(e, p, scr);
+    }, true);
     this.wall.addEventListener("pointerdown", (e) => {
       if (e.button === 1) {
         e.preventDefault();
@@ -1812,6 +2933,16 @@ var Editor = class {
       if ((this.v.show || this.v.map) && e.target === this.wall && this.sel) this.choose(null);
     });
     this.zbar = mid.createDiv({ cls: "vl-zbar" });
+    const bare = this.bare();
+    R.toggleClass("is-bare", bare);
+    if (this.full() && bare) this.btn(mid, "minimize", `Leave full screen (${keyText(keyOf2("bars"))} or Esc)`, () => {
+      void R.doc.exitFullscreen();
+    }).addClass("vl-unbare");
+    else if (bare) this.btn(mid, "minimize-2", `Show the bars (${keyText(keyOf2("bars"))})`, () => this.setBars(true)).addClass("vl-unbare");
+    if (bare && !import_obsidian3.Platform.isMobile) {
+      this.btn(mid, this.v.rail ? "sidebar-left" : "vellum-side-left", `${this.v.rail ? "Collapse" : "Expand"} the screens (${keyText(keyOf2("screens"))})`, () => this.flipRail()).addClass("vl-bareside");
+      this.panelBtn(mid).addClass("vl-bareside", "is-r");
+    }
     this.side = import_obsidian3.Platform.isMobile ? R : body;
     this.drawPanel();
     this.drawPages();
@@ -1819,32 +2950,183 @@ var Editor = class {
       this.wall.scrollLeft = was.l;
       this.wall.scrollTop = was.t;
     }
+    const a = R.doc.activeElement;
+    if (!a || a === R.doc.body) R.focus({ preventScroll: true });
+  }
+  // Edit, Show or Map. Show and Map fold the screens list away (a computer: Show is the screen alone, the Map is every
+  // screen already); back in Edit it comes back as it was
+  setMode(m) {
+    const wasEdit = !this.v.show && !this.v.map;
+    if (m !== "edit" && wasEdit && !import_obsidian3.Platform.isMobile) this.setView({ railShow: this.v.rail, rail: false });
+    if (m === "edit" && !wasEdit && this.v.railShow !== void 0) this.setView({ rail: this.v.railShow, railShow: void 0 });
+    const toMap = m === "map" && !this.v.map;
+    this.setView({ show: m === "show", map: m === "map" });
+    if (m !== "edit") this.sel = null;
+    if (toMap) this.setView({ mapFit: true });
+    const toEdit = m === "edit" && !wasEdit;
+    if (toEdit) this.setView({ fit: true });
+    this.draw();
+    if (toEdit) this.centreSoon();
+  }
+  // Fit in the Map: the chosen screen's row as tall as the window allows, its
+  // link above and its name under it, some room round it, then centred where the tree lets it (its edges stop the scroll)
+  // the Fit button and its key: in the Map, the chosen screen's row (Fit) or its whole tree (Full), whichever the button
+  // shows; in Edit and Show, the screen fitted to the window
+  fitKey() {
+    if (!this.v.map) {
+      this.setView({ fit: true });
+      this.drawPages();
+      this.centrePhone();
+      return;
+    }
+    if (this.v.mapFit !== false) {
+      if (this.current()) this.mapToCurrent();
+    } else {
+      this.setView({ mapFit: true });
+      this.drawPages();
+    }
+  }
+  // Edit and Show: the stage scrolled so the screen is in its middle (as far as the stage's edges let it)
+  centrePhone() {
+    const w = this.wall, ph = w?.querySelector(".vl-phone");
+    if (!w || !ph) return;
+    const s = w.getBoundingClientRect(), r = ph.getBoundingClientRect();
+    w.scrollLeft += r.left + r.width / 2 - (s.left + s.width / 2);
+    w.scrollTop += r.top + r.height / 2 - (s.top + (s.height - 64) / 2);
+  }
+  // the Map's zoom counts from real size, as Edit and Show do: 100 % is the chosen screen (or the app's device) at one
+  // pixel a point. Kept as a screen's width in px, so choosing a screen of another size doesn't resize the Map;
+  // the pill shows what that width is for the chosen screen
+  mapRef() {
+    const p = this.current(), d = framed(deviceOf(p?.device ?? this.doc.device), this.doc.radius), sc = screenOf(d, this.land);
+    return Math.max(sc.W, d.w);
+  }
+  mapW() {
+    return this.v.mapTW ?? 110;
+  }
+  // up to 1600 % of the chosen screen; down to a 2 px screen, as small as Full needs for a big tree
+  mapClamp(tw) {
+    return Math.min(MAPMAX * this.mapRef(), Math.max(2, tw));
+  }
+  mapToCurrent() {
+    const w = this.wall, t0 = w?.querySelector(".vl-thumb.is-on .vl-tphone");
+    if (!w || !t0) return;
+    const PILL = 64, LINK = 20, NAME = 46, ROOM = 24;
+    const want = w.clientHeight - PILL - LINK - NAME - 2 * ROOM, h0 = t0.getBoundingClientRect().height;
+    this.setView({ mapFit: false });
+    if (h0 > 0 && want > 40 && Math.abs(want - h0) > 1) {
+      this.setView({ mapTW: this.mapClamp(Math.floor(this.mapW() * (want / h0) * 10) / 10) });
+      if (this.mapLay) this.mapLay(this.mapW());
+      else this.drawPages();
+    }
+    this.drawZoom();
+    this.mapCentre();
+  }
+  // the chosen screen in the middle of the window, clear of the pill; the map gets half a window of room on every side,
+  // so a screen in the top row or at an edge comes to the middle too (Full takes it away)
+  mapCentre() {
+    const w = this.wall, t = w?.querySelector(".vl-thumb.is-on .vl-tphone");
+    if (!t) return;
+    const m = w.querySelector(".vl-map");
+    if (m) m.style.padding = `${Math.round(w.clientHeight / 2)}px ${Math.round(w.clientWidth / 2)}px`;
+    const PILL = 64, r = t.getBoundingClientRect(), s = w.getBoundingClientRect();
+    w.scrollLeft += r.left + r.width / 2 - (s.left + s.width / 2);
+    w.scrollTop += r.top + r.height / 2 - (s.top + (s.height - PILL) / 2);
+  }
+  // full screen: the editor alone on the monitor; Esc (with nothing chosen) or the button leaves, and the sides come back
+  // as they were
+  full() {
+    return !!this.root && this.root.doc.fullscreenElement === this.root;
+  }
+  fullOn() {
+    const R = this.root;
+    if (!R || this.full()) return;
+    const { rail, panel } = this.v, d = R.doc;
+    const off2 = () => {
+      if (this.full()) return;
+      d.removeEventListener("fullscreenchange", off2);
+      this.setView({ rail, panel });
+      if (this.root === R) this.draw();
+    };
+    R.requestFullscreen().then(() => {
+      d.addEventListener("fullscreenchange", off2);
+      this.setView({ rail: false, panel: false, fit: true });
+      this.draw();
+    }, () => new import_obsidian3.Notice("Vellum: full screen is not available here"));
+  }
+  // the bars hidden: by the button, or in full screen in Show (the screen alone); Edit and Map keep their tools
+  bare() {
+    return this.v.bars === false || this.full() && this.v.show && !this.v.map;
+  }
+  // the bars (the top one and the pill) hidden: the stage takes their room; a small button in the corner brings them back
+  // hiding them folds the sides too (a computer) and fits the screen to the room; showing them brings the sides and the
+  // zoom back as they were
+  setBars(on) {
+    if (on === (this.v.bars !== false)) return;
+    const { rail, panel, fit, zoom } = this.v;
+    if (!on) this.setView({ bars: false, sides: { rail, panel, fit, zoom }, fit: true, ...import_obsidian3.Platform.isMobile ? {} : { rail: false, panel: false } });
+    else {
+      const sd = this.v.sides;
+      this.setView({ bars: true, sides: void 0, ...sd ?? {} });
+    }
+    this.draw();
   }
   camKey() {
     const v = this.v;
     return v.map ? "map" : `${this.current()?.id}|${v.land ? 1 : 0}|${v.show ? 1 : 0}`;
   }
   // unsaved work from before the note changed: offered back, never applied by itself
+  // unsaved edits kept on this device that the files changed under (the agent, a sync): the files are shown and the
+  // edits wait. The banner names the screens the edits touch and says what each choice does
   drawStale() {
     if (!this.stale || !this.root) return;
+    const mine = this.stale, now = this.doc, text = (p) => p ? JSON.stringify(p) : "", part = this.staleIds;
+    const ids = part ?? [...new Set([...mine.pages, ...now.pages].map((p) => p.id))].filter((id) => text(mine.pages.find((p) => p.id === id)) !== text(now.pages.find((p) => p.id === id)));
+    const names = ids.map((id) => (mine.pages.find((p) => p.id === id) ?? now.pages.find((p) => p.id === id))?.name ?? id);
+    if (part && this.staleKeys.length) names.push("the app's settings");
+    const what = names.length ? names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ") : "the app's settings";
     const s = this.root.createDiv({ cls: "vl-stale" });
-    s.createSpan({ text: "The note changed since your unsaved edits on this device. The note is shown." });
-    const keep = s.createEl("button", { text: "Restore my edits" });
-    keep.addEventListener("click", () => {
-      const d = this.stale;
+    (0, import_obsidian3.setIcon)(s.createSpan({ cls: "vl-stalei" }), "alert-triangle");
+    const t = s.createSpan({ cls: "vl-stalet" });
+    if (part) {
+      t.createEl("b", { text: `${what}: changed by you and in the files.` });
+      t.appendText(this.dirty ? " The files' version is shown; your other edits are kept, unsaved." : " The files' version is shown.");
+    } else {
+      t.createEl("b", { text: "Your unsaved edits are set aside." });
+      t.appendText(` The files changed since you made them (the agent, a sync), so the files are shown. Your edits touch: ${what}.`);
+    }
+    const done = () => {
       this.stale = null;
-      this.edit(() => {
-        this.doc = d;
-      });
+      this.staleIds = null;
+      this.staleKeys = [];
+    };
+    const drop = s.createEl("button", { text: "Keep the files", attr: { "aria-label": part ? `Keep the files' version of ${what}; your edits to it are thrown away` : "Throw your unsaved edits away and keep the files as they are now" } });
+    drop.addEventListener("click", () => {
+      done();
+      this.draftPut();
       this.draw();
     });
-    const drop = s.createEl("button", { text: "Drop them" });
-    drop.addEventListener("click", () => {
-      this.stale = null;
-      try {
-        setLocal(this.draftKey(), null);
-      } catch {
-      }
+    const keep = s.createEl("button", { text: "Use my edits", attr: { "aria-label": `Put your version of ${what} back over the files' (Undo brings theirs back)` } });
+    keep.addEventListener("click", () => {
+      const keys = this.staleKeys;
+      done();
+      this.edit(() => {
+        if (!part) {
+          this.doc = mine;
+          return;
+        }
+        const d = this.doc, m = mine;
+        for (const k of keys) {
+          if (m[k] === void 0) delete d[k];
+          else d[k] = m[k];
+        }
+        for (const id of part) {
+          const mp = mine.pages.find((p) => p.id === id), i = d.pages.findIndex((p) => p.id === id);
+          if (mp && i >= 0) d.pages[i] = mp;
+          else if (mp) d.pages.push(mp);
+          else if (i >= 0) d.pages.splice(i, 1);
+        }
+      });
       this.draw();
     });
   }
@@ -1852,11 +3134,18 @@ var Editor = class {
   current() {
     return this.doc.pages.find((p) => p.id === (this.v.page ?? this.sel?.page)) ?? this.doc.pages[0];
   }
+  // another screen: drawn, then scrolled to the stage's middle (a new stage starts at its top left, past the room
+  // round the screen)
   openPage(p) {
     this.setView({ page: p.id });
     this.sel = null;
+    this.devOpen = false;
     if (import_obsidian3.Platform.isMobile) this.setView({ rail: false });
     this.draw();
+    this.centreSoon();
+  }
+  centreSoon() {
+    if (!this.v.map) (this.root?.win ?? window).requestAnimationFrame(() => this.centrePhone());
   }
   // the top bar: close and where you are on the left, undo / redo / save on the right; nothing else
   drawBar() {
@@ -1871,47 +3160,100 @@ var Editor = class {
       (0, import_obsidian3.setIcon)(rt.createSpan(), "layers");
       rt.createSpan({ cls: "vl-pg", text: cur?.name ?? "No screens" });
       (0, import_obsidian3.setIcon)(rt.createSpan({ cls: "vl-chev" }), "chevron-down");
-      rt.addEventListener("click", () => {
-        this.setView({ rail: !this.v.rail });
-        this.draw();
-      });
+      rt.addEventListener("click", () => this.flipRail());
     } else {
-      this.btn(l, this.v.rail ? "sidebar-left" : "vellum-side-left", this.v.rail ? "Collapse the screens" : "Expand the screens", () => {
-        this.setView({ rail: !this.v.rail });
-        this.draw();
-      }).addClass("vl-side-toggle");
       if (this.store) this.drawAppBtn(l);
       if (!this.store || cur && !this.v.map) {
         if (this.store) l.createSpan({ cls: "vl-pgsep", text: "\xB7" });
-        l.createSpan({ cls: "vl-pg vl-pgname", text: cur?.name ?? "No screens" });
+        const nm = l.createSpan({ cls: "vl-pg vl-pgname", text: cur?.name ?? "No screens" });
+        if (cur && this.v.show) this.infoOn(nm, cur);
       }
     }
     const r = b.createDiv({ cls: "vl-tr" });
+    const nch = this.changes().length;
+    if (nch) {
+      const rv = r.createEl("button", { cls: "vl-review", attr: { "aria-label": "Open the next changed screen: keep or undo it in its panel" } });
+      (0, import_obsidian3.setIcon)(rv.createSpan(), "git-compare");
+      rv.createSpan({ cls: "vl-rvt", text: `${nch} ${nch === 1 ? "change" : "changes"} to review` });
+      rv.addEventListener("click", () => this.nextChange());
+    }
+    const mocks = this.doc.pages.filter((p) => p.mock);
+    if (mocks.length) {
+      const mb = r.createEl("button", { cls: "vl-review is-mock", attr: { "aria-label": "Mock screens: options to compare. Open the next one; tell the agent which to keep" } });
+      (0, import_obsidian3.setIcon)(mb.createSpan(), "git-fork");
+      mb.createSpan({ cls: "vl-rvt", text: `${mocks.length} ${mocks.length === 1 ? "mock" : "mocks"} to choose` });
+      mb.addEventListener("click", () => this.nextOf(mocks));
+    }
+    const ned = this.edits().length;
+    if (ned) {
+      const eb = r.createEl("button", { cls: "vl-review is-edited", attr: { "aria-label": "Your edits since the screens were last built: copy what changed, screen by screen" } });
+      (0, import_obsidian3.setIcon)(eb.createSpan(), "hammer");
+      eb.createSpan({ cls: "vl-rvt", text: `${ned} ${ned === 1 ? "edit" : "edits"} to build` });
+      eb.addEventListener("click", () => this.copyEdits(eb));
+    }
     this.btn(r, "settings", "Vellum settings (colours, fonts, snapping)", () => {
       const set = this.plugin.app.setting;
       if (!set) return;
       set.open();
       set.openTabById(this.plugin.manifest.id);
-      const up = () => raise(set.win ?? window);
+      const mine = r.win;
+      const up = () => {
+        if (set.win && set.win !== window && set.win !== mine) toScreenOf(set.win, mine);
+        raise(set.win ?? window);
+      };
       up();
       for (const ms of [120, 400]) window.setTimeout(up, ms);
     });
-    this.btn(r, "undo-2", "Undo (Ctrl+Z)", () => this.undo(), !this.past.length);
-    this.btn(r, "redo-2", "Redo (Ctrl+Shift+Z)", () => this.redo(), !this.future.length);
-    const sv = r.createEl("button", { cls: "vl-save is-savebtn" + (this.dirty ? " is-dirty" : ""), attr: { "aria-label": "Save into the note (Ctrl+S)" } });
+    const cb = this.btn(r, "palette", this.themeName() ? `This app's colours and themes (${this.pickedTheme() === "auto" ? "Auto \xB7 " : ""}${this.themeName()})` : "This app's colours and themes", () => this.openLooks(!this.lookOpen));
+    cb.addClass("vl-themebtn");
+    cb.toggleClass("is-on", this.lookOpen);
+    this.btn(r, "undo-2", `Undo (${keyText(keyOf2("undo"))})`, () => this.undo(), !this.past.length);
+    this.btn(r, "redo-2", `Redo (${keyText(keyOf2("redo"))})`, () => this.redo(), !this.future.length);
+    const sv = r.createEl("button", { cls: "vl-save is-savebtn" + (this.dirty ? " is-dirty" : ""), attr: { "aria-label": `Save into the note (${keyText(keyOf2("save"))})` } });
     (0, import_obsidian3.setIcon)(sv.createSpan(), this.dirty ? "save" : "check");
     sv.appendText(this.dirty ? "Save" : "Saved");
     sv.addEventListener("click", () => {
       if (this.dirty) this.save();
     });
-    if (!import_obsidian3.Platform.isMobile && !this.v.show && !this.v.map) {
+    if (!import_obsidian3.Platform.isMobile) {
       r.createSpan({ cls: "vl-zsep" });
-      this.btn(r, this.v.panel === false ? "vellum-side-right" : "sidebar-right", this.v.panel === false ? "Expand the settings" : "Collapse the settings", () => {
-        this.setView({ panel: this.v.panel === false });
-        this.draw();
-      }).addClass("vl-side-toggle");
+      this.btn(r, this.v.rail ? "sidebar-left" : "vellum-side-left", `${this.v.rail ? "Collapse" : "Expand"} the screens (${keyText(keyOf2("screens"))})`, () => this.flipRail()).addClass("vl-side-toggle");
     }
+    if (!import_obsidian3.Platform.isMobile) this.panelBtn(r).addClass("vl-side-toggle");
+    this.winButtons(b, r);
     this.drawZoom();
+  }
+  // in Vellum's own window (Obsidian's bars hidden): the top bar drags the window (a double click maximises it, as any
+  // title bar does) and, when Obsidian draws the window's frame, holds minimise, maximise and close. A Mac keeps its own
+  // buttons at the left: room is left for them
+  winButtons(b, r) {
+    const body = b.doc.body, own = !import_obsidian3.Platform.isMobile && body.hasClass("vl-own-window"), framed2 = own && body.hasClass("is-frameless");
+    b.toggleClass("is-titlebar", framed2);
+    if (!framed2 || import_obsidian3.Platform.isMacOS) return;
+    const ew = b.win.electronWindow;
+    if (!ew) return;
+    const g = r.createDiv({ cls: "vl-winbtns" }), max = !!ew.isMaximized?.();
+    const wb = (icon, label2, act) => {
+      const x = g.createEl("button", { cls: "vl-winbtn", attr: { "aria-label": label2 } });
+      (0, import_obsidian3.setIcon)(x, icon);
+      x.addEventListener("click", act);
+      return x;
+    };
+    wb("minus", "Minimise", () => {
+      try {
+        ew.minimize?.();
+      } catch {
+      }
+    });
+    wb(max ? "copy" : "square", max ? "Restore" : "Maximise", () => {
+      try {
+        if (ew.isMaximized?.()) ew.unmaximize?.();
+        else ew.maximize?.();
+      } catch {
+      }
+      window.setTimeout(() => this.drawBar(), 250);
+    });
+    wb("x", "Close the editor", () => this.closeWs()).addClass("is-close");
   }
   // the pill at the foot of the stage: Edit / Show, zoom, fit
   drawZoom() {
@@ -1923,12 +3265,9 @@ var Editor = class {
     const seg = pill.createDiv({ cls: "vl-seg" });
     const mode = this.v.map ? "map" : this.v.show ? "show" : "edit";
     for (const [label2, m] of [["Edit", "edit"], ["Show", "show"], ["Map", "map"]]) {
-      const x = seg.createEl("button", { text: label2, cls: mode === m ? "is-on" : "", attr: { "aria-label": m === "map" ? "Every screen as a tree" : m === "show" ? "The screen alone" : "Frames and safe areas" } });
+      const x = seg.createEl("button", { text: label2, cls: mode === m ? "is-on" : "", attr: { "aria-label": `${m === "map" ? "Every screen as a tree" : m === "show" ? "The screen alone" : "Frames and safe areas"} (${keyText(keyOf2(m))})` } });
       x.addEventListener("click", () => {
-        if (mode === m) return;
-        this.setView({ show: m === "show", map: m === "map" });
-        if (m !== "edit") this.sel = null;
-        this.draw();
+        if (mode !== m) this.setMode(m);
       });
     }
     pill.createSpan({ cls: "vl-zsep" });
@@ -1945,18 +3284,18 @@ var Editor = class {
         this.draw();
       });
     }
-    if (!this.v.map && !this.v.show) {
-      this.tip(this.btn(pill, "magnet", "", () => {
-        snap.on = !snap.on;
-        keepSnap();
-        this.drawZoom();
-      }), snap.on ? "Snapping on\nAlt while dragging: off" : "Snapping off\nthe grid only").toggleClass("is-on", snap.on);
-    }
-    if (!this.v.map && !this.v.show) {
+    const editing = !this.v.map && !this.v.show;
+    this.tip(this.btn(pill, "magnet", "", () => {
+      snap.on = !snap.on;
+      keepSnap();
+      this.drawZoom();
+    }, !editing), !editing ? "Snapping\nin Edit" : snap.on ? "Snapping on\nAlt while dragging: off" : "Snapping off\nthe grid only").toggleClass("is-on", editing && snap.on);
+    {
       const mt = this.btn(pill, this.ov.notes ? "message-square-plus" : "message-square-off", "", () => {
-      });
+      }, !editing);
       mt.dataset.markbtn = "1";
       mt.addEventListener("click", () => {
+        if (!editing) return;
         if (this.marking) {
           this.markTool();
           return;
@@ -1989,14 +3328,14 @@ var Editor = class {
           if (!m.contains(t) && !t.closest?.("[data-markbtn]")) close();
         };
         window.setTimeout(() => R.doc.addEventListener("pointerdown", off2, true));
-        line("plus", "Add a mark (N)", () => {
+        line("plus", `Add a mark (${keyText(keyOf2("note"))})`, () => {
           close();
           this.markTool();
         });
         const vis = (b) => {
           b.empty();
           (0, import_obsidian3.setIcon)(b.createSpan({ cls: "vl-menuic" }), this.ov.notes ? "eye-off" : "eye");
-          b.createSpan({ text: this.ov.notes ? "Hide marks (Shift+N)" : "Show marks (Shift+N)" });
+          b.createSpan({ text: `${this.ov.notes ? "Hide" : "Show"} marks (${keyText(keyOf2("notes"))})` });
         };
         line("eye", "", (b) => {
           this.toggleMarks();
@@ -2004,25 +3343,37 @@ var Editor = class {
         });
         vis(m.lastElementChild);
       });
-      this.tip(mt, this.marking ? "Mark: on\nclick: a note \xB7 drag: an area \xB7 press to stop" : `Mark
+      this.tip(mt, !editing ? "Mark\nin Edit" : this.marking ? "Mark: on\nclick: a note \xB7 drag: an area \xB7 press to stop" : `Mark
 ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.marking);
     }
-    if (!this.v.map) {
-      const ob = this.tip(this.btn(pill, "layout-grid", "", () => this.ovMenu(ob)), "Overlays\nCtrl+' shows / hides");
+    {
+      const ob = this.tip(this.btn(pill, "layout-grid", "", () => this.ovMenu(ob), !!this.v.map), this.v.map ? "Overlays\nin Edit and Show" : `Overlays
+${keyText(keyOf2("overlay"))} shows / hides`);
       if (!ob.querySelector("svg")) ob.setText("#");
       ob.addClass("vl-ovbtn");
-      ob.toggleClass("is-on", this.ov.show && anyOn(this.ov));
+      ob.toggleClass("is-on", !this.v.map && this.ov.show && anyOn(this.ov));
     }
     pill.createSpan({ cls: "vl-zsep" });
     this.btn(pill, "minus", "Zoom out (Ctrl+wheel)", () => this.zoomBy(1 / 1.25));
-    pill.createSpan({ cls: "vl-zoom", text: `${Math.round((this.v.map ? this.v.mapZoom ?? 1 : this.v.zoom) * 100)}%` });
+    pill.createSpan({ cls: "vl-zoom", text: `${Math.round((this.v.map ? this.mapW() / this.mapRef() : this.v.zoom) * 100)}%` });
     this.btn(pill, "plus", "Zoom in (Ctrl+wheel)", () => this.zoomBy(1.25));
-    const fitOn = this.v.map ? this.v.mapFit !== false : this.v.fit;
-    const fit = pill.createEl("button", { cls: "vl-zfit" + (fitOn ? " is-on" : ""), text: "Fit", attr: { "aria-label": "Fit to the window" } });
-    fit.addEventListener("click", () => {
-      this.setView(this.v.map ? { mapFit: true } : { fit: true });
-      this.drawPages();
-    });
+    if (this.v.map) {
+      const full = this.v.mapFit !== false, none = full && !this.current();
+      const fit = pill.createEl("button", { cls: "vl-zfit", text: full ? "Fit" : "Full", attr: { "aria-label": `${full ? "Fit the chosen screen" : "Show the chosen screen's whole tree"} (${keyText(keyOf2("fit"))})` } });
+      fit.disabled = none;
+      fit.addEventListener("click", () => this.fitKey());
+    } else {
+      const fit = pill.createEl("button", { cls: "vl-zfit" + (this.v.fit ? " is-on" : ""), text: "Fit", attr: { "aria-label": `Fit to the window (${keyText(keyOf2("fit"))})` } });
+      fit.addEventListener("click", () => this.fitKey());
+    }
+    pill.createSpan({ cls: "vl-zsep" });
+    this.btn(pill, "maximize-2", `Hide the bars (${keyText(keyOf2("bars"))})`, () => this.setBars(false));
+    if (!import_obsidian3.Platform.isMobile && this.root?.requestFullscreen) {
+      if (this.full()) this.btn(pill, "minimize", `Leave full screen (${keyText(keyOf2("bars"))} or Esc)`, () => {
+        void this.root?.doc.exitFullscreen();
+      }).addClass("is-on");
+      else this.btn(pill, "maximize", `Full screen: the editor alone on the monitor (${keyText(keyOf2("bars"))} leaves)`, () => this.fullOn());
+    }
     z.querySelectorAll("[aria-label]").forEach((e) => e.setAttr("data-tooltip-position", "top"));
   }
   // the overlays menu (over the pill): each guide on / off with its settings; kept on the device, drawn at once
@@ -2048,7 +3399,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       m.empty();
       const head = m.createDiv({ cls: "vl-ovhead" });
       head.createSpan({ cls: "vl-menuh", text: "Overlays" });
-      const sh = head.createEl("button", { cls: "vl-ovtog" + (ov.show ? " is-on" : ""), text: ov.show ? "Shown" : "Hidden", attr: { "aria-label": "Show / hide them all (Ctrl+')" } });
+      const sh = head.createEl("button", { cls: "vl-ovtog" + (ov.show ? " is-on" : ""), text: ov.show ? "Shown" : "Hidden", attr: { "aria-label": `Show / hide them all (${keyText(keyOf2("overlay"))})` } });
       sh.addEventListener("click", () => {
         ov.show = !ov.show;
         apply();
@@ -2217,25 +3568,47 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
   // at: the pointer (Ctrl+wheel): the spot under it stays under it. Its place in the map or the phone, as a fraction,
   // before the zoom; after the redraw the stage scrolls that place back under the pointer (content that fits stays centred)
   zoomBy(f, at) {
-    const sel = this.v.map ? ".vl-mapbox" : ".vl-phone";
-    const r0 = at ? this.wall?.querySelector(sel)?.getBoundingClientRect() : void 0;
-    if (this.v.map) this.setView({ mapFit: false, mapZoom: Math.min(MAPMAX, Math.max(0.3, Math.round((this.v.mapZoom ?? 1) * f * 100) / 100)) });
-    else this.setView({ fit: false, zoom: Math.min(ZOOMMAX, Math.max(0.1, Math.round(this.v.zoom * f * 100) / 100)) });
+    const sz = this.v.map && this.mapLay ? this.wall?.querySelector(".vl-mapsizer") : null;
+    if (sz && this.mapLay) {
+      const r02 = sz.getBoundingClientRect(), w = this.wall.getBoundingClientRect(), o = at ?? { x: w.left + w.width / 2, y: w.top + w.height / 2 };
+      const u2 = (o.x - r02.left) / (r02.width || 1), v2 = (o.y - r02.top) / (r02.height || 1);
+      this.setView({ mapFit: false, mapTW: this.mapClamp(this.mapW() * f) });
+      this.mapLay(this.mapW());
+      this.drawZoom();
+      const r12 = sz.getBoundingClientRect();
+      this.wall.scrollLeft += r12.left + u2 * r12.width - o.x;
+      this.wall.scrollTop += r12.top + v2 * r12.height - o.y;
+      this.remeasureSoon();
+      return;
+    }
+    const r0 = at ? this.wall?.querySelector(".vl-phone")?.getBoundingClientRect() : void 0;
+    this.setView({ fit: false, zoom: Math.min(ZOOMMAX, Math.max(0.1, Math.round(this.v.zoom * f * 100) / 100)) });
     this.drawPages();
-    const r1 = r0 ? this.wall?.querySelector(sel)?.getBoundingClientRect() : void 0;
+    const r1 = r0 ? this.wall?.querySelector(".vl-phone")?.getBoundingClientRect() : void 0;
     if (!at || !r0 || !r1 || !r0.width || !r0.height) return;
     const u = (at.x - r0.left) / r0.width, v = (at.y - r0.top) / r0.height;
     this.wall.scrollLeft += r1.left + u * r1.width - at.x;
     this.wall.scrollTop += r1.top + v * r1.height - at.y;
+  }
+  remeasureSoon() {
+    const win = this.wall.win;
+    win.clearTimeout(this.remeasureT);
+    this.remeasureT = win.setTimeout(() => this.remeasure(false), 150);
   }
   // the middle button held: the stage scrolls with the pointer
   pan(e) {
     const w = this.wall, x0 = e.clientX, y0 = e.clientY, l0 = w.scrollLeft, t0 = w.scrollTop;
     w.setPointerCapture(e.pointerId);
     w.addClass("is-panning");
+    let raf = 0, mx = x0, my = y0;
     const move = (m) => {
-      w.scrollLeft = l0 - (m.clientX - x0);
-      w.scrollTop = t0 - (m.clientY - y0);
+      mx = m.clientX;
+      my = m.clientY;
+      if (!raf) raf = w.win.requestAnimationFrame(() => {
+        raf = 0;
+        w.scrollLeft = l0 - (mx - x0);
+        w.scrollTop = t0 - (my - y0);
+      });
     };
     const up = () => {
       w.removeEventListener("pointermove", move);
@@ -2260,11 +3633,40 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       this.setView({ page: n.id });
     });
     this.draw();
+    this.centreSoon();
   }
   // a short tooltip, a line or two, centred; over the pill it opens above
   tip(el, text) {
     (0, import_obsidian3.setTooltip)(el, text, { placement: "top", classes: ["vl-tip"] });
     return el;
+  }
+  // a side opened again comes back at its default width (a width dragged by hand lasts until the side is folded)
+  flipRail() {
+    const open = !this.v.rail;
+    if (open) {
+      try {
+        setLocal("vellum:railW", null);
+      } catch {
+      }
+    }
+    this.setView({ rail: open });
+    this.draw();
+  }
+  flipPanel() {
+    const open = this.v.panel === false;
+    if (open) {
+      try {
+        setLocal("vellum:panelW", null);
+      } catch {
+      }
+    }
+    this.setView({ panel: open });
+    this.draw();
+  }
+  // the settings panel's toggle: dimmed and not clickable in Show and the Map, which have no settings panel
+  panelBtn(parent) {
+    const none = this.v.show || this.v.map, shut = none || this.v.panel === false;
+    return this.btn(parent, shut ? "vellum-side-right" : "sidebar-right", none ? "The settings: in Edit only" : `${this.v.panel === false ? "Expand" : "Collapse"} the settings (${keyText(keyOf2("panel"))})`, () => this.flipPanel(), none);
   }
   btn(parent, icon, label2, act, off2 = false) {
     const x = parent.createEl("button", { cls: "vl-btn" + (off2 ? " is-off" : ""), attr: { "aria-label": label2 } });
@@ -2276,11 +3678,14 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
   }
   drawPages() {
     if (!this.wall?.isConnected) return;
+    this.lookCheck();
     const sx = this.wall.scrollLeft, sy = this.wall.scrollTop, keep = () => {
       this.wall.scrollLeft = sx;
       this.wall.scrollTop = sy;
     };
     this.wall.empty();
+    this.mapLay = null;
+    if (this.measured) this.wall.win.requestAnimationFrame(() => this.remeasure());
     this.wall.toggleClass("is-show", !!this.v.show && !this.v.map);
     if (!this.doc.pages.length) {
       const e = this.wall.createDiv({ cls: "vl-empty" });
@@ -2289,37 +3694,60 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     }
     this.drawRail();
     if (this.v.map && this.doc.pages.length) {
-      const box = this.wall.createDiv({ cls: "vl-stagemap" });
-      const pick = (p) => {
-        this.setView({ map: false, page: p.id });
-        this.sel = null;
-        this.draw();
-      };
-      const BASE = 110, room = this.wall.clientWidth - 64;
-      let tw = BASE * (this.v.mapZoom ?? 1);
-      if (this.v.mapFit !== false) {
-        const { slots, rows } = this.drawMap(box, BASE, pick), d = deviceOf(this.doc.device), ratio = d.h / d.w;
-        const byW = room / Math.max(1, slots) - 40, byH = ((this.wall.clientHeight - 150) / Math.max(1, rows) - 86) / ratio;
-        tw = Math.max(48, Math.min(200, Math.floor(Math.min(byW, byH))));
-        this.setView({ mapZoom: Math.round(tw / BASE * 100) / 100 });
+      const c = this.getMap(), cur2 = this.current();
+      this.wall.append(c.el);
+      for (const th of c.thumbs) th.t.toggleClass("is-on", th.id === cur2?.id);
+      const now = c.thumbs.find((th) => th.id === cur2?.id);
+      if (now) this.fillThumb(now);
+      const { lay, size: size2 } = c;
+      const full = this.v.mapFit !== false;
+      if (full) c.el.setCssStyles({ padding: "" });
+      if (full) {
+        const rw = this.wall.clientWidth - 66, rh = this.wall.clientHeight - 130, fits = (t) => {
+          const z = size2(t, cur2?.id);
+          return z.w <= rw && z.h <= rh;
+        };
+        let lo2 = 2, hi = 200;
+        if (fits(hi)) lo2 = hi;
+        else for (let i = 0; i < 24; i++) {
+          const mid = (lo2 + hi) / 2;
+          if (fits(mid)) lo2 = mid;
+          else hi = mid;
+        }
+        this.setView({ mapTW: this.mapClamp(Math.floor(lo2 * 10) / 10) });
       }
-      this.drawMap(box, tw, pick);
+      lay(this.mapW());
+      this.mapLay = lay;
       this.drawZoom();
       keep();
+      if (full && cur2) {
+        const b = c.el.querySelector(".vl-mapbox")?.getBoundingClientRect(), s = this.wall.getBoundingClientRect(), z = size2(this.mapW(), cur2.id);
+        if (b) {
+          this.wall.scrollLeft += b.left + z.x + z.w / 2 - (s.left + s.width / 2);
+          this.wall.scrollTop += b.top + z.h / 2 - (s.top + (s.height - 64) / 2);
+        }
+      }
+      this.fillMap(c, false);
       return;
     }
+    if (this.doc.pages.length) this.mapLater();
     const cur = this.current();
     if (cur) {
       if (this.v.fit) {
         const dev = deviceOf(cur.device ?? this.doc.device), { W, H } = screenOf(dev, this.land);
-        const ph = import_obsidian3.Platform.isMobile, show = this.v.show;
-        const sw = this.wall.clientWidth - (ph ? 44 : 64) - (show ? ph ? 72 : 112 : 0), sh = this.wall.clientHeight - (ph ? 100 : 120) - (show ? ph ? 100 : 130 : 0);
-        if (sw > 0 && sh > 0) view.set(this.doc.id, { ...this.v, zoom: Math.max(0.2, Math.min(2, Math.floor(Math.min(sw / W, sh / H) * 100) / 100)) });
+        const ph = import_obsidian3.Platform.isMobile, bare = this.bare();
+        const sw = this.wall.clientWidth - (ph ? 44 : 64) - (ph ? 72 : 112), sh = this.wall.clientHeight - (bare ? 48 : ph ? 100 : 120);
+        if (sw > 0 && sh > 0) view.set(this.draftKey(), { ...this.v, zoom: Math.max(0.2, Math.min(2, Math.floor(Math.min(sw / W, sh / H) * 100) / 100)) });
       }
-      this.drawPage(cur);
+      this.drawPage(this.shown(cur));
     }
     this.drawZoom();
     keep();
+    if (this.roomShift) {
+      this.wall.scrollLeft += this.roomShift.x;
+      this.wall.scrollTop += this.roomShift.y;
+      this.roomShift = null;
+    }
   }
   // the app switcher at the top of the screens list: every folder in the vault with a _doc.json (one folder per app),
   // shown when there are two or more. Each keeps its own device, last screen and unsaved edits
@@ -2342,7 +3770,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       return;
     }
     (0, import_obsidian3.setIcon)(b.createSpan({ cls: "vl-chev" }), "chevron-down");
-    (0, import_obsidian3.setTooltip)(b, `${dir}: switch to another app`, { placement: "bottom" });
+    (0, import_obsidian3.setTooltip)(b, `${dir}: switch to another app (Ctrl+click one: in a new window)`, { placement: "bottom" });
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       if (this.appMenu) {
@@ -2350,9 +3778,21 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         return;
       }
       const m = this.appMenu = new import_obsidian3.Menu(), doc = b.doc;
-      for (const a of apps) m.addItem((i) => i.setTitle(a.split("/").pop() || a).setChecked(a === dir).onClick(() => {
-        void this.switchApp(a);
-      }));
+      const name = (a) => a.split("/").pop() || a, open = (a) => windows.has(`vellum:${a}`);
+      for (const a of apps) m.addItem((i) => {
+        i.setTitle(name(a)).setChecked(a === dir).onClick((ev) => {
+          if (a !== dir && (ev.ctrlKey || ev.metaKey)) void this.appWindow(a);
+          else void this.switchApp(a);
+        });
+        if (a !== dir && open(a)) i.setIcon("app-window");
+      });
+      const others = apps.filter((a) => a !== dir && !open(a));
+      if (!import_obsidian3.Platform.isMobile && others.length) {
+        m.addSeparator();
+        for (const a of others) m.addItem((i) => i.setTitle(`Open ${name(a)} in a new window`).setIcon("external-link").onClick(() => {
+          void this.appWindow(a);
+        }));
+      }
       const out = (ev) => {
         const t = ev.target;
         if (!t?.closest(".menu, .vl-appbtn")) m.hide();
@@ -2368,6 +3808,382 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       m.showAtPosition({ x: r.left, y: r.bottom + 4 }, doc);
     });
   }
+  // the theme asked for: the switch's, else the file's, else the first ("auto" as it is)
+  pickedTheme() {
+    return this.v.look ?? this.doc.theme ?? "";
+  }
+  openLooks(on) {
+    if (!on) this.colourSpot(null);
+    this.lookOpen = on;
+    if (on) this.openDevice(false);
+    this.drawLooks(on);
+    this.drawBar();
+  }
+  drawLooks(focus = false) {
+    const R = this.root, keep = this.lookWin?.querySelector(".vl-devwinb")?.scrollTop ?? 0;
+    const had = !!this.lookWin && this.lookWin.contains(R?.doc.activeElement ?? null);
+    this.lookWin?.remove();
+    this.lookWin = null;
+    this.lookOff?.();
+    this.lookOff = null;
+    if (!R?.isConnected || !this.lookOpen) return;
+    const w = this.lookWin = R.createDiv({ cls: "vl-devwin vl-lookwin" + (import_obsidian3.Platform.isMobile ? " is-sheet" : ""), attr: { tabindex: "-1", role: "dialog", "aria-label": "Colours" } });
+    const head = w.createDiv({ cls: "vl-devwinh" });
+    head.createSpan({ text: "Colours" });
+    head.createSpan({ cls: "vl-devwinsub" });
+    this.btn(head, "x", "Close (Esc)", () => this.openLooks(false)).addClass("vl-close");
+    w.createDiv({ cls: "vl-lookbar" });
+    const body = w.createDiv({ cls: "vl-devwinb" });
+    this.looksPanel(body);
+    this.lookBar();
+    body.scrollTop = keep;
+    const btn = this.bar?.querySelector(".vl-themebtn");
+    if (!import_obsidian3.Platform.isMobile && btn) {
+      const rr = R.getBoundingClientRect(), br = btn.getBoundingClientRect();
+      w.style.left = `${Math.max(8, Math.min(br.left - rr.left, rr.width - 330))}px`;
+      w.style.top = `${br.bottom - rr.top + 6}px`;
+      w.style.maxHeight = `${Math.max(240, rr.bottom - br.bottom - 20)}px`;
+    }
+    const doc = R.doc;
+    const outside = (e) => {
+      const t = e.target;
+      if (!t || w.contains(t) || t.closest(".vl-themebtn, .vl-menu, .menu") || this.picker?.el.contains(t)) return;
+      this.lookOpen = false;
+      this.drawLooks();
+      this.bar?.querySelector(".vl-themebtn")?.removeClass("is-on");
+    };
+    doc.addEventListener("pointerdown", outside, true);
+    this.lookOff = () => doc.removeEventListener("pointerdown", outside, true);
+    w.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !this.picker) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openLooks(false);
+      }
+    });
+    if (focus || had) w.focus({ preventScroll: true });
+  }
+  // the items, blocks and screens using a colour name, outlined on every screen in the stage (null: none). Read from
+  // the file (not the drawn colours): a name, not whatever else happens to look the same
+  colourSpot(name) {
+    const w = this.wall;
+    if (!w) return;
+    w.querySelectorAll(".is-cuse, .is-cfill, .is-cin").forEach((el) => el.removeClass("is-cuse", "is-cfill", "is-cin"));
+    w.querySelectorAll(".vl-cfocus").forEach((el) => el.removeClass("vl-cfocus"));
+    if (!name) return;
+    const shown = /* @__PURE__ */ new Map();
+    w.querySelectorAll(".vl-screen[data-page]").forEach((scr) => shown.set(scr.dataset.page ?? "", scr));
+    colourUses(this.doc, name, void 0, (page, el, fill) => {
+      const scr = shown.get(page);
+      if (!scr) return;
+      const bEl = el.block ? scr.querySelector(`[data-block="${el.block}"]`) : null;
+      const t = el.item ? bEl?.querySelector(`[data-id="${el.item}"]`) : el.block ? bEl : scr;
+      if (!t) return;
+      t.addClass(fill ? "is-cfill" : "is-cuse");
+      scr.addClass("vl-cfocus");
+      for (let a = t.parentElement?.closest("[data-id]"); a && scr.contains(a); a = a.parentElement?.closest("[data-id]")) a.addClass("is-cin");
+    });
+  }
+  // a colour's value as a hex, as it is drawn now (a theme name, var(--…) or any CSS colour)
+  hexNow(v) {
+    return hexOf(this.rgbaOf(v));
+  }
+  popMenu(at, build) {
+    at.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const was = this.popped;
+      if (was) {
+        was.m.hide();
+        if (was.at === at) return;
+      }
+      const m = new import_obsidian3.Menu(), doc = at.doc;
+      build(m);
+      const out = (ev) => {
+        const t = ev.target;
+        if (!t?.closest(".menu") && !at.contains(t)) m.hide();
+      };
+      doc.addEventListener("pointerdown", out, true);
+      m.onHide(() => {
+        doc.removeEventListener("pointerdown", out, true);
+        at.removeClass("is-open");
+        if (this.popped?.m === m) this.popped = null;
+      });
+      this.popped = { m, at };
+      at.addClass("is-open");
+      const r = at.getBoundingClientRect();
+      m.showAtPosition({ x: r.left, y: r.bottom + 4 }, doc);
+    });
+  }
+  looksPanel(body) {
+    const d = this.doc, themes = d.themes ?? {}, names = Object.keys(themes);
+    const part = this.themeName() ?? "";
+    const base = ["paper", "text", "dim", "line", "tile", "loud", "accent"];
+    const seed = () => {
+      const o = {};
+      for (const n of base) o[n] = this.hexNow(n);
+      return o;
+    };
+    const show = (n) => {
+      this.setView({ look: n === (d.theme ?? "") ? void 0 : n });
+      this.draw();
+    };
+    const taken = (n) => !n || n in themes || n === "auto" || n === "Obsidian";
+    const ts = this.section(body, "Theme");
+    const chips = ts.createDiv({ cls: "vl-chips" });
+    const field = (at, value, done) => {
+      const i = createEl("input", { cls: "vl-chipin", attr: { type: "text", spellcheck: "false", placeholder: "Theme name" } });
+      i.value = value;
+      at.replaceWith(i);
+      i.focus();
+      i.select();
+      let over = false;
+      const end = (keep) => {
+        if (over) return;
+        over = true;
+        const v = i.value.trim();
+        if (!keep || !v || v === value) {
+          this.drawLooks(true);
+          return;
+        }
+        if (taken(v)) {
+          this.hint(`${v} is taken`, i, false);
+          this.drawLooks(true);
+          return;
+        }
+        done(v);
+      };
+      i.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          end(true);
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          end(false);
+        }
+      });
+      i.addEventListener("blur", () => end(true));
+    };
+    const chip = (label2, key) => {
+      const b = chips.createEl("button", { cls: "vl-chip" + (part === key ? " is-on" : ""), text: label2 });
+      if (key === "") (0, import_obsidian3.setTooltip)(b, LOOK_WORDS.obsidian);
+      b.addEventListener("click", () => {
+        if (part !== key) show(key);
+      });
+      return b;
+    };
+    chip("Obsidian", "");
+    for (const n of names) {
+      const b = chip(n, n);
+      if (part !== n) continue;
+      const chev = b.createSpan({ cls: "vl-chipx" });
+      (0, import_obsidian3.setIcon)(chev, "chevron-down");
+      b.setAttr("aria-label", `${n}: rename, copy or delete`);
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.themeChips) {
+          this.themeChips.hide();
+          return;
+        }
+        const m = this.themeChips = new import_obsidian3.Menu(), doc = b.doc;
+        (0, import_obsidian3.setIcon)(chev, "chevron-up");
+        b.addClass("is-open");
+        m.addItem((i) => i.setTitle("Rename").setIcon("pencil").onClick(() => field(b, n, (to) => {
+          this.edit(() => {
+            d.themes = Object.fromEntries(Object.entries(themes).map(([k, v]) => [k === n ? to : k, v]));
+            if (d.theme === n) d.theme = to;
+          });
+          if (this.v.look === n) this.setView({ look: to });
+          this.draw();
+        })));
+        m.addItem((i) => i.setTitle("Copy").setIcon("copy").onClick(() => {
+          let c = `${n} copy`, k = 2;
+          while (c in themes) c = `${n} copy ${k++}`;
+          this.edit(() => {
+            d.themes = { ...themes, [c]: { ...themes[n] } };
+          });
+          show(c);
+        }));
+        m.addItem((i) => i.setTitle("Delete").setIcon("trash-2").onClick(() => {
+          this.edit(() => {
+            const rest = { ...themes };
+            delete rest[n];
+            if (Object.keys(rest).length) d.themes = rest;
+            else delete d.themes;
+            if (d.theme === n || d.theme === "auto" && !hasAuto(d) || !d.themes) delete d.theme;
+          }, true, this.store ? "none" : "back");
+          this.setView({ look: void 0 });
+          this.draw();
+        }));
+        const out = (ev) => {
+          const t = ev.target;
+          if (!t?.closest(".menu") && !b.contains(t)) m.hide();
+        };
+        doc.addEventListener("pointerdown", out, true);
+        m.onHide(() => {
+          doc.removeEventListener("pointerdown", out, true);
+          if (this.themeChips === m) this.themeChips = null;
+          if (chev.isConnected) {
+            (0, import_obsidian3.setIcon)(chev, "chevron-down");
+            b.removeClass("is-open");
+          }
+        });
+        const r = b.getBoundingClientRect();
+        m.showAtPosition({ x: r.left, y: r.bottom + 4 }, doc);
+      });
+    }
+    const plus = chips.createEl("button", { cls: "vl-chip is-add", attr: { "aria-label": LOOK_WORDS.fresh } });
+    (0, import_obsidian3.setIcon)(plus, "plus");
+    plus.addEventListener("click", () => field(plus, "", (n) => {
+      this.edit(() => {
+        d.themes = { ...themes, [n]: part ? { ...docColours(d, part) } : seed() };
+      });
+      show(n);
+    }));
+    if (names.length) {
+      const opts = [["", "Obsidian"], ...hasAuto(d) ? [["auto", "Auto (light / dark)"]] : [], ...names.map((n) => [n, n])];
+      this.menu(this.frow(ts, "Default"), opts, d.theme && (d.theme === "auto" ? hasAuto(d) : d.theme in themes) ? d.theme : "", (v) => {
+        if (v) d.theme = v;
+        else delete d.theme;
+      }, "Default theme: the one the app opens in (its theme in _doc.json)");
+    }
+    const cs = this.section(body, "Colours");
+    const setNames = Object.keys({ ...BASE_THEME.colors, ...this.host.theme?.colors });
+    const all = [.../* @__PURE__ */ new Set([...setNames, ...Object.keys(d.colors ?? {}), ...names.flatMap((n) => Object.keys(themes[n]))])];
+    const list = cs.createDiv({ cls: "vl-looklist" + (part ? "" : " is-fixed") });
+    for (const n of all) {
+      const own = part ? themes[part]?.[n] : void 0, row = list.createDiv({ cls: "vl-lookrow" });
+      const b = row.createEl("button", { cls: "vl-lookc", attr: { "aria-label": part ? `${n}: open the picker` : n } });
+      const sw = b.createSpan({ cls: "vl-cbar-sw" });
+      sw.style.setProperty("--c", colorOf(this.theme, n));
+      const nm = b.createSpan({ cls: "vl-lookn" });
+      nm.createSpan({ text: n });
+      const use = colourUses(this.doc, n).kinds;
+      if (use) nm.createSpan({ cls: "vl-lookuse", text: use });
+      row.addEventListener("pointerenter", () => this.colourSpot(n));
+      row.addEventListener("pointerleave", () => this.colourSpot(null));
+      const shared = d.colors?.[n], missing = !!part && !own && !shared;
+      const val2 = b.createSpan({ cls: "vl-lookv" + (own ? "" : missing ? " is-missing" : " is-faint"), text: own ?? (!part ? "" : shared ? `${shared} \xB7 every theme` : "not set") });
+      if (!part) {
+        b.disabled = true;
+        continue;
+      }
+      const put = (v) => {
+        var _a;
+        const c = v in this.theme.colors ? this.hexNow(v) : v;
+        ((_a = d.themes)[part] ?? (_a[part] = {}))[n] = c;
+      };
+      b.addEventListener("click", () => {
+        if (this.picker?.anchor === b) {
+          this.closePicker();
+          return;
+        }
+        this.openPicker(b, colorOf(this.theme, n), put, (v) => {
+          if (!v) return;
+          sw.style.setProperty("--c", v in this.theme.colors ? colorOf(this.theme, v) : v);
+          val2.setText(v);
+          val2.removeClass("is-faint");
+        }, false);
+      });
+      if (setNames.includes(n)) continue;
+      const more = this.btn(row, "more-horizontal", `${n}: rename or delete`, () => {
+      });
+      more.addClass("vl-lookx");
+      this.popMenu(more, (m) => {
+        const used = colourUses(d, n);
+        m.addItem((i) => i.setTitle("Rename").setIcon("pencil").onClick(() => {
+          const nm2 = b.querySelector(".vl-lookn");
+          if (!nm2) return;
+          const inp = createEl("input", { cls: "vl-lookname", attr: { type: "text", spellcheck: "false", placeholder: "Colour name" } });
+          inp.value = n;
+          nm2.replaceWith(inp);
+          inp.focus();
+          inp.select();
+          let over = false;
+          const end = (keep) => {
+            if (over) return;
+            over = true;
+            const to = inp.value.trim();
+            if (!keep || !to || to === n) {
+              this.drawLooks(true);
+              return;
+            }
+            if (to in this.theme.colors || all.includes(to) || to === "none") {
+              this.hint(`${to} is a colour already`, inp, false);
+              this.drawLooks(true);
+              return;
+            }
+            this.edit(() => {
+              const re = (o) => {
+                if (o && n in o) {
+                  o[to] = o[n];
+                  delete o[n];
+                }
+              };
+              for (const t of names) re(themes[t]);
+              re(d.colors);
+              colourUses(d, n, to);
+            }, true, "none");
+            const ren = (l) => l.map((x) => {
+              const b2 = x.startsWith(BACK), o = JSON.parse(b2 ? x.slice(BACK.length) : x);
+              colourUses(o, n, to);
+              return (b2 ? BACK : "") + JSON.stringify(o);
+            });
+            this.past = ren(this.past);
+            this.future = ren(this.future);
+            this.colRenames.push([n, to]);
+            this.hint(used.n ? `Renamed on ${used.n} ${used.n === 1 ? "item" : "items"}, ${used.screens} ${used.screens === 1 ? "screen" : "screens"}` : `Renamed to ${to}`);
+          };
+          inp.addEventListener("click", (e) => e.stopPropagation());
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              end(true);
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              end(false);
+            }
+          });
+          inp.addEventListener("blur", () => end(true));
+        }));
+        m.addItem((i) => i.setTitle(used.n ? `Delete (used by ${used.n} on ${used.screens} ${used.screens === 1 ? "screen" : "screens"})` : "Delete").setIcon("trash-2").onClick(() => {
+          this.edit(() => {
+            for (const t of names) delete themes[t][n];
+            if (d.colors) {
+              delete d.colors[n];
+              if (!Object.keys(d.colors).length) delete d.colors;
+            }
+          }, true, this.store ? "none" : "back");
+          if (used.n) this.hint(`${n} deleted: ${used.n} ${used.n === 1 ? "item uses" : "items use"} it still (${this.store ? "Reset" : "Ctrl+Z"} brings it back)`);
+        }));
+      });
+    }
+    if (!part) {
+      cs.createDiv({ cls: "vl-lookhint is-under", text: "Set in Settings \u2192 Vellum \u2192 Screen colours. Add a theme (+) for colours of this app's own." });
+      return;
+    }
+    const add = cs.createDiv({ cls: "vl-lookadd" });
+    const ai = add.createEl("input", { cls: "vl-lookname", attr: { type: "text", spellcheck: "false", placeholder: "A new colour name" } });
+    const ab = add.createEl("button", { text: "Add colour" });
+    const doAdd = () => {
+      const n = ai.value.trim();
+      if (!n || n in this.theme.colors) {
+        ai.focus();
+        if (n) this.hint(`${n} is a colour already`, ai, false);
+        return;
+      }
+      this.edit(() => {
+        for (const t of names) themes[t][n] = "#888888";
+      });
+    };
+    ab.addEventListener("click", doAdd);
+    ai.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doAdd();
+    });
+  }
   drawApps(box) {
     const dir = this.store?.dir, apps = this.apps();
     if (dir === void 0 || apps.length < 2) return;
@@ -2379,6 +4195,15 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     m.addEventListener("change", () => {
       void this.switchApp(m.value);
     });
+  }
+  // another app in its own window (a computer), beside this one; already open: its window is raised
+  async appWindow(dir) {
+    if (import_obsidian3.Platform.isMobile) {
+      await this.switchApp(dir);
+      return;
+    }
+    ref?.host().onFolder?.(dir);
+    (await folderEditor(dir))?.openWs();
   }
   // the editor in this window (or over the phone's screen) moves to another app's folder; this one keeps its state in
   // memory (and its unsaved edits on the device) for when it comes back. Already open in another window: that one is raised
@@ -2401,13 +4226,11 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     this.drawCard();
     await w.leaf.setViewState({ type: VIEW, active: true, state: { key: nk } });
   }
-  // the screens rail: every page as a row, sub pages indented under the page they open from (with how you get there);
-  // a tap opens it, + beside a row adds a page opened from it; the device for the whole note at the foot
+  // the device's own window is open (over the stage, beside its button)
   drawRail() {
     const r = this.rail;
     if (!r?.isConnected) return;
     this.unpeek();
-    const keepFoot = r.querySelector(".vl-rfoot");
     r.empty();
     r.toggleClass("is-on", this.v.rail);
     if (!this.v.rail) return;
@@ -2483,7 +4306,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         (0, import_obsidian3.setIcon)(ed.createSpan({ cls: "vl-pedgei" }), "corner-down-right");
         ed.createSpan({ cls: "vl-pedget", text: p.link });
       }
-      const w = list.createDiv({ cls: "vl-prow" + (p.id === cur?.id ? " is-on" : "") + (p.mock ? " is-mock" : "") });
+      const w = list.createDiv({ cls: "vl-prow" + (p.id === cur?.id ? " is-on" : "") + (p.mock ? " is-mock" : "") + (this.changed(p) ? " is-changed" : "") });
       const ind = w.createDiv({ cls: "vl-pind" });
       for (let i = 0; i < depth; i++) ind.createSpan({ cls: "vl-pguide" });
       if (kids.length) {
@@ -2500,7 +4323,9 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       if (pics) w.appendChild(this.thumb(p));
       if (peeks) this.peekOn(w, p);
       const t = w.createDiv({ cls: "vl-ptext" });
-      t.createDiv({ cls: "vl-pn", text: p.name + (p.mock ? " \xB7 mock" : "") });
+      const pn = t.createDiv({ cls: "vl-pn", text: p.name + (p.mock ? " \xB7 mock" : "") });
+      if (this.changed(p)) pn.createSpan({ cls: "vl-chtag", text: "changed" });
+      if (this.edited(p)) pn.createSpan({ cls: "vl-chtag is-edited", text: "edited" });
       if (p.link && !depth) t.createDiv({ cls: "vl-pl", text: p.link });
       w.addEventListener("click", () => this.openPage(p));
       const add = this.btn(w, "plus", `Add a screen opened from ${p.name}`, () => this.addPage(p));
@@ -2515,16 +4340,103 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     (0, import_obsidian3.setIcon)(na.createSpan(), "plus");
     na.appendText("New Screen");
     na.addEventListener("click", () => this.addPage());
-    const act = r.doc.activeElement, busy = keepFoot && (this.pending !== null || keepFoot.contains(act) && (act?.tagName === "INPUT" || act?.tagName === "TEXTAREA"));
-    if (busy) {
-      box.appendChild(keepFoot);
+    if (this.v.map || this.v.show) {
       box.scrollTop = this.railTop;
       return;
     }
-    const foot = box.createDiv({ cls: "vl-rfoot" });
-    foot.createDiv({ cls: "vl-sech", text: "Device" });
     const devc = deviceOf(this.doc.device);
-    const dev = foot.createEl("button", { cls: "vl-dev" });
+    const foot = (import_obsidian3.Platform.isMobile ? box : r).createDiv({ cls: "vl-rfoot" });
+    foot.createDiv({ cls: "vl-sech", text: "Device" });
+    const db = foot.createEl("button", { cls: "vl-devbtn" + (this.devOpen ? " is-on" : ""), attr: { "aria-label": this.devOpen ? "Close the device (Esc)" : "Device: its size, corner, safe areas and status bar" } });
+    (0, import_obsidian3.setIcon)(db.createSpan({ cls: "vl-devi" }), devc.kind === "window" || devc.kind === "web" ? "monitor" : devc.kind === "tablet" ? "tablet" : "smartphone");
+    const dt = db.createSpan({ cls: "vl-devt" });
+    dt.createSpan({ cls: "vl-devn", text: devc.name });
+    dt.createSpan({ cls: "vl-devk", text: KINDS.find((x) => x[0] === devc.kind)?.[1] ?? "" });
+    (0, import_obsidian3.setIcon)(db.createSpan({ cls: "vl-chev" }), "chevron-right");
+    db.addEventListener("click", () => this.openDevice(!this.devOpen));
+    box.scrollTop = this.railTop;
+  }
+  openDevice(on) {
+    this.devOpen = on;
+    if (on && this.lookOpen) {
+      this.lookOpen = false;
+      this.drawLooks();
+    }
+    this.drawDevice(on);
+    this.drawRail();
+  }
+  drawDevice(focus = false) {
+    const R = this.root, keep = this.devWin?.querySelector(".vl-devwinb")?.scrollTop ?? 0;
+    const had = !!this.devWin && this.devWin.contains(R?.doc.activeElement ?? null);
+    this.devWin?.remove();
+    this.devWin = null;
+    this.devOff?.();
+    this.devOff = null;
+    const p = this.current();
+    if (this.v.map || this.v.show) this.devOpen = false;
+    if (!R?.isConnected || !this.devOpen || !p) return;
+    const w = this.devWin = R.createDiv({ cls: "vl-devwin" + (import_obsidian3.Platform.isMobile ? " is-sheet" : ""), attr: { tabindex: "-1", role: "dialog", "aria-label": "Device" } });
+    const head = w.createDiv({ cls: "vl-devwinh" });
+    head.createSpan({ text: "Device" });
+    head.createSpan({ cls: "vl-devwinsub", text: "every screen of this app" });
+    this.btn(head, "x", "Close (Esc)", () => this.openDevice(false)).addClass("vl-close");
+    const body = w.createDiv({ cls: "vl-devwinb" });
+    this.devicePanel(body, p);
+    body.scrollTop = keep;
+    const btn = this.rail?.querySelector(".vl-devbtn");
+    if (!import_obsidian3.Platform.isMobile && btn) {
+      const rr = R.getBoundingClientRect(), br = btn.getBoundingClientRect(), rl = this.rail.getBoundingClientRect();
+      w.style.left = `${rl.right - rr.left + 8}px`;
+      w.style.bottom = `${Math.max(8, rr.bottom - br.bottom)}px`;
+      w.style.maxHeight = `${Math.max(240, br.bottom - rr.top - 56)}px`;
+      const at = this.devAt;
+      if (at) {
+        Object.assign(w.style, { left: `${at.x}px`, top: `${at.y}px`, bottom: "auto", maxHeight: `${Math.max(240, rr.height - at.y - 8)}px` });
+      }
+      head.addClass("is-grab");
+      head.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest("button")) return;
+        e.preventDefault();
+        head.setPointerCapture(e.pointerId);
+        const r0 = w.getBoundingClientRect(), x0 = e.clientX - r0.left, y0 = e.clientY - r0.top;
+        const mv = (m) => {
+          const x = Math.min(rr.width - 60, Math.max(-r0.width + 60, m.clientX - rr.left - x0)), y = Math.min(rr.height - 40, Math.max(0, m.clientY - rr.top - y0));
+          this.devAt = { x, y };
+          Object.assign(w.style, { left: `${x}px`, top: `${y}px`, bottom: "auto", maxHeight: `${Math.max(240, rr.height - y - 8)}px` });
+        };
+        const up = () => {
+          head.removeEventListener("pointermove", mv);
+          head.removeEventListener("pointerup", up);
+          head.removeEventListener("pointercancel", up);
+        };
+        head.addEventListener("pointermove", mv);
+        head.addEventListener("pointerup", up);
+        head.addEventListener("pointercancel", up);
+      });
+    }
+    const doc = R.doc;
+    const outside = (e) => {
+      const t = e.target;
+      if (!t || w.contains(t) || t.closest(".vl-devbtn, .vl-menu") || this.picker?.el.contains(t)) return;
+      this.devOpen = false;
+      this.drawDevice();
+      this.rail?.querySelector(".vl-devbtn")?.removeClass("is-on");
+    };
+    doc.addEventListener("pointerdown", outside, true);
+    this.devOff = () => doc.removeEventListener("pointerdown", outside, true);
+    w.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !R.querySelector(".vl-menu")) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openDevice(false);
+      }
+    });
+    if (focus || had || !R.contains(R.doc.activeElement) || R.doc.activeElement === R.doc.body) w.focus({ preventScroll: true });
+  }
+  devicePanel(body, p) {
+    const devc = deviceOf(this.doc.device);
+    const sec = this.section(body, "Size");
+    const dev = sec.createEl("button", { cls: "vl-dev" });
     dev.createSpan({ text: devc.name });
     (0, import_obsidian3.setIcon)(dev.createSpan({ cls: "vl-chev" }), "chevron-down");
     dev.addEventListener("click", () => {
@@ -2534,10 +4446,11 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         open.remove();
         return;
       }
-      const m = R.createDiv({ cls: "vl-menu" });
+      const m = R.createDiv({ cls: "vl-menu vl-devmenu" });
       const rr = R.getBoundingClientRect(), dr = dev.getBoundingClientRect();
-      m.style.left = `${dr.left - rr.left}px`;
-      m.style.bottom = `${rr.bottom - dr.top + 4}px`;
+      m.style.left = `${Math.max(8, Math.min(dr.left, rr.right - 280) - rr.left)}px`;
+      m.style.top = `${dr.bottom - rr.top + 4}px`;
+      m.style.maxHeight = `${Math.max(200, rr.bottom - dr.bottom - 16)}px`;
       let brand = "";
       for (const d of DEVICES) {
         if (d.brand !== brand) {
@@ -2556,20 +4469,22 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       }
       m.createDiv({ cls: "vl-menuh", text: "Custom" });
       const cu = m.createDiv({ cls: "vl-custom" });
-      const now = deviceOf(this.doc.device);
-      const wi = cu.createEl("input", { attr: { type: "number", min: "240", max: "1600", placeholder: "W", value: devc.brand === "Custom" ? String(now.w) : "" } });
+      const wi = cu.createEl("input", { attr: { type: "number", min: "240", max: "2560", placeholder: "W", value: devc.brand === "Custom" ? String(devc.w) : "" } });
       cu.createSpan({ text: "\xD7" });
-      const hi = cu.createEl("input", { attr: { type: "number", min: "320", max: "2400", placeholder: "H", value: devc.brand === "Custom" ? String(now.h) : "" } });
+      const hi = cu.createEl("input", { attr: { type: "number", min: "240", max: "2560", placeholder: "H", value: devc.brand === "Custom" ? String(devc.h) : "" } });
+      const ki = cu.createEl("select", { cls: "dropdown vl-kindsel", attr: { "aria-label": "What it is" } });
+      for (const [v, name] of KINDS) ki.createEl("option", { value: v, text: name });
+      ki.value = devc.brand === "Custom" ? devc.kind : "phone";
       const ok = cu.createEl("button", { cls: "vl-act", text: "Use" });
       ok.addEventListener("click", () => {
         const w = Math.round(Number(wi.value)), h = Math.round(Number(hi.value));
-        if (!(w >= 240 && w <= 1600 && h >= 320 && h <= 2400)) {
-          new import_obsidian3.Notice("Vellum: a width of 240\u20131600 and a height of 320\u20132400 points");
+        if (!(w >= 240 && w <= 2560 && h >= 240 && h <= 2560)) {
+          new import_obsidian3.Notice("Vellum: a width and a height of 240\u20132560 points");
           return;
         }
         m.remove();
         this.edit(() => {
-          this.doc.device = customDevice(w, h).id;
+          this.toDevice(customDevice(w, h, ki.value));
         });
       });
       const off2 = (e) => {
@@ -2581,30 +4496,112 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       };
       window.setTimeout(() => R.doc.addEventListener("pointerdown", off2, true));
     });
-    const on = this.current();
-    if (on) this.deviceFrame(foot, on);
-    box.scrollTop = this.railTop;
+    if (devc.brand === "Custom") {
+      sec.createDiv({ cls: "vl-frameinfo", text: "What it is" });
+      const ic = { phone: "smartphone", tablet: "tablet", window: "app-window", web: "globe" };
+      this.seg(sec, KINDS.map(([v, n]) => [v, n, ic[v]]), devc.kind, (v) => this.toDevice(customDevice(devc.w, devc.h, v))).addClass("is-stack");
+    }
+    this.deviceFrame(body, p);
   }
-  // the device's frame for every screen, under the device: the corner, the status bar, the safe areas
+  // the doc on another device: a corner, safe areas or a bar set to what the new device has anyway are let go
+  toDevice(d) {
+    this.doc.device = d.id;
+    if (this.doc.radius === d.radius) delete this.doc.radius;
+    for (const [key, side] of [["safe", false], ["safeLand", true]]) {
+      const o = this.doc[key];
+      if (!o) continue;
+      const own = screenOf(d, side).safe;
+      for (const k of ["top", "bottom", "left", "right"]) if (o[k] === own[k]) delete o[k];
+      if (!Object.keys(o).length) delete this.doc[key];
+    }
+    if (this.doc.bar?.style === barOf(d) || this.doc.bar?.style && d.kind !== "phone" && d.kind !== "tablet") {
+      const b = { ...this.doc.bar };
+      delete b.style;
+      if (Object.keys(b).length) this.doc.bar = b;
+      else delete this.doc.bar;
+    }
+  }
+  // the device's frame for every screen, in the device's panel: the corner and the safe areas on one small outline of the
+  // screen (a number on each side, one at the corner), and the status bar for a phone or a tablet. A value set away from
+  // the device's own turns accent with a ↺ beside it; the ↺ keeps its room, so nothing moves when a value changes
   deviceFrame(foot, p) {
-    const dv = deviceOf(p.device ?? this.doc.device), ownR = dv.radius, bar = this.doc.bar ?? {}, bs = bar.style ?? "ios", cur = this.screen(p).safe;
-    const fb = this.section(foot, "Corner, bar, safe areas", true, { shut: true, hint: `${this.doc.radius ?? ownR} pt \xB7 ${bs === "ios" ? "iOS" : bs === "android" ? "Android" : "no bar"}` });
-    fb.createDiv({ cls: "vl-frameinfo", text: "Every screen." });
-    this.num(fb.createDiv({ cls: "vl-nums" }), "Corner", () => this.doc.radius ?? ownR, (v) => {
+    const dv = deviceOf(p.device ?? this.doc.device), ownR = dv.radius, bar = this.doc.bar ?? {}, defBar = barOf(dv), bs = bar.style ?? defBar;
+    const phoneish = dv.kind === "phone" || dv.kind === "tablet";
+    const own = screenOf(dv, this.land).safe, key = this.land ? "safeLand" : "safe";
+    const fb = this.section(foot, "Corner, bar, safe areas");
+    fb.createDiv({ cls: "vl-frameinfo", text: this.land ? "Landscape" : "Portrait" });
+    const { W, H } = screenOf(dv, this.land), k = Math.min(200 / W, 96 / H);
+    const pic = fb.createDiv({ cls: "vl-fopic" });
+    const scr = pic.createDiv({ cls: "vl-fos" });
+    Object.assign(scr.style, { width: `${Math.round(W * k)}px`, height: `${Math.round(H * k)}px` });
+    const shade = {};
+    for (const s of ["top", "bottom", "left", "right"]) shade[s] = scr.createDiv({ cls: `vl-fosafe is-${s}` });
+    const paint = () => {
+      const c = this.screen(p).safe;
+      scr.style.borderRadius = `${Math.round((this.doc.radius ?? ownR) * k)}px`;
+      for (const s of ["top", "bottom"]) shade[s].style.height = `${Math.round(c[s] * k)}px`;
+      for (const s of ["left", "right"]) shade[s].style.width = `${Math.round(c[s] * k)}px`;
+    };
+    paint();
+    const lit = (side) => {
+      for (const [s, el] of Object.entries(shade)) el.toggleClass("is-lit", side === "all" || side === s);
+      scr.toggleClass("is-lit", side === "corner");
+      const w = this.wall;
+      if (!w || side === "corner") return;
+      if (side === void 0) delete w.dataset.safe;
+      else w.dataset.safe = side;
+    };
+    scr.addEventListener("mouseenter", () => lit("all"));
+    scr.addEventListener("mouseleave", () => lit());
+    const nums = fb.createDiv({ cls: "vl-nums vl-fonums" });
+    const tile = (name, get, set, ownV, max, side) => {
+      let n = null;
+      const mark = () => n?.toggleClass("is-changed", get() !== ownV);
+      n = this.num(nums, name, get, (v) => {
+        set(v);
+        mark();
+        paint();
+      }, { min: 0, max });
+      const back = n.createEl("button", { cls: "vl-foback", attr: { "aria-label": `Back to the device's own: ${ownV} pt` } });
+      (0, import_obsidian3.setIcon)(back, "rotate-ccw");
+      back.addEventListener("pointerdown", (e) => e.stopPropagation());
+      back.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.edit(() => set(ownV));
+      });
+      mark();
+      n.addEventListener("mouseenter", () => lit(side));
+      n.addEventListener("mouseleave", () => lit());
+    };
+    tile("Corner", () => this.doc.radius ?? ownR, (v) => {
       if (v === ownR) delete this.doc.radius;
       else this.doc.radius = v;
-    }, { min: 0, max: 200, unit: "pt" });
-    if (this.doc.radius !== void 0) this.actions(fb, [["rotate-ccw", `The device's own corner (${ownR} pt)`, () => this.edit(() => {
-      delete this.doc.radius;
-    })]]);
-    const setBar = (k, v) => {
+    }, ownR, 200, "corner");
+    for (const [s, name] of [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]]) {
+      tile(name, () => this.screen(p).safe[s], (v) => {
+        const o = { ...this.doc[key] };
+        if (v === own[s]) delete o[s];
+        else o[s] = v;
+        if (Object.keys(o).length) this.doc[key] = o;
+        else delete this.doc[key];
+      }, own[s], 400, s);
+    }
+    if (!phoneish) return;
+    const setBar = (k2, v) => {
       const o = { ...this.doc.bar };
-      if (v && v !== "none") o[k] = v;
-      else delete o[k];
+      if (v && v !== "none") o[k2] = v;
+      else delete o[k2];
       if (Object.keys(o).length) this.doc.bar = o;
       else delete this.doc.bar;
     };
-    this.seg(this.frow(fb, "Status bar"), [["ios", "iOS"], ["android", "Android"], ["none", "None"]], bs, (v) => setBar("style", v === "ios" ? void 0 : v));
+    fb.createDiv({ cls: "vl-frameinfo", text: "Status bar" });
+    this.seg(fb, [["ios", "iOS", "apple"], ["android", "Android", "bot"], ["none", "None", "ban"]], bs, (v) => {
+      const o = { ...this.doc.bar };
+      if (v === defBar) delete o.style;
+      else o.style = v;
+      if (Object.keys(o).length) this.doc.bar = o;
+      else delete this.doc.bar;
+    }).addClass("is-stack");
     if (bs === "android") {
       this.text(this.frow(fb, "Clock"), () => bar.time ?? "12:00", (v) => setBar("time", v.trim() && v.trim() !== "12:00" ? v.trim() : void 0), { title: "The time on the bar" });
       fb.createDiv({ cls: "vl-frameinfo", text: "Bar colour" });
@@ -2612,31 +4609,6 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       fb.createDiv({ cls: "vl-frameinfo", text: "Clock and icons" });
       this.colors(fb, bar.ink, (v) => setBar("ink", v), true);
     }
-    fb.createDiv({ cls: "vl-frameinfo", text: `Safe areas, ${this.land ? "landscape" : "portrait"}: ${cur.top} \xB7 ${cur.bottom} \xB7 ${cur.left} \xB7 ${cur.right}` });
-    const own = screenOf(dv, this.land).safe, key = this.land ? "safeLand" : "safe";
-    const nums = fb.createDiv({ cls: "vl-nums" });
-    const lit = (side) => {
-      const w = this.wall;
-      if (!w) return;
-      if (side === void 0) delete w.dataset.safe;
-      else w.dataset.safe = side;
-    };
-    nums.addEventListener("mouseenter", () => lit("all"));
-    nums.addEventListener("mouseleave", () => lit());
-    for (const [k, name] of [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]]) {
-      const nw = this.num(nums, name, () => this.screen(p).safe[k], (v) => {
-        const o = { ...this.doc[key] };
-        if (v === own[k]) delete o[k];
-        else o[k] = v;
-        if (Object.keys(o).length) this.doc[key] = o;
-        else delete this.doc[key];
-      }, { min: 0, max: 400, unit: "pt" });
-      nw.addEventListener("mouseenter", () => lit(k));
-      nw.addEventListener("mouseleave", () => lit("all"));
-    }
-    if (this.doc[key]) this.actions(fb, [["rotate-ccw", `The device's own safe areas (${own.top} \xB7 ${own.bottom} \xB7 ${own.left} \xB7 ${own.right})`, () => this.edit(() => {
-      delete this.doc[key];
-    })]]);
   }
   // a large look at a screen without opening it: the pointer resting on its row (computer), a long press (phone)
   peekOn(row, p) {
@@ -2737,20 +4709,25 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
   // the map in the note's card: every page as a small screen; main pages along the top, each page's sub pages under it,
   // joined by lines (with how you get there); a click opens the editor on that page
   // TW: a screen's width in the map; pick: what a click does (the card: open the editor there); returns the slots across
-  drawMap(m, TW = 76, pick = (p) => this.openWs(p.id)) {
+  // the tree is built once; lay(TW) sizes and places it for a thumbnail width (the wheel zoom calls it again)
+  // lazy: the thumbnails are left empty, for fillMap to draw a few at a time (the stage's Map); otherwise all at once
+  drawMap(m, TW = 76, pick = (p) => this.openWs(p.id), lazy = false) {
     m.empty();
     if (!this.doc.pages.length) {
       m.createDiv({ cls: "vl-empty", text: "No screens yet: open the editor to add one." });
-      return { slots: 0, rows: 0 };
+      return { slots: 0, rows: 0, lay: () => {
+      }, size: () => ({ x: 0, w: 0, h: 0 }), thumbs: [] };
     }
     const pages = this.doc.pages, cur = this.root?.isConnected ? this.current() : void 0;
-    const GAP = 40, LABEL = 46, slotW = TW + GAP;
-    const dims = (p) => {
-      const d = framed(deviceOf(p.device ?? this.doc.device), this.doc.radius), sc = screenOf(d, this.land);
-      const k = TW / Math.max(sc.W, d.w);
+    const GAP = 80, LABEL = 46;
+    const devs = new Map(pages.map((p) => {
+      const d = framed(deviceOf(p.device ?? this.doc.device), this.doc.radius);
+      return [p.id, { d, sc: screenOf(d, this.land) }];
+    }));
+    const dims = (p, TW2) => {
+      const { d, sc } = devs.get(p.id), k = TW2 / Math.max(sc.W, d.w);
       return { k, w: sc.W * k, h: sc.H * k, d, sc };
     };
-    const rowH = Math.max(...pages.map((p) => dims(p).h)) + LABEL + GAP;
     const pos = /* @__PURE__ */ new Map();
     let depthMax = 0;
     const place2 = (p, depth, x0, seen2) => {
@@ -2764,79 +4741,200 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       pos.set(p.id, { x: x0 + (w - 1) / 2, y: depth });
       return w;
     };
+    const trees = [];
     let x = 0;
     const seen = /* @__PURE__ */ new Set();
-    for (const r of childrenOf(pages)) x += place2(r, 0, x, seen);
-    for (const p of pages) if (!pos.has(p.id)) x += place2(p, 0, x, seen);
-    const box = m.createDiv({ cls: "vl-mapbox" });
-    box.style.width = `${x * slotW}px`;
-    box.style.height = `${(depthMax + 1) * rowH - GAP + 4}px`;
+    const tree = (r) => {
+      const before = new Set(seen), d0 = depthMax;
+      depthMax = 0;
+      const n = place2(r, 0, x, seen);
+      if (n) trees.push({ x0: x, n, rows: depthMax + 1, ids: new Set([...seen].filter((id) => !before.has(id))) });
+      depthMax = Math.max(d0, depthMax);
+      x += n;
+    };
+    for (const r of childrenOf(pages)) tree(r);
+    for (const p of pages) if (!pos.has(p.id)) tree(p);
+    const sizer = m.createDiv({ cls: "vl-mapsizer" }), box = sizer.createDiv({ cls: "vl-mapbox" });
     const NS = "http://www.w3.org/2000/svg";
     const svg = m.doc.createElementNS(NS, "svg");
     svg.setAttribute("class", "vl-maplines");
-    svg.setAttribute("width", String(x * slotW));
-    svg.setAttribute("height", String((depthMax + 1) * rowH - GAP + 4));
     box.appendChild(svg);
-    const at = (p) => {
-      const q = pos.get(p.id), d = dims(p);
-      return { cx: q.x * slotW + slotW / 2, top: q.y * rowH, h: d.h };
-    };
+    const links = [];
     for (const p of pages) {
       const par = pages.find((q) => q.id === p.parent);
       if (!par || !pos.has(par.id)) continue;
-      const a = at(par), b = at(p);
-      const y0 = a.top + a.h + 26, midY = y0 + 8;
       const path = m.doc.createElementNS(NS, "path");
-      path.setAttribute("d", `M${a.cx} ${y0} V${midY} H${b.cx} V${b.top - 2}`);
       svg.appendChild(path);
-      if (p.link) {
-        const t = box.createDiv({ cls: "vl-maplink", text: p.link });
-        t.style.left = `${b.cx}px`;
-        t.style.maxWidth = `${slotW}px`;
-        t.style.top = `${b.top - 19}px`;
+      links.push({ par, p, path, label: p.link ? box.createDiv({ cls: "vl-maplink", text: p.link }) : void 0 });
+    }
+    const thumbs = [];
+    for (const p of pages) {
+      const { sc } = devs.get(p.id);
+      const t = box.createDiv({ cls: "vl-thumb" + (p.mock ? " is-mock" : "") + (this.changed(p) ? " is-changed" : "") + (this.edited(p) ? " is-edited" : "") + (p.parent ? "" : " is-main") });
+      const ph = t.createDiv({ cls: "vl-tphone" });
+      const scr = ph.createDiv({ cls: "vl-screen is-show", attr: { "data-page": p.id } });
+      Object.assign(scr.style, { width: `${sc.W}px`, height: `${sc.H}px` });
+      t.createDiv({ cls: "vl-tname", text: p.name });
+      if (this.changed(p) || this.edited(p) || p.mock) {
+        const tg = t.createDiv({ cls: "vl-ttags" });
+        if (this.changed(p)) tg.createDiv({ cls: "vl-ttag is-changed", text: "Changed" });
+        if (this.edited(p)) tg.createDiv({ cls: "vl-ttag is-edited", text: "Edited" });
+        if (p.mock) tg.createDiv({ cls: "vl-ttag", text: "Mock" });
+      }
+      t.addEventListener("click", () => pick(p));
+      if (p.id === cur?.id) t.addClass("is-on");
+      const th = { id: p.id, t, ph, scr };
+      if (!lazy) this.fillThumb(th);
+      thumbs.push(th);
+    }
+    const REF = 144, TINY = 6.5;
+    const natural = (TW2) => {
+      const slotW2 = TW2 + GAP, rowH2 = Math.max(...pages.map((p) => dims(p, TW2).h)) + LABEL + GAP;
+      return { slotW: slotW2, rowH: rowH2, W: x * slotW2, H: (depthMax + 1) * rowH2 - GAP + 4 };
+    };
+    const size2 = (TW0, id) => {
+      const k = TW0 / REF, n = natural(REF), t = id ? trees.find((r) => r.ids.has(id)) : void 0;
+      if (!t) return { x: 0, w: n.W * k, h: n.H * k };
+      return { x: t.x0 * n.slotW * k, w: t.n * n.slotW * k, h: (t.rows * n.rowH - GAP + 4) * k };
+    };
+    const { slotW, rowH, W, H } = natural(REF);
+    box.style.width = `${W}px`;
+    box.style.height = `${H}px`;
+    svg.setAttribute("width", String(W));
+    svg.setAttribute("height", String(H));
+    const at = (p) => {
+      const q = pos.get(p.id);
+      return { cx: q.x * slotW + slotW / 2, top: q.y * rowH, h: dims(p, REF).h };
+    };
+    for (const { par, p, path, label: label2 } of links) {
+      const a = at(par), b = at(p);
+      const y0 = a.top + a.h + LABEL - 4, midY = y0 + 8;
+      path.setAttribute("d", `M${a.cx} ${y0} V${midY} H${b.cx} V${b.top - 2}`);
+      if (label2) {
+        label2.style.left = `${b.cx}px`;
+        label2.style.maxWidth = `${slotW}px`;
+        label2.style.top = `${b.top - 6}px`;
       }
     }
-    const keep = this.sel;
-    this.sel = null;
-    for (const p of pages) {
-      const q = pos.get(p.id), d = dims(p);
-      const t = box.createDiv({ cls: "vl-thumb" + (p.mock ? " is-mock" : "") + (p.parent ? "" : " is-main") });
+    thumbs.forEach(({ t, ph, scr }, i) => {
+      const p = pages[i], q = pos.get(p.id), d = dims(p, REF);
       t.style.left = `${q.x * slotW + (slotW - d.w) / 2}px`;
       t.style.top = `${q.y * rowH}px`;
       t.style.width = `${d.w}px`;
-      const ph = t.createDiv({ cls: "vl-tphone" });
       ph.style.height = `${d.h}px`;
       ph.style.borderRadius = `${d.d.radius * d.k}px`;
-      const scr = ph.createDiv({ cls: "vl-screen is-show" });
-      const bg = bgOf(pages, p);
-      if (bg) {
-        scr.style.background = colorOf(this.theme, bg);
-        ph.style.background = scr.style.background;
-      }
-      Object.assign(scr.style, { width: `${d.sc.W}px`, height: `${d.sc.H}px`, transform: `scale(${d.k})` });
-      for (const b of this.onScreen(p, drawnBlocks(pages, p, this.land))) this.drawBlock(scr, p, b, true);
-      t.createDiv({ cls: "vl-tname", text: p.name });
-      t.addEventListener("click", () => pick(p));
-      if (p.id === cur?.id) t.addClass("is-on");
-    }
+      const rc = `${d.d.radius * d.k}px`;
+      for (const g of Array.from(t.children)) if (g.hasClass("vl-ttags")) g.style.right = rc;
+      scr.style.transform = `scale(${d.k})`;
+      scr.style.setProperty("--vl-iz", String(1 / d.k));
+    });
+    box.style.setProperty("--vl-ls", String(editCfg.labelSize));
+    const lay = (TW0) => {
+      const k = TW0 / REF;
+      box.style.transform = `scale(${k})`;
+      box.style.setProperty("--vl-mk", String(1 / Math.max(1, k)));
+      sizer.style.width = `${W * k}px`;
+      sizer.style.height = `${H * k}px`;
+      sizer.style.marginTop = `${Math.max(0, editCfg.labelSize * 1.5 + 4 * k + 6 - 32)}px`;
+      box.toggleClass("is-tiny", 11 * k < TINY);
+    };
+    lay(TW);
+    return { slots: x, rows: depthMax + 1, lay, size: size2, thumbs };
+  }
+  // a thumbnail drawn as its screen is now (no frames, no choice); skipped when it already shows that. True if drawn
+  fillThumb(th) {
+    const pages = this.doc.pages, p = pages.find((q) => q.id === th.id);
+    if (!p) return false;
+    const bg = bgOf(pages, p), list = this.onScreen(p, drawnBlocks(pages, p, this.land)), key = JSON.stringify([bg, list]);
+    if (th.key === key) return false;
+    th.scr.empty();
+    th.key = key;
+    th.scr.style.background = bg ? colorOf(this.theme, bg) : "";
+    th.ph.style.background = th.scr.style.background;
+    const keep = this.sel;
+    this.sel = null;
+    for (const b of list) this.drawBlock(th.scr, p, b, true);
     this.sel = keep;
-    return { slots: x, rows: depthMax + 1 };
+    return true;
+  }
+  // an arrow in the Map: ← / → the screen beside it in its row (across branches), ↑ the one it opens from, ↓ the first
+  // it opens. Chosen, not opened; the view follows it: in the middle, as the Fit button puts it (Full: fitted to its
+  // tree first)
+  mapStep(cur, key) {
+    const pages = this.doc.pages, depth = /* @__PURE__ */ new Map(), order2 = [];
+    const walk = (p, d) => {
+      if (depth.has(p.id)) return;
+      depth.set(p.id, d);
+      order2.push(p);
+      for (const c of childrenOf(pages, p.id)) walk(c, d + 1);
+    };
+    for (const r of childrenOf(pages)) walk(r, 0);
+    for (const p of pages) walk(p, 0);
+    let to;
+    if (key === "ArrowUp") to = pages.find((q) => q.id === cur.parent);
+    else if (key === "ArrowDown") to = childrenOf(pages, cur.id)[0];
+    else if (key === "ArrowLeft" || key === "ArrowRight") {
+      const row = order2.filter((q) => depth.get(q.id) === depth.get(cur.id)), i = row.indexOf(cur);
+      to = row[i + (key === "ArrowLeft" ? -1 : 1)];
+    }
+    if (!to) return;
+    this.setView({ page: to.id });
+    this.draw();
+    this.mapCentre();
+  }
+  getMap() {
+    const skey = JSON.stringify([this.land, this.doc.device ?? "", this.doc.radius ?? "", this.doc.pages.map((p) => [p.id, p.parent ?? "", p.name, p.link ?? "", !!p.mock, p.device ?? "", this.changed(p), this.edited(p)])]);
+    const c = this.mapCache;
+    if (c && c.skey === skey && c.theme === this.theme) return c;
+    const el = this.wall.createDiv({ cls: "vl-stagemap" });
+    el.detach();
+    return this.mapCache = { el, skey, theme: this.theme, ...this.drawMap(el, this.mapW(), this.mapPick, true) };
+  }
+  // brings the Map's thumbnails up to date, nearest to the current screen first: on show, ~8 ms a frame; ahead (idle),
+  // only while the editor has nothing else to do. A newer call, or a new Map, stops it
+  fillMap(c, idle) {
+    const run = ++this.mapRun, win = this.wall.win, cur = this.current();
+    const at = (th) => ({ x: parseFloat(th.t.style.left) || 0, y: parseFloat(th.t.style.top) || 0 });
+    const o = c.thumbs.find((th) => th.id === cur?.id), p0 = o ? at(o) : { x: 0, y: 0 };
+    const list = [...c.thumbs].sort((a, b) => {
+      const pa = at(a), pb = at(b);
+      return Math.hypot(pa.x - p0.x, pa.y - p0.y) - Math.hypot(pb.x - p0.x, pb.y - p0.y);
+    });
+    let i = 0;
+    const step = (dl) => {
+      if (run !== this.mapRun || this.mapCache !== c || !this.wall?.isConnected) return;
+      const t0 = win.performance.now();
+      while (i < list.length && (dl ? dl.timeRemaining() > 2 : win.performance.now() - t0 < 8)) this.fillThumb(list[i++]);
+      if (i < list.length) next();
+    };
+    const next = () => {
+      if (idle) win.requestIdleCallback(step, { timeout: 3e3 });
+      else win.requestAnimationFrame(() => step());
+    };
+    next();
+  }
+  // after a redraw in Edit or Show, once things are quiet: the Map built (or brought up to date) out of sight
+  mapLater() {
+    window.clearTimeout(this.mapAhead);
+    this.mapAhead = window.setTimeout(() => {
+      if (this.wall?.isConnected && !this.v.map && this.doc.pages.length) this.fillMap(this.getMap(), true);
+    }, 600);
   }
   drawPage(p) {
     const dev = framed(deviceOf(p.device ?? this.doc.device), this.doc.radius), { W, H, safe } = this.screen(p), z = this.v.zoom, show = this.v.show;
     const fig = this.wall.createDiv({ cls: "vl-page" + (p.mock ? " is-mock" : "") + (this.sel?.page === p.id ? " is-sel" : "") });
-    fig.createDiv({ cls: "vl-pname", text: p.name + (p.mock ? "  \xB7 mock" : "") });
-    if (show) {
-      fig.addClass("is-showing");
-      this.showHead(fig, p);
-    }
+    fig.createDiv({ cls: "vl-pname", text: p.name + (p.mock ? "  \xB7 mock" : "") + (this.holdBefore && this.store?.befores.has(p.id) ? "  \xB7 before the change" : this.changed(p) ? "  \xB7 changed" : "") + (this.edited(p) ? "  \xB7 edited" : "") });
+    if (this.changed(p)) fig.addClass("is-changed");
+    if (this.edited(p)) fig.addClass("is-edited");
+    if (this.holdBefore && this.store?.befores.has(p.id)) fig.addClass("is-before");
+    if (show) fig.addClass("is-showing");
     const row = show ? fig.createDiv({ cls: "vl-showrow" }) : fig;
     const phone = row.createDiv({ cls: "vl-phone" });
-    if (show) this.showAround(fig, row, phone, p);
+    if (show) this.showAround(row, phone, p);
     phone.style.width = `${W * z}px`;
     phone.style.height = `${H * z}px`;
     phone.style.borderRadius = `${dev.radius * z}px`;
-    const scr = phone.createDiv({ cls: "vl-screen" + (show ? " is-show" : "") });
+    const scr = phone.createDiv({ cls: "vl-screen" + (show ? " is-show" : ""), attr: { "data-page": p.id } });
     const bg = bgOf(this.doc.pages, p);
     if (bg) {
       scr.style.background = colorOf(this.theme, bg);
@@ -2844,7 +4942,8 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     }
     Object.assign(scr.style, { width: `${W}px`, height: `${H}px`, transform: `scale(${z})`, borderRadius: `${dev.radius}px` });
     scr.style.setProperty("--vl-iz", String(1 / z));
-    const bar = this.doc.bar ?? {}, style = bar.style ?? "ios", barH = this.doc.safe?.top ?? dev.top;
+    scr.style.setProperty("--vl-ls", String(editCfg.labelSize));
+    const bar = this.doc.bar ?? {}, style = bar.style ?? barOf(dev), barH = this.doc.safe?.top ?? dev.top;
     if (!this.land && style === "android" && barH) {
       const sb = scr.createDiv({ cls: "vl-status is-android" });
       sb.style.height = `${barH}px`;
@@ -2886,6 +4985,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     if (ovOn) this.drawOv(scr, p, z);
     if (!show) this.spill(scr, p);
     if (!show && this.ov.notes) this.drawMarks(scr, p, z);
+    if (!show) this.roomAround(fig, phone);
     scr.toggleClass("is-marking", this.marking && !show);
     if (this.land && !p.land && !layers.length) {
       const mk = scr.createDiv({ cls: "vl-mkland" });
@@ -2900,6 +5000,27 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     }
     if (!show) scr.addEventListener("pointerdown", (e) => this.down(e, p, scr));
     if (!show) scr.addEventListener("dblclick", (e) => this.typeInPlace(e, p));
+  }
+  // Edit: the stage scrolls as far as what sits past the screen (notes, areas, drafts, items out of their block): the
+  // page's padding grows by as much, the same on both sides, so the screen stays in the middle of what scrolls
+  roomAround(fig, phone) {
+    const pr = phone.getBoundingClientRect();
+    let x = 0, y = 0;
+    phone.querySelectorAll(":scope > .vl-marks > .vl-mark > *, :scope > .vl-marks > .vl-mark.is-area, :scope > .vl-spill > .vl-block, :scope > .vl-spill > .vl-block > .vl-it[data-top]").forEach((el) => {
+      const q = el.getBoundingClientRect();
+      if (!q.width && !q.height) return;
+      x = Math.max(x, pr.left - q.left, q.right - pr.right);
+      y = Math.max(y, pr.top - q.top, q.bottom - pr.bottom);
+    });
+    const base = parseFloat(getComputedStyle(fig).paddingLeft) || 24, baseTop = parseFloat(getComputedStyle(fig).paddingTop) || 24;
+    const px2 = x || y ? Math.max(24, Math.ceil(x) + 24) : base, pt = x || y ? Math.max(24, Math.ceil(y) + 24) : baseTop;
+    if (x || y) {
+      const py = Math.ceil(y) + 24;
+      fig.style.padding = `${pt}px ${px2}px ${Math.max(80, py)}px`;
+    }
+    const key = this.camKey(), was = this.roomWas;
+    this.roomShift = was && was.key === key ? { x: px2 - was.x, y: pt - was.y } : null;
+    this.roomWas = { key, x: px2, y: pt };
   }
   // the overlays over the screen; the vanishing points drag (the horizon goes with them)
   drawOv(scr, p, z) {
@@ -3009,23 +5130,77 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     const o = this.order(), i = o.findIndex((x) => x.id === this.current()?.id), n = o[i + step];
     if (n) this.openPage(n);
   }
-  showHead(fig, p) {
-    const h = fig.createDiv({ cls: "vl-showhead" });
+  // the screen's name, the way to it, its note and the screens it opens: in a card under the screen's name in the top bar
+  showInfo(box, p) {
+    const o = this.order(), i = o.findIndex((x) => x.id === p.id);
     const par = p.parent ? this.page(p.parent) : void 0;
+    const c = box.createDiv({ cls: "vl-showfrom" });
     if (par) {
-      const c = h.createDiv({ cls: "vl-showfrom" });
       const back = c.createEl("button", { cls: "vl-showlink", attr: { "aria-label": `Back to ${par.name}` } });
       (0, import_obsidian3.setIcon)(back.createSpan(), "corner-left-up");
       back.appendText(par.name);
-      back.addEventListener("click", () => this.openPage(par));
+      back.addEventListener("click", () => {
+        this.unInfo();
+        this.openPage(par);
+      });
       if (p.link) c.createSpan({ cls: "vl-showhow", text: p.link });
     }
-    const t = h.createDiv({ cls: "vl-showtitle" });
-    t.createSpan({ text: p.name });
-    if (p.mock) t.createSpan({ cls: "vl-mocktag", text: "mock" });
-    if (p.note) h.createDiv({ cls: "vl-shownote", text: p.note.split("\n")[0] });
+    if (p.mock) c.createSpan({ cls: "vl-mocktag", text: "mock" });
+    c.createSpan({ cls: "vl-showcount", text: `${i + 1} / ${o.length}` });
+    if (p.note) box.createDiv({ cls: "vl-shownote", text: p.note });
+    const kids = childrenOf(this.doc.pages, p.id);
+    if (kids.length) {
+      const g = box.createDiv({ cls: "vl-showkids" });
+      g.createSpan({ cls: "vl-showlabel", text: "Opens" });
+      for (const k of kids) {
+        const c2 = g.createEl("button", { cls: "vl-showkid" });
+        c2.createSpan({ cls: "vl-showkn", text: k.name });
+        if (k.link) c2.createSpan({ cls: "vl-showhow", text: k.link });
+        (0, import_obsidian3.setIcon)(c2.createSpan({ cls: "vl-showki" }), "arrow-right");
+        c2.addEventListener("click", () => {
+          this.unInfo();
+          this.openPage(k);
+        });
+      }
+    }
   }
-  showAround(fig, row, phone, p) {
+  unInfo() {
+    window.clearTimeout(this.infoT);
+    this.info?.remove();
+    this.info = null;
+  }
+  // Show: the pointer resting on the screen's name opens its card (a tap, on a phone); it stays while the pointer is on
+  // either, so its buttons can be pressed
+  infoOn(name, p) {
+    name.addClass("has-info");
+    const open = () => {
+      window.clearTimeout(this.infoT);
+      if (this.info?.isConnected) return;
+      const R = this.root;
+      if (!R) return;
+      const card = this.info = R.createDiv({ cls: "vl-showinfo" });
+      this.showInfo(card, p);
+      const r = name.getBoundingClientRect(), rr = R.getBoundingClientRect();
+      card.style.left = `${Math.max(8, Math.min(r.left - rr.left, rr.width - card.offsetWidth - 8))}px`;
+      card.style.top = `${r.bottom - rr.top + 6}px`;
+      card.addEventListener("mouseenter", () => window.clearTimeout(this.infoT));
+      card.addEventListener("mouseleave", later);
+    };
+    const later = () => {
+      window.clearTimeout(this.infoT);
+      this.infoT = window.setTimeout(() => this.unInfo(), 220);
+    };
+    name.addEventListener("mouseenter", () => {
+      window.clearTimeout(this.infoT);
+      this.infoT = window.setTimeout(open, 120);
+    });
+    name.addEventListener("mouseleave", later);
+    name.addEventListener("click", () => {
+      if (this.info?.isConnected) this.unInfo();
+      else open();
+    });
+  }
+  showAround(row, phone, p) {
     const o = this.order(), i = o.findIndex((x) => x.id === p.id);
     const arrow = (step, icon) => {
       const n = o[i + step], b = createEl("button", { cls: "vl-shownav" + (n ? "" : " is-off"), attr: { "aria-label": n ? `${step < 0 ? "Previous" : "Next"}: ${n.name} (${step < 0 ? "\u2190" : "\u2192"})` : "" } });
@@ -3036,20 +5211,6 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     };
     row.insertBefore(arrow(-1, "chevron-left"), phone);
     row.appendChild(arrow(1, "chevron-right"));
-    const f = fig.createDiv({ cls: "vl-showfoot" });
-    const kids = childrenOf(this.doc.pages, p.id);
-    if (kids.length) {
-      const g = f.createDiv({ cls: "vl-showkids" });
-      g.createSpan({ cls: "vl-showlabel", text: "Opens" });
-      for (const k of kids) {
-        const c = g.createEl("button", { cls: "vl-showkid" });
-        c.createSpan({ cls: "vl-showkn", text: k.name });
-        if (k.link) c.createSpan({ cls: "vl-showhow", text: k.link });
-        (0, import_obsidian3.setIcon)(c.createSpan({ cls: "vl-showki" }), "arrow-right");
-        c.addEventListener("click", () => this.openPage(k));
-      }
-    }
-    f.createDiv({ cls: "vl-showcount", text: `${i + 1} / ${o.length}` });
   }
   // one block again, in its place (a drag keeps its screen element, which holds the pointer)
   redrawBlock(scr, p, b) {
@@ -3071,7 +5232,20 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     if (!phone?.hasClass("vl-phone")) return;
     phone.querySelector(":scope > .vl-spill")?.remove();
     const W = parseFloat(scr.style.width), H = parseFloat(scr.style.height), px2 = (el, k) => parseFloat(el.style[k]) || 0;
-    const out = Array.from(scr.querySelectorAll(":scope > .vl-block")).filter((el) => px2(el, "left") < 0 || px2(el, "top") < 0 || px2(el, "left") + px2(el, "width") > W || px2(el, "top") + px2(el, "height") > H);
+    scr.querySelectorAll(":scope > .vl-past").forEach((e) => e.remove());
+    const outOf = (r, q) => q.width > 0 && (q.left < r.left - 0.5 || q.top < r.top - 0.5 || q.right > r.right + 0.5 || q.bottom > r.bottom + 0.5);
+    const blocks2 = Array.from(scr.querySelectorAll(":scope > .vl-block"));
+    for (const el of blocks2) {
+      if (el.hasClass("is-inh") || getComputedStyle(el).overflow !== "hidden") continue;
+      const br = el.getBoundingClientRect();
+      if (!Array.from(el.querySelectorAll(".vl-it[data-top]")).some((i) => outOf(br, i.getBoundingClientRect()))) continue;
+      const c = scr.appendChild(el.cloneNode(true));
+      c.removeClasses(["is-sel", "is-many", "is-hit", "is-hl"]);
+      c.addClass("vl-past");
+    }
+    const sr = scr.getBoundingClientRect();
+    const itemsOut = (el) => !el.hasClass("is-inh") && Array.from(el.querySelectorAll(".vl-it[data-top]")).some((i) => outOf(sr, i.getBoundingClientRect()));
+    const out = blocks2.filter((el) => px2(el, "left") < 0 || px2(el, "top") < 0 || px2(el, "left") + px2(el, "width") > W || px2(el, "top") + px2(el, "height") > H || itemsOut(el));
     if (!out.length) return;
     const g = createDiv({ cls: "vl-spill" });
     Object.assign(g.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform });
@@ -3089,14 +5263,16 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     const sel = this.sel?.page === p.id && this.sel.block === b.id;
     const inh = !!l?.from && !l.over;
     const inGroup = !show && this.sel?.page === p.id && this.many.includes(b);
-    const el = scr.createDiv({ cls: "vl-block" + (sel || inGroup ? " is-sel" : "") + (inGroup ? " is-many" : "") + (inh ? " is-inh" : "") + (l?.over ? " is-over" : ""), attr: { "data-block": b.id } });
+    const holds = !show && this.sel?.page === p.id && this.manyItems.some((x) => x.b === b);
+    const el = scr.createDiv({ cls: "vl-block" + (sel || inGroup ? " is-sel" : "") + (sel && this.sel?.item ? " is-host" : "") + (inGroup ? " is-many" : "") + (holds ? " is-holds" : "") + (inh ? " is-inh" : "") + (l?.over ? " is-over" : "") + (b.lock ? " is-lock" : ""), attr: { "data-block": b.id } });
     Object.assign(el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
     applyLook(this.theme, el.style, b);
-    el.style.setProperty("--k", kind?.color ?? "var(--text-faint)");
     if (!show) {
+      const rtl = Array.isArray(b.r) ? Number(b.r[0]) || 0 : b.r ?? 0;
+      if (rtl > 0) el.style.setProperty("--vl-rtl", `${Math.min(rtl, b.w / 2, b.h / 2)}px`);
       const tag = el.createDiv({ cls: "vl-tag" });
-      if (inh) (0, import_obsidian3.setIcon)(tag.createSpan({ cls: "vl-tagi" }), "lock");
-      tag.appendText(b.name + (inh ? ` \xB7 ${this.page(l.from)?.name ?? "frame"}` : ""));
+      (0, import_obsidian3.setIcon)(tag.createSpan({ cls: "vl-tagi" }), inh ? "lock" : kind.icon ?? "square");
+      tag.createSpan({ cls: "vl-tagt", text: b.name + (inh ? ` \xB7 ${this.page(l.from)?.name ?? "frame"}` : "") });
     }
     for (const it of b.items) drawItem(this.theme, el, it);
     if (!show && this.sel?.page === p.id) {
@@ -3109,7 +5285,6 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       if (id) {
         const selEl = el.querySelector(`[data-id="${id}"]`);
         selEl?.addClass("is-sel");
-        if (selEl) selInk(el, selEl);
         const it = findItem(b.items, id)?.item;
         if (it && b.items.includes(it)) {
           const [ax, ay] = axes(it.g);
@@ -3121,9 +5296,8 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         if (it && this.ov.ratio && this.ov.show) {
           const bx = this.itemBox(el, b, it);
           if (bx) {
-            const r = el.createDiv({ cls: "vl-ratio", text: ratioText(bx.W, bx.H) });
-            r.addClass("is-under");
-            r.setCssStyles({ left: `${Math.max(0, bx.L)}px` });
+            const r = el.createDiv({ cls: "vl-ratio is-item", text: ratioText(bx.W, bx.H) });
+            r.setCssStyles({ left: `${bx.L + bx.W / 2}px`, top: `${bx.T + bx.H}px` });
           }
         }
       } else {
@@ -3154,7 +5328,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     return { L: (ir.left - br.left) / k, T: (ir.top - br.top) / k, W: ir.width / k, H: ir.height / k };
   }
   // the lines a box snaps to: an item's in its block (block points), a block's on the screen
-  itemLines(bEl, b, it) {
+  itemLines(bEl, b, it, skip) {
     const x = [], y = [], p = this.page();
     if (p) {
       const { W, H } = this.screen(p), o = overlayLines(this.ov, W, H, this.room(p)), ml = this.markLines(p);
@@ -3170,7 +5344,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       }
     }
     if (snap.others) for (const o of b.items) {
-      if (o === it) continue;
+      if (o === it || skip?.has(o.id)) continue;
       const r = this.itemBox(bEl, b, o);
       if (!r) continue;
       x.push(r.L, r.L + r.W / 2, r.L + r.W);
@@ -3197,9 +5371,34 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     return { x, y };
   }
   // the lines a drag snapped to, across the screen (screen points); none = cleared
-  guides(scr, xs = [], ys = []) {
-    scr.querySelectorAll(".vl-guide").forEach((g) => g.remove());
-    if (!snap.guides) return;
+  // the boxes of a block's top-level items (skip: those moving), in the block's points
+  itemBoxes(bEl, b, skip) {
+    const out = [];
+    for (const o of b.items) {
+      if (skip.has(o.id)) continue;
+      const r = this.itemBox(bEl, b, o);
+      if (r) out.push(r);
+    }
+    return out;
+  }
+  // the other blocks drawn on a screen, in screen points
+  blockBoxes(p, b, skip) {
+    return this.layers(p).map((l) => l.block).filter((o) => o !== b && !skip?.has(o.id)).map((o) => ({ L: o.x, T: o.y, W: o.w, H: o.h }));
+  }
+  // equal sizes: a bar along the box being resized and along each neighbour of that size, with the size
+  sizeMarks(gm, others, me, axis) {
+    const k = 6 / this.v.zoom, S = axis === "x" ? me.W : me.H, t = String(Math.round(S));
+    const bar = (o) => gm.push(axis === "x" ? { axis, from: o.L, to: o.L + o.W, at: o.T + o.H + k, text: t } : { axis, from: o.T, to: o.T + o.H, at: o.L + o.W + k, text: t });
+    bar(me);
+    for (const o of others) if (Math.round(axis === "x" ? o.W : o.H) === Math.round(S)) bar(o);
+  }
+  // marks: equal gaps or sizes, each a short bar with its number; axis x: from..to across, at its height (screen points)
+  // while a drag runs (xs given) every item's frame shows, the edges there are to snap to; guides(scr) alone ends it
+  guides(scr, xs, ys = [], marks2 = []) {
+    scr.querySelectorAll(".vl-guide, .vl-gapm").forEach((g) => g.remove());
+    scr.toggleClass("has-gapm", !!snap.guides && !!xs && marks2.length > 0);
+    scr.toggleClass("is-dragging", xs !== void 0);
+    if (!snap.guides || !xs) return;
     for (const v of xs) {
       const g = scr.createDiv({ cls: "vl-guide is-v" });
       g.style.left = `${v}px`;
@@ -3207,6 +5406,14 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     for (const v of ys) {
       const g = scr.createDiv({ cls: "vl-guide is-h" });
       g.style.top = `${v}px`;
+    }
+    for (const m of marks2) {
+      const band = m.a !== void 0 && m.b !== void 0;
+      const g = scr.createDiv({ cls: `vl-gapm is-${m.axis}${band ? " is-band" : ""}` });
+      const len = `${Math.max(0, m.to - m.from)}px`, w = band ? `${Math.max(0, m.b - m.a)}px` : "";
+      if (m.axis === "x") g.setCssStyles({ left: `${m.from}px`, width: len, top: `${band ? m.a : m.at}px`, ...band ? { height: w } : {} });
+      else g.setCssStyles({ top: `${m.from}px`, height: len, left: `${band ? m.a : m.at}px`, ...band ? { width: w } : {} });
+      g.createSpan({ text: m.text });
     }
   }
   // drag a corner: w / h change live (snapped like blocks, Alt 1 px, Shift keeps the shape); the opposite edge stays put,
@@ -3218,7 +5425,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     const L0 = Math.round(box0.L), T0 = Math.round(box0.T), W0 = Math.round(box0.W), H0 = Math.round(box0.H);
     const [ax, ay] = axes(it.g), x0 = e.clientX, y0 = e.clientY, z = this.v.zoom;
     let moved = false;
-    const lines = this.itemLines(bEl, b, it);
+    const lines = this.itemLines(bEl, b, it), near0 = this.itemBoxes(bEl, b, /* @__PURE__ */ new Set([it.id]));
     scr.setPointerCapture(e.pointerId);
     const move = (m) => {
       const dx = (m.clientX - x0) / z, dy = (m.clientY - y0) / z;
@@ -3231,17 +5438,22 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       const on = snap.on && !m.altKey, reach = snap.dist / z, gx = [], gy = [];
       const gX = on ? near([corner === "br" ? L0 + W0 + dx : L0 + dx], lines.x, reach) : null;
       if (gX) gx.push(gX.at);
-      const W = gX ? Math.max(4, Math.round(corner === "br" ? gX.at - L0 : L0 + W0 - gX.at)) : sn(corner === "br" ? W0 + dx : W0 - dx);
+      const sw = on && !gX && snap.others ? sameSize(corner === "br" ? W0 + dx : W0 - dx, near0.map((o) => o.W), reach) : null;
+      const W = gX ? Math.max(4, Math.round(corner === "br" ? gX.at - L0 : L0 + W0 - gX.at)) : sw !== null ? Math.round(sw) : sn(corner === "br" ? W0 + dx : W0 - dx);
       const gY = on && !m.shiftKey ? near([T0 + H0 + dy], lines.y, reach) : null;
       if (gY) gy.push(gY.at);
-      const H = m.shiftKey && W0 && H0 ? Math.max(4, Math.round(W * H0 / W0)) : gY ? Math.max(4, Math.round(gY.at - T0)) : sn(H0 + dy);
+      const sh = on && !gY && !m.shiftKey && snap.others ? sameSize(H0 + dy, near0.map((o) => o.H), reach) : null;
+      const H = m.shiftKey && W0 && H0 ? Math.max(4, Math.round(W * H0 / W0)) : gY ? Math.max(4, Math.round(gY.at - T0)) : sh !== null ? Math.round(sh) : sn(H0 + dy);
+      const gm = [], me = { L: corner === "br" ? L0 : L0 + W0 - W, T: T0, W, H };
+      if (sw !== null) this.sizeMarks(gm, near0, me, "x");
+      if (sh !== null) this.sizeMarks(gm, near0, me, "y");
       const L = corner === "br" ? L0 : L0 + W0 - W;
       it.w = W;
       it.h = H;
       it.dx = ax < 0 ? L : ax > 0 ? b.w - L - W : Math.round(L + W / 2 - b.w / 2);
       it.dy = ay < 0 ? T0 : ay > 0 ? b.h - T0 - H : Math.round(T0 + H / 2 - b.h / 2);
       this.redrawBlock(scr, p, b);
-      this.guides(scr, gx.map((v) => v + b.x), gy.map((v) => v + b.y));
+      this.guides(scr, gx.map((v) => v + b.x), gy.map((v) => v + b.y), shiftMarks(gm, b.x, b.y));
       this.livePanel();
     };
     const up = () => {
@@ -3277,18 +5489,19 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       dragId = r.drag ?? dragId;
     }
     const before = this.sel;
-    if (!bEl || (e.ctrlKey || e.metaKey) && !t.closest("[data-grip], [data-igrip]")) {
+    const wholeBlock = !!b && (e.ctrlKey || e.metaKey) && e.shiftKey || !!t.closest(".vl-tag");
+    if (!bEl || (e.ctrlKey || e.metaKey) && !wholeBlock && !t.closest("[data-grip], [data-igrip]")) {
       this.marquee(e, p, scr, false);
       return;
     }
     const mi = this.manyItems;
-    if (b && dragId && mi.some((x) => x.it.id === dragId) && !e.shiftKey) {
+    if (b && dragId && mi.some((x) => x.it.id === dragId) && !e.shiftKey && !wholeBlock) {
       this.dragItems(e, p, scr, b, dragId);
       return;
     }
-    if (b && dragId && e.shiftKey && b.items.some((i) => i.id === dragId) && (mi.length || this.sel?.item && this.sel.page === p.id)) {
+    if (b && dragId && e.shiftKey && !wholeBlock && !b.lock && b.items.some((i) => i.id === dragId)) {
       const list = mi.map((x) => ({ block: x.b.id, item: x.it.id }));
-      if (!list.length) {
+      if (!list.length && this.sel?.item) {
         const cb = this.block(), top = cb?.items.find((i2) => i2.id === this.sel.item || !!findItem([i2], this.sel.item));
         if (cb && top) list.push({ block: cb.id, item: top.id });
       }
@@ -3296,6 +5509,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       if (i >= 0) list.splice(i, 1);
       else list.push({ block: b.id, item: dragId });
       this.chooseItems(p, list);
+      this.holdWatch(e, p, b, true);
       return;
     }
     if (!b) {
@@ -3303,7 +5517,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       this.choose(l ? { page: p.id, block: l.block.id } : { page: p.id });
       return;
     }
-    if (e.shiftKey && !this.sel?.item) {
+    if (e.shiftKey && !wholeBlock && !this.sel?.item) {
       const ids = this.many.map((x) => x.id);
       if (!ids.length && this.sel?.page === p.id && this.sel.block && this.sel.block !== b.id && this.blocks(p).some((x) => x.id === this.sel.block)) ids.push(this.sel.block);
       const i = ids.indexOf(b.id);
@@ -3322,26 +5536,45 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       return;
     }
     const blockChosen = before?.page === p.id && before.block === b.id;
-    const wholeBlock = e.ctrlKey || e.metaKey || !!t.closest(".vl-tag");
-    const target = pickId && blockChosen && !wholeBlock ? { page: p.id, block: b.id, item: pickId } : { page: p.id, block: b.id };
+    const target = pickId && !wholeBlock ? { page: p.id, block: b.id, item: pickId } : { page: p.id, block: b.id };
     const dragItem = target?.item ? findItem(b.items, dragId)?.item : void 0;
     const holder = dragItem ? parentOf(b.items, dragItem.id) : null, inGroup = holder?.type === "group";
     const x0 = e.clientX, y0 = e.clientY, z = this.v.zoom, start = { ...b }, istart = dragItem ? { dx: dragItem.dx ?? 0, dy: dragItem.dy ?? 0 } : null;
     let moved = false;
     let ib = null, lines = { x: [], y: [] };
+    let near0 = [];
+    let ex, ey;
     const R = this.room(p, b), keep = !b.bleed && inRoom(b, R);
     scr.setPointerCapture(e.pointerId);
+    const hold = grip || wholeBlock || t.closest("[data-igrip]") ? 0 : window.setTimeout(() => {
+      if (moved) return;
+      scr.removeEventListener("pointermove", move);
+      scr.removeEventListener("pointerup", up);
+      scr.removeEventListener("pointercancel", up);
+      this.areaIn(e, p, b, e.shiftKey, () => {
+        this.choose(target);
+      });
+    }, HOLD);
     const move = (m) => {
       const dx = (m.clientX - x0) / z, dy = (m.clientY - y0) / z;
       if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
       if (!moved) {
         moved = true;
         this.begin();
+        window.clearTimeout(hold);
         const be = scr.querySelector(`[data-block="${b.id}"]`);
         if (dragItem && be && !inGroup) {
           ib = this.itemBox(be, b, dragItem);
           lines = this.itemLines(be, b, dragItem);
-        } else if (!dragItem) lines = this.blockLines(p, b);
+          near0 = this.itemBoxes(be, b, /* @__PURE__ */ new Set([dragItem.id]));
+          ex = [0, b.w];
+          ey = [0, b.h];
+        } else if (!dragItem) {
+          lines = this.blockLines(p, b);
+          near0 = this.blockBoxes(p, b);
+          ex = [R.l, R.r];
+          ey = [R.t, R.b];
+        }
         if (!blockChosen || target?.item !== this.sel?.item) {
           this.sel = target;
           this.drawPanel();
@@ -3354,38 +5587,62 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         if (g) out.push(g.at);
         return g;
       };
+      const gm = [];
+      const gap = (me, axis, lineD) => {
+        if (!on || !snap.others) return null;
+        const edges = axis === "x" ? ex : ey, at = axis === "x" ? me.L : me.T, stops = gapStops(me, near0, axis, edges);
+        const s = lineD !== null ? stops.find((o) => Math.abs(o.at - (at + lineD)) < 0.5) ?? null : nearStop(stops, at, reach);
+        if (!s) return null;
+        const a = axis === "x" ? me.T : me.L, z2 = axis === "x" ? me.T + me.H : me.L + me.W;
+        const placed = axis === "x" ? { ...me, L: s.at } : { ...me, T: s.at };
+        for (const [f, t2] of sameGaps(placed, near0, axis, s.gap, edges)) gm.push({ axis, from: f, to: t2, at: z2, a, b: z2, text: String(s.gap) });
+        return lineD !== null ? null : s;
+      };
       let ox = 0, oy = 0;
       if (dragItem && istart) {
         const [ax, ay] = axes(dragItem.g);
         ox = b.x;
         oy = b.y;
+        const me = ib ? { L: ib.L + dx, T: ib.T + dy, W: ib.W, H: ib.H } : null;
         if (dragItem.w !== "fill") {
           const L = (ib?.L ?? 0) + dx, W = ib?.W ?? 0, g = ib ? pick([L, L + W / 2, L + W], lines.x, gx) : null;
-          dragItem.dx = g ? toD(ax, L + g.d, W, b.w) : sn(istart.dx + (ax > 0 ? -dx : dx));
+          const s = me ? gap(me, "x", g ? g.d : null) : null;
+          dragItem.dx = s ? toD(ax, s.at, W, b.w) : g ? toD(ax, L + g.d, W, b.w) : sn(istart.dx + (ax > 0 ? -dx : dx));
         }
         if (dragItem.h !== "fill") {
           const T = (ib?.T ?? 0) + dy, H = ib?.H ?? 0, g = ib ? pick([T, T + H / 2, T + H], lines.y, gy) : null;
-          dragItem.dy = g ? toD(ay, T + g.d, H, b.h) : sn(istart.dy + (ay > 0 ? -dy : dy));
+          const s = me ? gap(me, "y", g ? g.d : null) : null;
+          dragItem.dy = s ? toD(ay, s.at, H, b.h) : g ? toD(ay, T + g.d, H, b.h) : sn(istart.dy + (ay > 0 ? -dy : dy));
         }
       } else if (grip) {
         const gR = pick([start.x + start.w + dx], lines.x, gx), gB = pick([start.y + start.h + dy], lines.y, gy);
         b.w = Math.max(8, gR ? Math.round(gR.at - start.x) : sn(start.w + dx));
         b.h = Math.max(8, gB ? Math.round(gB.at - start.y) : sn(start.h + dy));
+        if (on && snap.others) {
+          const sw = gR ? null : sameSize(start.w + dx, near0.map((o) => o.W), reach), sh = gB ? null : sameSize(start.h + dy, near0.map((o) => o.H), reach);
+          if (sw !== null) b.w = Math.round(sw);
+          if (sh !== null) b.h = Math.round(sh);
+          const me = { L: b.x, T: b.y, W: b.w, H: b.h };
+          if (sw !== null) this.sizeMarks(gm, near0, me, "x");
+          if (sh !== null) this.sizeMarks(gm, near0, me, "y");
+        }
       } else {
-        const L = start.x + dx, T = start.y + dy;
+        const L = start.x + dx, T = start.y + dy, me = { L, T, W: b.w, H: b.h };
         const g1 = pick([L, L + b.w / 2, L + b.w], lines.x, gx), g2 = pick([T, T + b.h / 2, T + b.h], lines.y, gy);
-        b.x = g1 ? Math.round(L + g1.d) : sn(L);
-        b.y = g2 ? Math.round(T + g2.d) : sn(T);
+        const s1 = gap(me, "x", g1 ? g1.d : null), s2 = gap(me, "y", g2 ? g2.d : null);
+        b.x = s1 ? Math.round(s1.at) : g1 ? Math.round(L + g1.d) : sn(L);
+        b.y = s2 ? Math.round(s2.at) : g2 ? Math.round(T + g2.d) : sn(T);
       }
       if (!dragItem && keep && (grip || !isDraft(b, this.screen(p).W, this.screen(p).H))) clampTo(b, R, grip);
       this.redrawBlock(scr, p, b);
-      this.guides(scr, gx.map((v) => v + ox), gy.map((v) => v + oy));
+      this.guides(scr, gx.map((v) => v + ox), gy.map((v) => v + oy), shiftMarks(gm, ox, oy));
       this.livePanel();
     };
     const up = () => {
       scr.removeEventListener("pointermove", move);
       scr.removeEventListener("pointerup", up);
       scr.removeEventListener("pointercancel", up);
+      window.clearTimeout(hold);
       this.guides(scr);
       if (moved) {
         if (inGroup && holder && b.items.includes(holder)) this.refit(scr, b, holder);
@@ -3399,6 +5656,77 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     scr.addEventListener("pointermove", move);
     scr.addEventListener("pointerup", up);
     scr.addEventListener("pointercancel", up);
+  }
+  // after a Shift+click on an item: held still a moment, a drag then adds the items of an area in that block
+  holdWatch(e, p, b, add) {
+    const d = this.root?.doc;
+    if (!d) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    const stop = () => {
+      window.clearTimeout(tm);
+      d.removeEventListener("pointermove", mv, true);
+      d.removeEventListener("pointerup", stop, true);
+      d.removeEventListener("pointercancel", stop, true);
+    };
+    const mv = (m) => {
+      if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) >= 3) stop();
+    };
+    const tm = window.setTimeout(() => {
+      stop();
+      this.areaIn(e, p, b, add);
+    }, HOLD);
+    d.addEventListener("pointermove", mv, true);
+    d.addEventListener("pointerup", stop, true);
+    d.addEventListener("pointercancel", stop, true);
+  }
+  // an area inside one block (held, then dragged): it stays in the block and picks the items it touches, as Ctrl + drag
+  // does. add: to the items already chosen. tap: let go without dragging
+  areaIn(e, p, b, add, tap) {
+    const d = this.root?.doc, R0 = this.root;
+    if (!d || !R0) return;
+    const x0 = e.clientX, y0 = e.clientY, z = this.v.zoom, keep = add ? this.manyItems.map((x) => ({ block: x.b.id, item: x.it.id })) : [];
+    if (add && !keep.length && this.sel?.item && this.sel.block === b.id) {
+      const top = b.items.find((i) => i.id === this.sel.item || !!findItem([i], this.sel.item));
+      if (top) keep.push({ block: b.id, item: top.id });
+    }
+    R0.addClass("is-holding");
+    let box = null, hits = [];
+    const move = (m) => {
+      if (!box && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 4) return;
+      const bEl = this.wall.querySelector(`.vl-screen [data-block="${b.id}"]`), scr = bEl?.closest(".vl-screen");
+      if (!bEl || !scr) return;
+      if (box?.parentElement !== scr) {
+        box?.remove();
+        box = scr.createDiv({ cls: "vl-marq is-deep" });
+      }
+      const r = scr.getBoundingClientRect(), br = bEl.getBoundingClientRect();
+      const cl = (v, a, c) => Math.max(a, Math.min(c, v));
+      const L = cl(Math.min(x0, m.clientX), br.left, br.right), T = cl(Math.min(y0, m.clientY), br.top, br.bottom), Rr = cl(Math.max(x0, m.clientX), br.left, br.right), B = cl(Math.max(y0, m.clientY), br.top, br.bottom);
+      Object.assign(box.style, { left: `${(L - r.left) / z}px`, top: `${(T - r.top) / z}px`, width: `${(Rr - L) / z}px`, height: `${(B - T) / z}px` });
+      hits = [];
+      bEl.querySelectorAll(".vl-it[data-top]:not(.is-lock)").forEach((iEl) => {
+        const q = iEl.getBoundingClientRect(), hit = q.left < Rr && q.right > L && q.top < B && q.bottom > T;
+        iEl.toggleClass("is-hit", hit);
+        if (hit) hits.push({ block: b.id, item: iEl.dataset.id });
+      });
+    };
+    const up = () => {
+      d.removeEventListener("pointermove", move, true);
+      d.removeEventListener("pointerup", up, true);
+      d.removeEventListener("pointercancel", up, true);
+      R0.removeClass("is-holding");
+      if (!box) {
+        tap?.();
+        return;
+      }
+      box.remove();
+      const all = [...keep];
+      for (const h of hits) if (!all.some((x) => x.item === h.item)) all.push(h);
+      this.chooseItems(p, all);
+    };
+    d.addEventListener("pointermove", move, true);
+    d.addEventListener("pointerup", up, true);
+    d.addEventListener("pointercancel", up, true);
   }
   // a drag over empty space draws an area, as in Figma / Sketch: the blocks wholly inside it are chosen together; when
   // none is, the items it touches in the blocks it crosses (a block it touches with no item under the area: the block).
@@ -3422,20 +5750,20 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       box ?? (box = scr.createDiv({ cls: "vl-marq" }));
       const L = Math.min(x0, x1), T = Math.min(y0, y1), W = Math.abs(x1 - x0), H = Math.abs(y1 - y0);
       Object.assign(box.style, { left: `${L}px`, top: `${T}px`, width: `${W}px`, height: `${H}px` });
-      const own = this.blocks(p);
-      const whole = own.filter((b) => b.x >= L && b.x + b.w <= L + W && b.y >= T && b.y + b.h <= T + H);
+      const own = this.blocks(p).filter((b) => !b.lock);
+      const whole2 = own.filter((b) => b.x >= L && b.x + b.w <= L + W && b.y >= T && b.y + b.h <= T + H);
       const touched = own.filter((b) => b.x < L + W && b.x + b.w > L && b.y < T + H && b.y + b.h > T);
       hits = [];
       itemHits = [];
       scr.querySelectorAll(".vl-it.is-hit").forEach((el) => el.removeClass("is-hit"));
-      if (whole.length) hits = whole.map((b) => b.id);
+      if (whole2.length) hits = whole2.map((b) => b.id);
       else {
         const cL = r.left + L * z, cT = r.top + T * z, cR = cL + W * z, cB = cT + H * z;
         for (const b of touched) {
           const bEl = scr.querySelector(`[data-block="${b.id}"]`);
           if (!bEl) continue;
           let any = false;
-          bEl.querySelectorAll(".vl-it[data-top]").forEach((iEl) => {
+          bEl.querySelectorAll(".vl-it[data-top]:not(.is-lock)").forEach((iEl) => {
             const q = iEl.getBoundingClientRect();
             if (q.left < cR && q.right > cL && q.top < cB && q.bottom > cT) {
               iEl.addClass("is-hit");
@@ -3484,8 +5812,8 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       Object.assign(box.style, { left: `${(L - r.left) / z}px`, top: `${(T - r.top) / z}px`, width: `${(R - L) / z}px`, height: `${(B - T) / z}px` });
       hits = [];
       scr.querySelectorAll("[data-block]").forEach((bEl) => {
-        if (!own.has(bEl.dataset.block)) return;
-        bEl.querySelectorAll(".vl-it[data-top]").forEach((iEl) => {
+        if (!own.has(bEl.dataset.block) || bEl.hasClass("is-lock")) return;
+        bEl.querySelectorAll(".vl-it[data-top]:not(.is-lock)").forEach((iEl) => {
           const q = iEl.getBoundingClientRect(), hit = q.left < R && q.right > L && q.top < B && q.bottom > T;
           iEl.toggleClass("is-hit", hit);
           if (hit) hits.push({ block: bEl.dataset.block, item: iEl.dataset.id });
@@ -3512,11 +5840,295 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     scr.addEventListener("pointerup", up);
     scr.addEventListener("pointercancel", up);
   }
+  // ---- measure (#75): the Measure key held (or Alt: beside the blocks in Edit, anywhere in Show and the Map) and a drag
+  // over an area frames every block and item it touches with its size, and shows the gaps between neighbours and each
+  // item's padding to its block's edges, in screen points. Nothing is chosen or moved; it stays until a click or the
+  // Measure key again (not Esc: it doesn't reach a pop-out window), and Copy reference copies its numbers meanwhile
+  measure(e, p, scr) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.unmeasure();
+    const r = scr.getBoundingClientRect(), k = r.width / (scr.offsetWidth || 1);
+    const at = (x, y) => [(x - r.left) / k, (y - r.top) / k];
+    const [x0, y0] = at(e.clientX, e.clientY);
+    const model = this.measureModel(p, scr);
+    let area = null, raf = 0;
+    const cap = scr.closest(".vl-tphone") ?? scr, win = scr.win;
+    try {
+      cap.setPointerCapture(e.pointerId);
+    } catch {
+    }
+    const move = (m) => {
+      const [x1, y1] = at(m.clientX, m.clientY);
+      if (!area && (Math.abs(x1 - x0) + Math.abs(y1 - y0)) * k < 4) return;
+      area = { L: Math.min(x0, x1), T: Math.min(y0, y1), W: Math.abs(x1 - x0), H: Math.abs(y1 - y0) };
+      if (!raf) raf = scr.win.requestAnimationFrame(() => {
+        raf = 0;
+        if (area) this.drawMeasure(p, scr, area, k, model);
+      });
+    };
+    const up = () => {
+      win.removeEventListener("pointermove", move, true);
+      win.removeEventListener("pointerup", up, true);
+      win.removeEventListener("pointercancel", up, true);
+      if (raf) {
+        scr.win.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      if (!area) {
+        this.unmeasure();
+        return;
+      }
+      this.drawMeasure(p, scr, area, k, model);
+      const eat = (c) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      scr.win.addEventListener("click", eat, true);
+      scr.win.setTimeout(() => scr.win.removeEventListener("click", eat, true), 0);
+    };
+    win.addEventListener("pointermove", move, true);
+    win.addEventListener("pointerup", up, true);
+    win.addEventListener("pointercancel", up, true);
+  }
+  // the Map: the screen of the thumbnail nearest a point (a measure begun in the space between them)
+  nearestThumb(x, y) {
+    let best = null, bd = Infinity;
+    this.wall?.querySelectorAll(".vl-tphone").forEach((ph) => {
+      const r = ph.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d < bd) {
+        bd = d;
+        best = ph;
+      }
+    });
+    return best?.querySelector(":scope > .vl-screen[data-page]") ?? null;
+  }
+  hintAt(h) {
+    const r = this.root?.getBoundingClientRect();
+    if (!r || !this.ptr) {
+      h.addClass("is-hidden");
+      return;
+    }
+    h.removeClass("is-hidden");
+    h.setCssStyles({ left: `${this.ptr.x - r.left + 14}px`, top: `${this.ptr.y - r.top + 16}px` });
+  }
+  // the measure shown, drawn again for the screen as it is now: another zoom (its boxes kept: they are in screen
+  // points), or a redraw (read again: the screen may have changed)
+  remeasure(fresh = true) {
+    const m = this.measured, scr = m && this.wall?.querySelector(`.vl-screen[data-page="${m.page}"]`), p = m && this.doc.pages.find((x) => x.id === m.page);
+    if (!m || !scr || !p) return;
+    this.drawMeasure(p, scr, m.area, scr.getBoundingClientRect().width / (scr.offsetWidth || 1), fresh ? void 0 : m.model);
+  }
+  unmeasure() {
+    this.measured = null;
+    this.wall?.querySelectorAll(".vl-meas").forEach((el) => el.remove());
+    this.wall?.querySelectorAll(".has-meas").forEach((el) => el.removeClass("has-meas"));
+  }
+  // the screen's blocks and their items as boxes in screen points (items read as drawn), with names for the copied text
+  measureModel(p, scr) {
+    const name = /* @__PURE__ */ new Map(), groups = [];
+    for (const { block: b } of this.layers(p)) {
+      const box = { L: b.x, T: b.y, W: b.w, H: b.h };
+      name.set(box, `block "${b.name}" (${b.id})`);
+      const bEl = scr.querySelector(`[data-block="${b.id}"]`), kids = /* @__PURE__ */ new Map();
+      const add = (it) => {
+        const q = bEl && this.itemBox(bEl, b, it);
+        if (!q || q.W <= 0 || q.H <= 0) return null;
+        const ib = { L: q.L + b.x, T: q.T + b.y, W: q.W, H: q.H };
+        name.set(ib, `${this.itemRef(it, 30)} in "${b.name}"`);
+        if (it.items?.length) kids.set(ib, { boxes: it.items.map(add).filter((x) => !!x) });
+        return ib;
+      };
+      const every = b.items.map(add).filter((x) => !!x);
+      groups.push({ box, every, all: outerBoxes(every), kids });
+    }
+    const clear = (c) => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
+    let bg = scr.win.getComputedStyle(scr).backgroundColor;
+    if (clear(bg) && scr.parentElement) bg = scr.win.getComputedStyle(scr.parentElement).backgroundColor;
+    if (clear(bg)) bg = "var(--background-primary)";
+    return { groups, name, W: scr.offsetWidth, H: scr.offsetHeight, bg };
+  }
+  drawMeasure(p, scr, A, k, model = this.measureModel(p, scr)) {
+    scr.querySelectorAll(".vl-meas").forEach((el) => el.remove());
+    scr.removeClass("has-meas");
+    const hit = (a, b) => a.L < b.L + b.W && b.L < a.L + a.W && a.T < b.T + b.H && b.T < a.T + a.H;
+    const n = (v) => Math.round(v), name = model.name;
+    const groups = model.groups.filter((g) => hit(g.box, A)).map((g) => {
+      const both = (x) => Math.max(0, Math.min(x.L + x.W, A.L + A.W) - Math.max(x.L, A.L)) * Math.max(0, Math.min(x.T + x.H, A.T + A.H) - Math.max(x.T, A.T));
+      const cover = (x) => both(x) / (x.W * x.H || 1), on = (x) => both(x) / (A.W * A.H || 1);
+      const parts = (x, l) => g.kids.get(x)?.boxes ?? l.filter((b) => insideBox(b, x));
+      const nodes = [], upOf = /* @__PURE__ */ new Map();
+      const walk = (l, up, depth) => {
+        for (const x of outerBoxes(l)) {
+          const kids = parts(x, l);
+          nodes.push({ b: x, up, depth, kids });
+          upOf.set(x, up);
+          if (kids.length) walk(kids, x, depth + 1);
+        }
+      };
+      walk(g.every, null, 0);
+      const under = (x, c) => {
+        for (let u = upOf.get(x) ?? null; u; u = upOf.get(u) ?? null) if (u === c) return true;
+        return false;
+      };
+      const fits = nodes.filter((nd) => nd.kids.length > 0 && (on(nd.b) >= 0.75 || cover(nd.b) >= 0.9) && nodes.every((m) => m === nd || under(m.b, nd.b) || under(nd.b, m.b) || cover(m.b) < 0.5));
+      const pick = fits.sort((a, b) => b.depth - a.depth)[0], C = pick?.b ?? null, list = pick ? pick.kids : g.every;
+      const all = outerBoxes(list);
+      return { box: g.box, top: g.all, inner: C, edge: C ?? g.box, all, items: all.filter((x) => hit(x, A)) };
+    });
+    const ms = [];
+    const across = (a, b) => Math.min(a.T + a.H, b.T + b.H) - Math.max(a.T, b.T);
+    const down = (a, b) => Math.min(a.L + a.W, b.L + b.W) - Math.max(a.L, b.L);
+    const E = 1, row = (a, b) => across(a, b) > E, col = (a, b) => down(a, b) > E;
+    const far = (v, B, axis) => !!B && v > Math.max(48, (axis === "x" ? B.W : B.H) * (measureCfg.farAt || 25) / 100);
+    const gaps = (bs, B) => {
+      const seen = /* @__PURE__ */ new Set(), ix = new Map(bs.map((b, i) => [b, i]));
+      const x = (a, R) => {
+        const key = `x${ix.get(a)}:${ix.get(R)}`;
+        if (seen.has(key) || !(hit(a, A) || hit(R, A))) return;
+        seen.add(key);
+        const v = n(R.L - a.L - a.W);
+        if (v > 0) ms.push({ axis: "x", from: a.L + a.W, to: R.L, at: Math.max(a.T, R.T) + across(a, R) / 2, v, far: far(v, B, "x"), what: `gap across ${name.get(a)} \u2192 ${name.get(R)}` });
+      };
+      const y = (a, D) => {
+        const key = `y${ix.get(a)}:${ix.get(D)}`;
+        if (seen.has(key) || !(hit(a, A) || hit(D, A))) return;
+        seen.add(key);
+        const v = n(D.T - a.T - a.H);
+        if (v > 0) ms.push({ axis: "y", from: a.T + a.H, to: D.T, at: Math.max(a.L, D.L) + down(a, D) / 2, v, far: far(v, B, "y"), what: `gap down ${name.get(a)} \u2192 ${name.get(D)}` });
+      };
+      for (const a of bs) {
+        let R = null, D = null, Lt = null, U = null;
+        for (const b of bs) {
+          if (b === a) continue;
+          if (row(a, b) && b.L >= a.L + a.W - E && (!R || b.L < R.L)) R = b;
+          if (row(a, b) && b.L + b.W <= a.L + E && (!Lt || b.L + b.W > Lt.L + Lt.W)) Lt = b;
+          if (col(a, b) && b.T >= a.T + a.H - E && (!D || b.T < D.T)) D = b;
+          if (col(a, b) && b.T + b.H <= a.T + E && (!U || b.T + b.H > U.T + U.H)) U = b;
+        }
+        if (R) x(a, R);
+        if (Lt) x(Lt, a);
+        if (D) y(a, D);
+        if (U) y(U, a);
+      }
+    };
+    gaps(outerBoxes(groups.map((g) => g.box)), null);
+    for (const g of groups) {
+      gaps(g.all, g.inner ?? g.box);
+      const B = g.edge;
+      for (const x of g.items) {
+        const others = g.all.filter((o) => o !== x), mid = (a, l) => a + l / 2;
+        const pad = (axis, from, to, side, clear) => {
+          const v = n(to - from);
+          if (clear && v > 0) ms.push({ axis, from, to, at: axis === "x" ? mid(x.T, x.H) : mid(x.L, x.W), v, far: far(v, B, axis), what: `padding ${side} ${name.get(x)}` });
+        };
+        pad("x", B.L, x.L, "left", !others.some((o) => row(o, x) && o.L + o.W <= x.L + E));
+        pad("x", x.L + x.W, B.L + B.W, "right", !others.some((o) => row(o, x) && o.L >= x.L + x.W - E));
+        pad("y", B.T, x.T, "top", !others.some((o) => col(o, x) && o.T + o.H <= x.T + E));
+        pad("y", x.T + x.H, B.T + B.H, "bottom", !others.some((o) => col(o, x) && o.T >= x.T + x.H - E));
+      }
+    }
+    const cfg = measureCfg, lay = createDiv({ cls: "vl-meas" + (cfg.frames === "solid" ? " is-solid" : "") });
+    const dpr = scr.win.devicePixelRatio || 1, dev = (v) => Math.round(v * dpr) / dpr, line = (v) => Math.max(1, Math.round(v * dpr)) / dpr;
+    const st = cfg.stripes !== "off", px2 = (v) => `${dev(v * k)}px`;
+    const lw = line(cfg.weight || 1.5);
+    const sr = scr.getBoundingClientRect(), frac = (v) => (v * dpr - Math.round(v * dpr)) / dpr;
+    lay.setCssProps({ "--mx": `${-frac(sr.left) / k}px`, "--my": `${-frac(sr.top) / k}px`, "--mW": px2(model.W), "--mH": px2(model.H), "--mk": String(1 / k), "--mu": "1", "--mw": String(lw), "--mta": `${line(lw + 1)}px`, "--mdl": `${line(9)}px`, "--mdp": `${line(6)}px`, "--ms": `${Math.max(20, Math.min(100, cfg.strength || 100))}%`, "--hs": String(cfg.hatch), "--hw": String(cfg.hatchW), "--ha": `${Math.max(5, Math.min(100, cfg.hatchS))}%` });
+    const place2 = (el, b) => el.setCssStyles({ left: px2(b.L), top: px2(b.T), width: px2(b.W), height: px2(b.H) });
+    if (cfg.content !== "show") {
+      const cover = lay.createDiv({ cls: "vl-meas-cover" });
+      place2(cover, A);
+      cover.setCssStyles({ background: model.bg, opacity: String(cfg.content === "hide" ? 1 : 1 - Math.max(0, Math.min(100, cfg.dim)) / 100) });
+    }
+    const areaEl = lay.createDiv({ cls: "vl-meas-area" });
+    place2(areaEl, A);
+    const step = cfg.step > 0 ? cfg.step : snap.grid;
+    if (cfg.grid && step * k >= 6) {
+      areaEl.addClass("has-grid");
+      areaEl.setCssProps({ "--gs": px2(step) });
+      areaEl.setCssStyles({ backgroundPosition: `${px2(-A.L)} ${px2(-A.T)}` });
+    }
+    const clip = lay.createDiv({ cls: "vl-meas-clip" });
+    place2(clip, A);
+    const inner = clip.createDiv({ cls: "vl-meas-in" });
+    inner.setCssStyles({ left: px2(-A.L), top: px2(-A.T), width: px2(model.W), height: px2(model.H) });
+    for (const g of groups) {
+      if (st) {
+        const B = g.box, h = inner.createDiv({ cls: "vl-meas-hatch" });
+        place2(h, B);
+        const holes = g.top.map((x) => `M${(x.L - B.L) * k} ${(x.T - B.T) * k}h${x.W * k}v${x.H * k}h${-x.W * k}Z`).join("");
+        h.setCssStyles({ clipPath: `path(evenodd, "M0 0H${B.W * k}V${B.H * k}H0Z${holes}")` });
+      }
+      place2(inner.createDiv({ cls: "vl-meas-frame is-block" }), g.box);
+      if (g.inner) place2(inner.createDiv({ cls: "vl-meas-frame is-group" }), g.inner);
+      for (const x of g.items) place2(inner.createDiv({ cls: "vl-meas-frame" }), x);
+    }
+    const LW = 6, LH = 15, g1 = 2 / k, taken = [];
+    const dims = (t) => ({ w: (t.length * LW + 8) / k, h: LH / k });
+    const clamp = (x, y, w, h) => ({ L: Math.max(g1, Math.min(model.W - w - g1, x)), T: Math.max(g1, Math.min(model.H - h - g1, y)), W: w, H: h });
+    const free = (q) => !taken.some((t) => q.L < t.L + t.W + g1 && t.L < q.L + q.W + g1 && q.T < t.T + t.H + g1 / 2 && t.T < q.T + q.H + g1 / 2);
+    const draw = (t, q, cls) => {
+      const s = lay.createSpan({ cls: `vl-meas-tag ${cls}`, text: t });
+      s.setCssStyles({ left: px2(q.L), top: px2(q.T), width: px2(q.W) });
+      taken.push(q);
+      return s;
+    };
+    const spot = (b, s, w, h) => {
+      const cx = b.L + b.W / 2 - w / 2, cy = b.T + b.H / 2 - h / 2;
+      const [x, y] = s === "below" ? [cx, b.T + b.H + g1] : s === "above" ? [cx, b.T - g1 - h] : s === "in" ? [cx, cy] : s === "right" ? [b.L + b.W + g1, cy] : s === "left" ? [b.L - g1 - w, cy] : [b.L + g1, b.T + g1];
+      return clamp(x, y, w, h);
+    };
+    const size2 = (b, spots, cls) => {
+      const t = `${n(b.W)} \xD7 ${n(b.H)}`, { w, h } = dims(t);
+      draw(t, spots.map((s) => spot(b, s, w, h)).find(free) ?? spot(b, spots[0], w, h), `is-size ${cls}`);
+    };
+    const sz = (b) => `${n(b.W)} \xD7 ${n(b.H)}`;
+    size2(A, ["below", "above"], "is-area");
+    const shown = ms.filter((m) => {
+      const c = (m.from + m.to) / 2, [x, y] = m.axis === "x" ? [c, m.at] : [m.at, c];
+      return x >= A.L && x <= A.L + A.W && y >= A.T && y <= A.T + A.H;
+    });
+    for (const m of [...shown.filter((x) => !x.far), ...shown.filter((x) => x.far && cfg.far !== "hide")]) {
+      const t = String(m.v), { w, h } = dims(t), c = (m.from + m.to) / 2;
+      const q = m.axis === "x" ? clamp(c - w / 2, m.at - h / 2, w, h) : clamp(m.at - w / 2, c - h / 2, w, h);
+      if (!free(q)) continue;
+      const bar = inner.createDiv({ cls: `vl-meas-bar is-${m.axis}${m.far ? " is-far" : ""}` }), len = px2(Math.max(0, m.to - m.from));
+      if (m.axis === "x") bar.setCssStyles({ left: px2(m.from), width: len, top: px2(m.at) });
+      else bar.setCssStyles({ top: px2(m.from), height: len, left: px2(m.at) });
+      draw(t, q, `is-gap${m.far ? " is-far" : ""}`);
+    }
+    for (const g of groups) for (const x of g.items) size2(x, ["below", "above", "in", "right", "left"], "");
+    for (const g of groups) size2(g.box, ["corner"], "is-block");
+    for (const g of groups) if (g.inner) size2(g.inner, ["above", "below", "left", "right"], "is-block");
+    scr.appendChild(lay);
+    scr.addClass("has-meas");
+    const lines = [`Measured on screen "${p.name}" (${p.id}): area x ${n(A.L)} y ${n(A.T)}, ${sz(A)}`];
+    for (const g of groups) {
+      lines.push(`- ${name.get(g.box)}: ${sz(g.box)}`);
+      if (g.inner) lines.push(`  - inside ${name.get(g.inner)}: ${sz(g.inner)}`);
+      for (const x of g.items) lines.push(`  - ${name.get(x)}: ${sz(x)}`);
+    }
+    for (const m of shown) lines.push(`- ${m.what}: ${m.v}`);
+    this.measured = { page: p.id, area: A, model, text: lines.join("\n") };
+  }
+  copyMeasure() {
+    const t = this.measured?.text;
+    if (!t) return;
+    (this.root?.win ?? window).navigator.clipboard.writeText(t).then(() => this.hint("Measures copied"), () => this.writer("Copy the measures", t, () => {
+    }));
+  }
   // the chosen items move together, each from its own gravity point (snapped to the grid; Alt 1 px); a tap chooses
   // the one under the pointer alone
   dragItems(e, p, scr, hitB, hitId) {
     const list = this.manyItems, z = this.v.zoom, x0 = e.clientX, y0 = e.clientY;
     const start = list.map((x) => ({ ...x, dx: x.it.dx ?? 0, dy: x.it.dy ?? 0 }));
+    const one = list.every((x) => x.b === hitB) ? hitB : null, bEl = one ? scr.querySelector(`[data-block="${one.id}"]`) : null;
+    const ids = new Set(list.map((x) => x.it.id)), boxes = one && bEl ? list.map((x) => this.itemBox(bEl, one, x.it)).filter((r) => !!r) : [];
+    const U = boxes.length ? (() => {
+      const L = Math.min(...boxes.map((r) => r.L)), T = Math.min(...boxes.map((r) => r.T));
+      return { L, T, W: Math.max(...boxes.map((r) => r.L + r.W)) - L, H: Math.max(...boxes.map((r) => r.T + r.H)) - T };
+    })() : null;
+    const lines = one && bEl && U ? this.itemLines(bEl, one, list[0].it, ids) : { x: [], y: [] };
     let moved = false;
     scr.setPointerCapture(e.pointerId);
     const move = (m) => {
@@ -3527,19 +6139,23 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         this.begin();
       }
       const sn = (v) => m.altKey ? Math.round(v) : Math.round(v / grid()) * grid();
-      const mx = sn(dx), my = sn(dy), blocks = /* @__PURE__ */ new Set();
+      const on = snap.on && !m.altKey && !!U, reach = snap.dist / z;
+      const g1 = on && U ? near([U.L + dx, U.L + U.W / 2 + dx, U.L + U.W + dx], lines.x, reach) : null, g2 = on && U ? near([U.T + dy, U.T + U.H / 2 + dy, U.T + U.H + dy], lines.y, reach) : null;
+      const mx = g1 ? Math.round(dx + g1.d) : sn(dx), my = g2 ? Math.round(dy + g2.d) : sn(dy), blocks2 = /* @__PURE__ */ new Set();
       for (const s of start) {
         const [ax, ay] = axes(s.it.g);
         if (s.it.w !== "fill") s.it.dx = s.dx + (ax > 0 ? -mx : mx);
         if (s.it.h !== "fill") s.it.dy = s.dy + (ay > 0 ? -my : my);
-        blocks.add(s.b);
+        blocks2.add(s.b);
       }
-      for (const b of blocks) this.redrawBlock(scr, p, b);
+      for (const b of blocks2) this.redrawBlock(scr, p, b);
+      this.guides(scr, g1 && one ? [g1.at + one.x] : [], g2 && one ? [g2.at + one.y] : []);
     };
     const up = () => {
       scr.removeEventListener("pointermove", move);
       scr.removeEventListener("pointerup", up);
       scr.removeEventListener("pointercancel", up);
+      this.guides(scr);
       if (moved) this.end();
       else this.choose({ page: p.id, block: hitB.id, item: hitId });
     };
@@ -3694,10 +6310,10 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     this.chooseItems(p, kids);
   }
   // every row and column in these blocks taken apart, rows in rows too (groups stay)
-  ungroupAll(p, blocks) {
+  ungroupAll(p, blocks2) {
     let n = 0;
     this.edit(() => {
-      for (const b of blocks) n += ungroupBlock(this.theme, this.root?.doc ?? activeDocument, b);
+      for (const b of blocks2) n += ungroupBlock(this.theme, this.root?.doc ?? activeDocument, b);
     });
     new import_obsidian3.Notice(n ? `Vellum: ${n} rows and columns taken apart` : "Vellum: no rows or columns to take apart");
   }
@@ -3735,44 +6351,102 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       it.v = v;
     }));
   }
+  // one level up (Esc, the mouse's back button): several chosen or a mark → the page; an item in a group → the group;
+  // any other item, or a block → the page; the page → nothing
+  up() {
+    const s = this.sel;
+    if (!s) return;
+    if (s.mark || this.many.length || this.manyItems.length) {
+      this.choose({ page: s.page });
+      return;
+    }
+    const b = this.block(), par = s.item && b ? parentOf(b.items, s.item) : null;
+    this.choose(par?.type === "group" ? { page: s.page, block: s.block, item: par.id } : s.block ? { page: s.page } : null);
+  }
   // ---- keys (only when not typing in a field)
   key(e) {
     if (this.handle(e)) {
       e.preventDefault();
-      e.stopPropagation();
+      if (e.key === "Escape") e.stopImmediatePropagation();
+      else e.stopPropagation();
     }
   }
   handle(e) {
     const typing = e.target.closest("input, textarea, select, [contenteditable]");
-    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-    if (mod && k === "s") {
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), c = comboOf(e), is = (id) => c !== "" && c === keyOf2(id);
+    const editing = !this.v.show && !this.v.map;
+    if (is("save")) {
       this.save();
       return true;
     }
-    if (mod && e.shiftKey && k === "c" && !typing) {
+    if (is("reference") && !typing && this.measured) {
+      this.copyMeasure();
+      return true;
+    }
+    if (is("reference") && !typing) {
       this.copyReference();
       return true;
     }
     if (typing) return false;
-    if (mod && k === "z") {
-      if (e.shiftKey) this.redo();
-      else this.undo();
+    if (is("undo")) {
+      this.undo();
       return true;
     }
-    if (mod && k === "y") {
+    if (is("redo") || mod && !e.shiftKey && !e.altKey && k === "y") {
       this.redo();
       return true;
     }
-    if (mod && k === "d") {
+    if (is("duplicate")) {
       this.duplicate();
       return true;
     }
-    if (!mod && !e.altKey && e.shiftKey && k === "n" && !this.v.show && !this.v.map) {
+    for (const m of ["edit", "show", "map"]) if (is(m)) {
+      if (m === "map" !== !!this.v.map || m === "show" !== (!!this.v.show && !this.v.map)) this.setMode(m);
+      return true;
+    }
+    if (is("screens")) {
+      this.flipRail();
+      return true;
+    }
+    if (is("panel") && editing && !import_obsidian3.Platform.isMobile) {
+      this.flipPanel();
+      return true;
+    }
+    if (is("notes") && editing) {
       this.toggleMarks();
       return true;
     }
-    if (!mod && !e.altKey && k === "n" && !this.v.show && !this.v.map) {
+    if (is("note") && editing) {
       this.markTool();
+      return true;
+    }
+    const alt = e.key === "Alt" && !mod && !e.shiftKey;
+    if (is("measure") || alt && !this.ptrDown) {
+      if (!alt && !e.repeat && this.measured) this.unmeasure();
+      if (!this.measuring && this.root) {
+        this.measuring = true;
+        this.root.addClass("is-measuring");
+        const h = this.root.createDiv({ cls: "vl-meas-hint" });
+        h.createEl("kbd", { text: alt ? "Alt" : keyText(keyOf2("measure")) });
+        h.createSpan({ text: "+ drag to measure" });
+        this.hintAt(h);
+      }
+      return true;
+    }
+    if (e.key === "Escape" && this.measured) {
+      this.unmeasure();
+      return true;
+    }
+    if (is("before") && !this.v.map) {
+      const cur = this.current();
+      if (!this.holdBefore && cur && this.changed(cur)) {
+        this.holdBefore = true;
+        this.drawPages();
+      }
+      return true;
+    }
+    if (is("fit")) {
+      this.fitKey();
       return true;
     }
     if (e.key === "Escape" && this.marking) {
@@ -3784,24 +6458,58 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       this.choose({ page: this.sel.page });
       return true;
     }
-    if (mod && k === "g" && !this.v.show && !this.v.map) {
-      if (e.shiftKey) this.ungroup();
-      else this.groupSel();
+    if (e.key === "Escape" && this.devOpen) {
+      this.openDevice(false);
+      return true;
+    }
+    if (e.key === "Escape" && this.lookOpen) {
+      this.openLooks(false);
+      return true;
+    }
+    if (is("ungroup") && editing) {
+      this.ungroup();
+      return true;
+    }
+    if (is("group") && editing) {
+      this.groupSel();
+      return true;
+    }
+    if (this.v.map && !mod && (e.key.startsWith("Arrow") || e.key === "Enter")) {
+      const cur = this.current();
+      if (e.key === "Enter") {
+        if (cur) this.mapPick(cur);
+      } else if (!e.shiftKey && cur) this.mapStep(cur, e.key);
       return true;
     }
     if (this.v.show && !this.v.map && !mod && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "PageUp" || e.key === "PageDown")) {
       this.showGo(e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 1);
       return true;
     }
-    if (mod && e.key === "'") {
+    if (is("bars") && this.full()) {
+      void this.root?.doc.exitFullscreen();
+      return true;
+    }
+    if (is("bars")) {
+      this.setBars(this.v.bars === false);
+      return true;
+    }
+    if (e.key === "Escape" && !this.sel && this.full()) {
+      void this.root?.doc.exitFullscreen();
+      return true;
+    }
+    if (e.key === "Escape" && !this.sel && this.v.bars === false) {
+      this.setBars(true);
+      return true;
+    }
+    if (is("overlay")) {
       this.ov.show = !this.ov.show;
       this.keepOv();
       this.drawPages();
       return true;
     }
-    if (mod && k === "a" && !this.v.show && !this.v.map) {
+    if (is("all") && editing) {
       const p = this.current();
-      if (p) this.chooseMany(p, this.blocks(p).map((b) => b.id));
+      if (p) this.chooseMany(p, this.blocks(p).filter((b) => !b.lock).map((b) => b.id));
       return true;
     }
     if (e.key === "Escape" && !this.sel) return true;
@@ -3810,8 +6518,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       return true;
     }
     if (e.key === "Escape") {
-      const s = this.sel, b = this.block(), up = s?.item && b ? parentOf(b.items, s.item) : null;
-      this.choose(up ? { page: s.page, block: s.block, item: up.id } : s?.item ? { page: s.page, block: s.block } : s?.block ? { page: s.page } : null);
+      this.up();
       return true;
     }
     if (e.key === "Delete" || e.key === "Backspace") {
@@ -3935,7 +6642,7 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
         p.marks = p.marks.filter((m) => m !== mk);
         if (!p.marks.length) delete p.marks;
         this.sel = { page: p.id };
-      });
+      }, true, "back");
       return;
     }
     if (mi.length && p) {
@@ -3973,6 +6680,8 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
     this.getters.clear();
     this.drawBar();
     this.panelBody();
+    this.drawDevice();
+    this.drawLooks();
     if (import_obsidian3.Platform.isMobile && this.v.fit && this.pending === null) this.drawPages();
   }
   panelBody() {
@@ -4039,10 +6748,18 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
       crumb(label(f.item), this.sel, true);
     }
     const acts = head.createDiv({ cls: "vl-hacts" });
-    const refB = this.btn(acts, "link", "Copy reference: one line that points at it (Ctrl+Shift+C)", () => this.copyReference(refB));
+    const refB = this.btn(acts, "link", `Copy reference: one line that points at it, or at everything chosen (${keyText(keyOf2("reference"))})`, () => this.copyReference(refB));
     const agB = this.btn(acts, "clipboard-copy", "Copy for the agent: the reference, its JSON now, and a line for what to change", () => this.copyForAgent(agB));
+    const one = !many.length && !mi.length && !this.sel?.mark ? f?.item ?? b : void 0;
+    if (one) {
+      const x = one;
+      this.btn(acts, x.lock ? "lock" : "lock-open", x.lock ? "Locked: a click on the screen goes through it. Click to unlock" : "Lock it: a click on the screen goes through it", () => this.edit(() => {
+        if (x.lock) delete x.lock;
+        else x.lock = true;
+      })).toggleClass("is-on", !!x.lock);
+    }
     if (f || b || many.length || mi.length || this.sel?.mark) {
-      this.btn(acts, "copy", "Duplicate (Ctrl+D)", () => this.duplicate());
+      this.btn(acts, "copy", `Duplicate (${keyText(keyOf2("duplicate"))})`, () => this.duplicate());
       this.btn(acts, "trash-2", "Delete (Delete)", () => this.remove());
     } else if (!inh) {
       this.btn(acts, "copy", "Duplicate the screen", () => this.duplicate());
@@ -4066,34 +6783,62 @@ ${this.ov.notes ? "marks shown" : "marks hidden"}`).toggleClass("is-on", this.ma
   }
   // what is chosen, written for a coding agent: where it lives (the folder, the file, the screen, the block, the item),
   // what it is now (its JSON), and a line for what to change. Pasted to the agent, no need to describe which thing it is
-  // where the chosen thing is, in one line: the file, the block, the item (ids to search for)
-  reference() {
+  // one line per block: the file, the block, the item (ids to search for); several chosen give several lines
+  // (several blocks: one line naming them all; items from several blocks: one line per block)
+  references() {
     const p = this.page() ?? this.current();
-    if (!p) return "";
+    if (!p) return [];
+    const file = (this.store ? this.store.files.get(p.id) ?? `${this.store.dir}/${p.name}.json` : `${this.ctx?.sourcePath ?? "the note"} \u203A ${p.name}`) + (this.land ? " (landscape)" : "");
+    const many = this.many, mi = this.manyItems;
+    if (many.length) return [`${file} \u203A ${many.map((b2) => `${b2.name} (${b2.id})`).join(", ")}`];
+    if (mi.length) {
+      const by = /* @__PURE__ */ new Map();
+      for (const x of mi) {
+        const l = by.get(x.b);
+        if (l) l.push(x.it);
+        else by.set(x.b, [x.it]);
+      }
+      return [...by].map(([b2, its]) => `${file} \u203A ${b2.name} (${b2.id}) \u203A ${its.map((it) => this.itemRef(it, 30)).join(", ")}`);
+    }
     const b = this.block() ?? this.layer()?.block, f = this.item();
-    const file = this.store ? this.store.files.get(p.id) ?? `${this.store.dir}/${p.name}.json` : `${this.ctx?.sourcePath ?? "the note"} \u203A ${p.name}`;
-    const parts = [file + (this.land ? " (landscape)" : "")];
+    const parts = [file];
     if (b) parts.push(`${b.name} (${b.id})`);
-    if (f) parts.push(`${f.item.type}${f.item.type === "text" ? ` "${(f.item.v ?? "").split("\n")[0].slice(0, 30)}"` : f.item.type === "icon" ? ` ${f.item.name ?? ""}` : ""} ${f.item.id}`);
-    return parts.join(" \u203A ");
+    if (f) parts.push(this.itemRef(f.item, 30));
+    return [parts.join(" \u203A ")];
+  }
+  // an item in a reference: its type, its words or icon, its id
+  itemRef(it, n) {
+    return `${it.type}${it.type === "text" ? ` "${(it.v ?? "").split("\n")[0].slice(0, n)}"` : it.type === "icon" ? ` ${it.name ?? ""}` : ""} ${it.id}`;
   }
   copyReference(at) {
-    const r = this.reference();
-    if (!r) return;
-    const t = `[${r}]`;
-    (this.root?.win ?? window).navigator.clipboard.writeText(t).then(() => this.hint("Reference copied", at), () => this.writer("Copy this reference", t, () => {
+    const r = this.references();
+    if (!r.length) return;
+    const t = r.map((x) => `[${x}]`).join("\n");
+    (this.root?.win ?? window).navigator.clipboard.writeText(t).then(() => this.hint(r.length > 1 || this.many.length || this.manyItems.length ? "References copied" : "Reference copied", at), () => this.writer("Copy this reference", t, () => {
     }));
   }
   copyForAgent(at) {
     const p = this.page() ?? this.current();
     if (!p) return;
-    const b = this.block() ?? this.layer()?.block, f = this.item();
+    const b = this.block() ?? this.layer()?.block, f = this.item(), many = this.many, mi = this.manyItems;
     const file = this.store ? `${this.store.files.get(p.id) ?? `${this.store.dir}/${p.name}.json`}` : `${this.ctx?.sourcePath ?? "the note"} (a vellum block)`;
     const where = [`Vellum screen "${p.name}" (id ${p.id}) in ${file}`];
     if (this.land) where.push("its landscape layout (land)");
-    if (b) where.push(`block "${b.name}" (id ${b.id}, kind ${b.kind}, x ${b.x} y ${b.y} w ${b.w} h ${b.h})`);
-    if (f) where.push(`item ${f.item.type}${f.item.type === "text" ? ` "${(f.item.v ?? "").split("\n")[0].slice(0, 40)}"` : ""} (id ${f.item.id})`);
-    const now = f ? f.item : b ?? { id: p.id, name: p.name, parent: p.parent, link: p.link, bg: p.bg, blocks: this.blocks(p).map((x) => `${x.name} (${x.id})`) };
+    const blockAt = (x) => `block "${x.name}" (id ${x.id}, kind ${x.kind}, x ${x.x} y ${x.y} w ${x.w} h ${x.h})`;
+    let now;
+    if (many.length) {
+      where.push(`${many.length} blocks:
+${many.map((x) => `- ${blockAt(x)}`).join("\n")}`);
+      now = many;
+    } else if (mi.length) {
+      where.push(`${mi.length} items:
+${mi.map((x) => `- ${this.itemRef(x.it, 40)} in block "${x.b.name}" (${x.b.id})`).join("\n")}`);
+      now = mi.map((x) => x.it);
+    } else {
+      if (b) where.push(blockAt(b));
+      if (f) where.push(`item ${this.itemRef(f.item, 40).replace(/ (\S+)$/, " (id $1)")}`);
+      now = f ? f.item : b ?? { id: p.id, name: p.name, parent: p.parent, link: p.link, bg: p.bg, blocks: this.blocks(p).map((x) => `${x.name} (${x.id})`) };
+    }
     const text = `${where.join(" \xB7 ")}
 
 Now:
@@ -4533,7 +7278,7 @@ What I want changed:
   }
   // a colour: a bar showing it (its swatch, its name or value; a tap opens the picker) and a palette row under it (the
   // theme's colours, then the recent ones): one tap picks
-  colors(parent, on, pick, none = false) {
+  colors(parent, on, pick, none = false, bar1 = false) {
     const names = Object.keys(this.theme.colors);
     const bar = parent.createEl("button", { cls: "vl-cbar", attr: { "aria-label": "Colour: open the picker" } });
     const sw = bar.createSpan({ cls: "vl-cbar-sw" }), tx = bar.createSpan({ cls: "vl-cbar-tx" });
@@ -4552,6 +7297,7 @@ What I want changed:
       if (this.picker?.anchor === bar) this.closePicker();
       else this.openPicker(bar, on, pick, show, none);
     });
+    if (bar1) return;
     const opts = [...none ? ["none"] : [], ...names];
     const g = parent.createDiv({ cls: "vl-tiles2" });
     const cur = on ?? (none ? "none" : void 0);
@@ -4608,7 +7354,7 @@ What I want changed:
     const hue = el.createDiv({ cls: "vl-cstrip is-hue" }), huek = hue.createDiv({ cls: "vl-cknob" });
     const al = el.createDiv({ cls: "vl-cstrip is-alpha" }), alk = al.createDiv({ cls: "vl-cknob" });
     const vals = el.createDiv({ cls: "vl-cvals" });
-    const fields = vals.createDiv({ cls: "vl-cfields" });
+    const fields2 = vals.createDiv({ cls: "vl-cfields" });
     const modes = el.createDiv({ cls: "vl-cmodes" });
     const foot = el.createDiv({ cls: "vl-cfoot" });
     const paint = () => {
@@ -4676,10 +7422,10 @@ What I want changed:
       c.a = Math.round(x * 100) / 100;
     });
     const drawFields = () => {
-      fields.empty();
+      fields2.empty();
       refresh.length = 0;
       if (this.colorMode === "hex") {
-        const t = fields.createEl("input", { cls: "vl-chex", attr: { type: "text", spellcheck: "false", "aria-label": "Hex or any CSS colour" } });
+        const t = fields2.createEl("input", { cls: "vl-chex", attr: { type: "text", spellcheck: "false", "aria-label": "Hex or any CSS colour" } });
         t.value = on && !(on in this.theme.colors) && on !== "none" && !/^#/.test(on) ? on : hexOf(c);
         refresh.push(() => {
           if (t.ownerDocument.activeElement !== t) t.value = hexOf(c);
@@ -4710,16 +7456,16 @@ What I want changed:
         return;
       }
       const box = (name, max, get, put) => {
-        const w = fields.createDiv({ cls: "vl-num vl-cnum" });
+        const w = fields2.createDiv({ cls: "vl-num vl-cnum" });
         w.createSpan({ cls: "vl-numl", text: name });
         const i = w.createEl("input", { attr: { type: "number", min: "0", max: String(max), step: "1", "aria-label": name } });
-        const val = (v) => {
+        const val2 = (v) => {
           put(Math.min(max, Math.max(0, Math.round(v))));
           set();
         };
         i.addEventListener("focus", () => this.begin());
         i.addEventListener("input", () => {
-          if (i.value !== "" && !Number.isNaN(Number(i.value))) val(Number(i.value));
+          if (i.value !== "" && !Number.isNaN(Number(i.value))) val2(Number(i.value));
         });
         i.addEventListener("blur", () => {
           this.end();
@@ -4728,7 +7474,7 @@ What I want changed:
         i.addEventListener("keydown", (k) => {
           if (k.key === "Enter") i.blur();
         });
-        this.numberExtras(w, i, name, get, val, { min: 0, max, arrows: false, handle: w.querySelector(".vl-numl") ?? void 0 });
+        this.numberExtras(w, i, name, get, val2, { min: 0, max, arrows: false, handle: w.querySelector(".vl-numl") ?? void 0 });
         refresh.push(() => {
           if (i.ownerDocument.activeElement !== i) i.value = String(Math.round(get()));
         });
@@ -5033,8 +7779,79 @@ What I want changed:
     fill();
     if (!import_obsidian3.Platform.isMobile) input.focus();
   }
+  // the screen (nothing chosen): what it is (name, real or mock, its note), where it opens from, its colour, then its
+  // blocks (the main part, with the way to add one); its marks fold at the foot
   pagePanel(body, p) {
-    const ms = this.section(body, "Marks", true), list = this.marksOf(p);
+    if (this.changed(p)) {
+      const c = this.section(body, "Changed");
+      c.createDiv({ cls: "vl-frameinfo", text: `Changed by the agent. Hold ${keyText(keyOf2("before"))} to see it as it was.` });
+      const n = this.changes().length;
+      this.actions(c, [
+        ["check", "Keep", () => {
+          void this.keepChange([p.id]);
+        }],
+        ["undo-2", "Undo the change", () => {
+          void this.undoChange(p);
+        }],
+        ...n > 1 ? [["check-check", `Keep all ${n}`, () => {
+          void this.keepChange(this.changes().map((q) => q.id));
+        }]] : []
+      ]);
+    }
+    if (p.mock) {
+      const par2 = p.parent ? this.doc.pages.find((q) => q.id === p.parent) : void 0;
+      const n = this.doc.pages.filter((q) => q.mock && q.parent === p.parent).length;
+      const c = this.section(body, "Mock");
+      c.createDiv({ cls: "vl-frameinfo", text: `${n > 1 ? `One of ${n} options` : "An option"}${par2 ? ` for ${par2.name}` : ""}. Tell the agent which one to keep: it becomes the real screen, the others go.` });
+    }
+    if (this.edited(p)) {
+      const c = this.section(body, "Edited");
+      const k = this.store?.edits.get(p.id)?.kind;
+      c.createDiv({ cls: "vl-frameinfo", text: k === "new" ? "New since the app was last built. The agent builds it, then the mark goes." : "You changed it since it was last built. The agent builds the difference, then the mark goes." });
+      const n = this.edits().length;
+      const cp = [];
+      this.actions(c, [
+        ["clipboard-copy", n > 1 ? `Copy the changes (${n} screens)` : "Copy the changes", () => this.copyEdits(cp[0])],
+        ["check", "Mark as built", () => {
+          void this.markBuilt([p.id]);
+        }],
+        ...n > 1 ? [["check-check", `Mark all ${n} as built`, () => {
+          void this.markBuilt(this.edits().map((e) => e.id));
+        }]] : []
+      ]);
+      const b0 = c.querySelector("button");
+      if (b0) cp.push(b0);
+    }
+    const s = this.section(body, "Screen");
+    const nr = s.createDiv({ cls: "vl-namerow" });
+    this.text(nr, () => p.name, (v) => {
+      p.name = v;
+    }, { title: "Screen name" });
+    this.seg(nr, [["real", "Real"], ["mock", "Mock"]], p.mock ? "mock" : "real", (v) => {
+      if (v === "mock") p.mock = true;
+      else delete p.mock;
+    });
+    this.text(s, () => p.note ?? "", (v) => {
+      if (v.trim()) p.note = v;
+      else delete p.note;
+    }, { area: true, placeholder: "What this screen is for (for you and the agent)" });
+    this.parentField(this.frow(s, "From"), p);
+    if (p.parent) this.text(this.frow(s, "How"), () => p.link ?? "", (v) => {
+      if (v.trim()) p.link = v;
+      else delete p.link;
+    }, { placeholder: "tap a row, + button\u2026", title: "How you get there" });
+    const par = p.parent ? this.page(p.parent) : void 0;
+    if (par) this.seg(this.frow(s, "Layout"), [["own", "Its own"], ["frame", `On ${par.name}'s frame`]], p.inherit ? "frame" : "own", (v) => {
+      if (v === "frame") p.inherit = true;
+      else delete p.inherit;
+    });
+    const fr = frameOf(this.doc.pages, p), was = fr && bgOf(this.doc.pages, fr) || "paper";
+    this.colors(this.section(body, "Background", true, { shut: true, hint: p.bg ?? was }), p.bg ?? was, (v) => {
+      if (v === was) delete p.bg;
+      else p.bg = v;
+    });
+    this.blockList(body, p);
+    const list = this.marksOf(p), ms = this.section(body, "Marks", true, { shut: true, hint: list.length ? String(list.length) : "none" });
     for (const m of list) {
       const row = ms.createEl("button", { cls: "vl-markrow" });
       row.createSpan({ cls: "vl-ovsw" }).style.background = markColor(m.color);
@@ -5048,69 +7865,33 @@ What I want changed:
       ["move-horizontal", "Line across", () => this.addMark(p, { kind: "line", axis: "y", x: 0, y: Math.round(H / 2), text: "" })],
       ["move-vertical", "Line down", () => this.addMark(p, { kind: "line", axis: "x", x: Math.round(W / 2), y: 0, text: "" })]
     ]);
-    const s = this.section(body, "Screen");
-    this.text(this.frow(s, "Name"), () => p.name, (v) => {
-      p.name = v;
-    }, { title: "Screen name" });
-    this.seg(this.frow(s, "Status"), [["real", "Real", "badge-check"], ["mock", "Mock", "lightbulb"]], p.mock ? "mock" : "real", (v) => {
-      if (v === "mock") p.mock = true;
-      else delete p.mock;
+  }
+  // a new block of a kind, under the lowest one on the screen
+  addBlock(p, k) {
+    this.edit(() => {
+      const { W, safe } = this.screen(p);
+      const low = this.onScreen(p, drawnBlocks(this.doc.pages, p, this.land)).reduce((m, x) => Math.max(m, x.y + x.h), safe.top);
+      const nb = { id: uid(), name: k.name.split(" / ")[0], kind: k.id, x: 16 + safe.left, y: low + 8, w: W - 32 - safe.left - safe.right, h: 80, items: [] };
+      this.blocks(p, true).push(nb);
+      this.sel = { page: p.id, block: nb.id };
     });
-    this.parentField(this.frow(s, "Opened from"), p);
-    if (p.parent) this.text(this.frow(s, "How"), () => p.link ?? "", (v) => {
-      if (v.trim()) p.link = v;
-      else delete p.link;
-    }, { placeholder: "tap a row, + button\u2026", title: "How you get there" });
-    const par = p.parent ? this.page(p.parent) : void 0;
-    if (par) this.seg(this.frow(s, "Layout"), [["own", "Its own"], ["frame", `On ${par.name}'s frame`]], p.inherit ? "frame" : "own", (v) => {
-      if (v === "frame") p.inherit = true;
-      else delete p.inherit;
-    });
-    const fr = frameOf(this.doc.pages, p), was = fr && bgOf(this.doc.pages, fr) || "paper";
-    this.colors(this.section(body, "Background"), p.bg ?? was, (v) => {
-      if (v === was) delete p.bg;
-      else p.bg = v;
-    });
-    const a = this.section(body, "Add a block");
-    const g = a.createDiv({ cls: "vl-addgrid" });
-    for (const k of this.kinds) {
-      const c = g.createEl("button", { cls: "vl-addt", attr: { "aria-label": `Add a ${k.name} block` } });
-      c.style.setProperty("--k", k.color);
-      (0, import_obsidian3.setIcon)(c.createSpan({ cls: "vl-addi" }), k.icon ?? "square");
-      c.createSpan({ text: k.name.split(" / ")[0] });
-      c.addEventListener("click", () => this.edit(() => {
-        const { W: W2, safe } = this.screen(p);
-        const low = this.onScreen(p, drawnBlocks(this.doc.pages, p, this.land)).reduce((m, x) => Math.max(m, x.y + x.h), safe.top);
-        const nb = { id: uid(), name: k.name.split(" / ")[0], kind: k.id, x: 16 + safe.left, y: low + 8, w: W2 - 32 - safe.left - safe.right, h: 80, items: [] };
-        this.blocks(p, true).push(nb);
-        this.sel = { page: p.id, block: nb.id };
-      }));
-    }
-    if (this.land && p.land) this.actions(a, [["trash", "Remove the landscape layout", () => this.edit(() => {
-      delete p.land;
-      this.sel = { page: p.id };
-    })]]);
-    else if (this.land && p.blocks.length) this.actions(a, [["rectangle-horizontal", "Make landscape from portrait", () => this.makeLand(p)]]);
-    const own = this.blocks(p);
-    if (own.some((b) => b.items.some((x) => x.type === "row" || x.type === "col" || x.type === "group"))) this.actions(a, [["ungroup", "Ungroup all rows and columns on this screen", () => this.ungroupAll(p, own)]]);
-    const n = this.section(body, "Note", true, { shut: true, hint: p.note ? p.note.split("\n")[0].slice(0, 26) : "empty" });
-    this.text(n, () => p.note ?? "", (v) => {
-      if (v.trim()) p.note = v;
-      else delete p.note;
-    }, { area: true, placeholder: "What this screen is for" });
   }
   blockPanel(body, p, b) {
-    const s = this.section(body, "Block");
-    this.text(this.frow(s, "Name"), () => b.name, (v) => {
+    this.titleHead(body, b.name, (v) => {
       b.name = v;
-    }, { title: "Block name" });
-    const kc = this.frow(s, "Kind"), kind = this.kinds.find((k) => k.id === b.kind) ?? this.kinds[0];
-    const ki = kc.createSpan({ cls: "vl-kindi" });
-    ki.style.setProperty("--k", kind.color);
-    (0, import_obsidian3.setIcon)(ki, kind.icon ?? "square");
-    this.menu(kc, this.kinds.map((k) => [k.id, k.name]), b.kind, (v) => {
-      b.kind = v;
-    }, "Kind");
+    }, (h) => {
+      const kind = this.kinds.find((k) => k.id === b.kind) ?? this.kinds[0];
+      const c = h.createEl("button", { cls: "vl-kchip", attr: { "aria-label": "Kind: what this part of the screen is" } });
+      const ki = c.createSpan({ cls: "vl-kindi" });
+      ki.style.setProperty("--k", kind.color);
+      (0, import_obsidian3.setIcon)(ki, kind.icon ?? "square");
+      c.createSpan({ text: kind.name });
+      this.popMenu(c, (m) => {
+        for (const k of this.kinds) m.addItem((mi) => mi.setTitle(k.name).setIcon(k.icon ?? "square").setChecked(k.id === b.kind).onClick(() => this.edit(() => {
+          b.kind = k.id;
+        })));
+      });
+    });
     const l = this.layers(p).find((x) => x.block === b);
     if (l?.over) {
       const o = this.section(body, "Override");
@@ -5131,11 +7912,11 @@ What I want changed:
         if (!inRoom(b, R)) clampTo(b, R, false);
       }
     });
-    this.lookControls(this.section(body, "Look", true, { shut: !lookOn(b), hint: lookHint(b) }), b, { sides: true });
     const it = this.section(body, "Items", true, { hint: String(b.items.length) });
     this.itemList(it, b, b.items);
     this.addButtons(it, b, b.items, ["text", "rect", "img", "icon", "line", "row", "col", "ellipse"]);
     if (b.items.some((x) => x.type === "row" || x.type === "col" || x.type === "group")) this.actions(it, [["ungroup", "Ungroup all rows and columns", () => this.ungroupAll(p, [b])]]);
+    this.lookControls(this.section(body, "Look", true, { shut: !lookOn(b), hint: lookHint(b) }), b, { sides: true });
     const n = this.section(body, "Note", true, { shut: true, hint: b.note ? b.note.split("\n")[0].slice(0, 26) : "empty" });
     this.text(n, () => b.note ?? "", (v) => {
       if (v.trim()) b.note = v;
@@ -5278,7 +8059,7 @@ What I want changed:
       }
       this.icon(this.btn(al, icon, label2, () => this.edit(act)), icon, label2);
     }
-    this.actions(body, [["group", "Group (Ctrl+G)", () => this.groupSel()], ["copy", "Duplicate", () => this.duplicate()], ["trash-2", "Delete", () => this.remove()]]);
+    this.actions(body, [["group", `Group (${keyText(keyOf2("group"))})`, () => this.groupSel()], ["copy", "Duplicate", () => this.duplicate()], ["trash-2", "Delete", () => this.remove()]]);
   }
   // a frame's block on a page that inherits it: locked here; copy it in to change it here, or edit it where it belongs
   framePanel(body, p, l) {
@@ -5493,6 +8274,7 @@ What I want changed:
       const d = detail(it);
       if (d) pick.createSpan({ cls: "vl-rowsub", text: d });
       pick.addEventListener("click", () => this.choose({ page: this.sel.page, block: b.id, item: it.id }));
+      this.lockBtn(r, it);
       const lit = (on) => this.wall?.querySelectorAll(`.vl-block[data-block="${b.id}"] .vl-it[data-id="${it.id}"]`).forEach((x) => x.toggleClass("is-hl", on));
       r.addEventListener("mouseenter", () => lit(true));
       r.addEventListener("mouseleave", () => lit(false));
@@ -5529,6 +8311,115 @@ What I want changed:
       });
     });
   }
+  // lock: drawn, but the screen does not hear a click on it (it goes through to what is under); chosen from the lists
+  lockBtn(r, x) {
+    const on = !!x.lock;
+    r.toggleClass("is-locked", on);
+    const lb = this.btn(r, on ? "lock" : "lock-open", on ? "Locked: a click on the screen goes through it. Unlock" : "Lock: a click on the screen goes through it", () => this.edit(() => {
+      if (x.lock) delete x.lock;
+      else x.lock = true;
+    }));
+    lb.addClass("vl-rowlock");
+    lb.toggleClass("is-on", on);
+  }
+  // the screen's blocks, top first: its own (a drag on the grip changes the order, Shift+click chooses several), then
+  // its frame's under a label. A click chooses one (a locked one too); the pointer on a row lights it on the phone
+  blockList(body, p) {
+    const layers = this.layers(p), mine = layers.filter((l) => !l.from && !l.over).reverse(), framed2 = layers.filter((l) => l.from || l.over).reverse();
+    const s = this.section(body, "Blocks", true, { hint: String(layers.length) });
+    const add = s.createEl("button", { cls: "vl-act vl-addblock", attr: { "aria-label": "Add a block: choose its kind" } });
+    (0, import_obsidian3.setIcon)(add.createSpan(), "plus");
+    add.appendText("Block");
+    this.popMenu(add, (m) => {
+      for (const k of this.kinds) m.addItem((i) => i.setTitle(k.name.split(" / ")[0]).setIcon(k.icon ?? "square").onClick(() => this.addBlock(p, k)));
+    });
+    const own = this.blocks(p);
+    const acts = [];
+    if (this.land && p.land) acts.push(["trash", "Remove the landscape layout", () => this.edit(() => {
+      delete p.land;
+      this.sel = { page: p.id };
+    })]);
+    else if (this.land && p.blocks.length) acts.push(["rectangle-horizontal", "Make landscape from portrait", () => this.makeLand(p)]);
+    if (own.some((b) => b.items.some((x) => x.type === "row" || x.type === "col" || x.type === "group"))) acts.push(["ungroup", "Ungroup all rows and columns on this screen", () => this.ungroupAll(p, own)]);
+    if (!layers.length) {
+      s.createDiv({ cls: "vl-frameinfo", text: "No blocks yet." });
+      if (acts.length) this.actions(s, acts);
+      return;
+    }
+    const { W, H } = this.screen(p);
+    const row = (parent, l, grip) => {
+      const b = l.block, kind = this.kinds.find((k) => k.id === b.kind) ?? this.kinds[0];
+      const on = this.sel?.page === p.id && (this.sel.block === b.id || this.many.includes(b));
+      const r = parent.createDiv({ cls: "vl-row" + (on ? " is-on" : "") });
+      const g = r.createSpan({ cls: "vl-igrip2" + (grip ? "" : " is-off") });
+      if (grip) {
+        (0, import_obsidian3.setIcon)(g, "grip-vertical");
+        g.setAttr("aria-label", "Drag up or down: above or below the others");
+      }
+      const pick = r.createEl("button", { cls: "vl-rowmain" });
+      const ty = pick.createSpan({ cls: "vl-rowty" });
+      (0, import_obsidian3.setIcon)(ty, kind?.icon ?? "square");
+      ty.style.color = kind?.color ?? "";
+      pick.createSpan({ cls: "vl-rowtx", text: b.name || "(no name)" });
+      pick.createSpan({ cls: "vl-rowsub", text: isDraft(b, W, H) ? "draft" : l.over ? "changed here" : `${Math.round(b.w)} \xD7 ${Math.round(b.h)}` });
+      pick.addEventListener("click", (e) => {
+        if (e.shiftKey && grip) {
+          const ids = /* @__PURE__ */ new Set([...this.many.map((x) => x.id), ...this.sel?.block ? [this.sel.block] : []]);
+          if (ids.has(b.id)) ids.delete(b.id);
+          else ids.add(b.id);
+          if (ids.size) this.chooseMany(p, [...ids]);
+          else this.choose({ page: p.id });
+        } else this.choose({ page: p.id, block: b.id });
+      });
+      const lit = (v) => this.wall?.querySelectorAll(`.vl-block[data-block="${b.id}"]`).forEach((x) => x.toggleClass("is-hl", v));
+      r.addEventListener("mouseenter", () => lit(true));
+      r.addEventListener("mouseleave", () => lit(false));
+      if (grip || l.over) this.lockBtn(r, b);
+      return { r, g };
+    };
+    const list = s.createDiv({ cls: "vl-list" });
+    const rows = mine.map((l) => row(list, l, true));
+    rows.forEach(({ r, g }, i) => g.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      g.setPointerCapture(e.pointerId);
+      const els = rows.map((x) => x.r);
+      let to = i;
+      const mv = (m) => {
+        to = els.findIndex((x) => m.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2);
+        if (to < 0) to = els.length;
+        els.forEach((x, n) => x.toggleClass("is-drop", n === to));
+        list.toggleClass("is-drop-end", to === els.length);
+        r.addClass("is-moving");
+      };
+      const up = () => {
+        g.removeEventListener("pointermove", mv);
+        g.removeEventListener("pointerup", up);
+        g.removeEventListener("pointercancel", up);
+        els.forEach((x) => x.removeClass("is-drop"));
+        list.removeClass("is-drop-end");
+        r.removeClass("is-moving");
+        const dest = to > i ? to - 1 : to;
+        if (dest === i) return;
+        this.edit(() => {
+          const order2 = mine.map((l) => l.block);
+          const [x] = order2.splice(i, 1);
+          order2.splice(dest, 0, x);
+          const rest = own.filter((b) => !order2.includes(b));
+          own.splice(0, own.length, ...rest, ...order2.reverse());
+        });
+      };
+      g.addEventListener("pointermove", mv);
+      g.addEventListener("pointerup", up);
+      g.addEventListener("pointercancel", up);
+    }));
+    if (framed2.length) {
+      const fr = frameOf(this.doc.pages, p);
+      s.createDiv({ cls: "vl-listh", text: `From ${fr?.name ?? "the frame"}` });
+      const fl = s.createDiv({ cls: "vl-list" });
+      for (const l of framed2) row(fl, l, false);
+    }
+    if (acts.length) this.actions(s, acts);
+  }
   addButtons(parent, b, list, types) {
     const names = { text: "Text", rect: "Shape", ellipse: "Circle", line: "Line", img: "Picture", icon: "Icon", group: "Group", row: "Row", col: "Column" };
     const g = parent.createDiv({ cls: "vl-addgrid is-items" });
@@ -5556,12 +8447,51 @@ What I want changed:
     }
   }
   itemPanel(body, b, it, top) {
-    this.stylePanel(body, b, it);
+    this.titleHead(body, label(it), null, (h) => {
+      h.createSpan({ cls: "vl-kchip is-static", text: TYPE_NAME[it.type] });
+    });
     this.placePanel(body, b, it, top);
-    this.text(this.section(body, "Note", true), () => it.note ?? "", (v) => {
+    this.stylePanel(body, b, it);
+    this.text(this.section(body, "Note", true, { shut: true, hint: it.note ? it.note.split("\n")[0].slice(0, 26) : "empty" }), () => it.note ?? "", (v) => {
       if (v.trim()) it.note = v;
       else delete it.note;
     }, { area: true, placeholder: "Why it is here, what to change (for the agent)" });
+  }
+  // a panel's title: the name (a click renames it, when it has one of its own), a chip beside it (its kind)
+  titleHead(body, name, rename, chip) {
+    const h = body.createDiv({ cls: "vl-phead" });
+    const t = h.createEl(rename ? "button" : "span", { cls: "vl-ptitle", text: name || "(no name)" });
+    if (rename) {
+      t.setAttr("aria-label", "Rename");
+      t.addEventListener("click", () => {
+        const i = createEl("input", { cls: "vl-ptitlein", attr: { type: "text", spellcheck: "false", "aria-label": "Name" } });
+        i.value = name;
+        t.replaceWith(i);
+        i.focus();
+        i.select();
+        let done = false;
+        const fin = (keep) => {
+          if (done) return;
+          done = true;
+          const v = i.value.trim();
+          if (keep && v && v !== name) this.edit(() => rename(v));
+          else this.drawPanel();
+        };
+        i.addEventListener("keydown", (k) => {
+          k.stopPropagation();
+          if (k.key === "Enter") {
+            k.preventDefault();
+            fin(true);
+          }
+          if (k.key === "Escape") {
+            k.preventDefault();
+            fin(false);
+          }
+        });
+        i.addEventListener("blur", () => fin(true));
+      });
+    }
+    chip(h);
   }
   stylePanel(body, b, it) {
     if (it.type === "text") {
@@ -5576,7 +8506,7 @@ What I want changed:
       this.menu(fc, [["100", "Thin"], ["300", "Light"], ["400", "Regular"], ["500", "Medium"], ["600", "Semibold"], ["700", "Bold"], ["900", "Black"]], String(it.wt ?? 400), (v) => {
         it.wt = v === "400" ? void 0 : Number(v);
       }, "Weight");
-      const r = s.createDiv({ cls: "vl-nums is-three" });
+      const r = s.createDiv({ cls: "vl-nums is-row4" });
       this.num(r, "Size", () => it.size ?? 15, (v) => {
         it.size = v;
       }, { min: 4, max: 400 });
@@ -5586,12 +8516,22 @@ What I want changed:
       this.num(r, "Line", () => it.lh ?? 1.2, (v) => {
         it.lh = v;
       }, { step: 0.05, min: 0.5 });
-      this.seg(this.frow(s, "Case"), [["no", "As typed"], ["up", "CAPITALS"]], it.upper ? "up" : "no", (v) => {
-        it.upper = v === "up" || void 0;
+      const cs = r.createDiv({ cls: "vl-num is-tog" + (it.upper ? " is-on" : ""), attr: { tabindex: "0", role: "button", "aria-label": it.upper ? "Case: CAPITALS (click: as typed)" : "Case: as typed (click: CAPITALS)" } });
+      cs.createSpan({ cls: "vl-numl", text: "Case" });
+      cs.createDiv({ cls: "vl-numv" }).createSpan({ cls: "vl-numt", text: it.upper ? "AA" : "Aa" });
+      const flip = () => this.edit(() => {
+        it.upper = !it.upper || void 0;
+      });
+      cs.addEventListener("click", flip);
+      cs.addEventListener("keydown", (k) => {
+        if (k.key === "Enter" || k.key === " ") {
+          k.preventDefault();
+          flip();
+        }
       });
       this.colors(this.section(body, "Colour"), it.color ?? "text", (v) => {
         it.color = v === "text" ? void 0 : v;
-      });
+      }, false, true);
       this.lookControls(this.section(body, "Box", true, { shut: !lookOn(it), hint: lookHint(it) }), it, { pad: true });
     } else if (it.type === "line") {
       const s = this.section(body, "Line");
@@ -5644,12 +8584,12 @@ What I want changed:
       });
     } else if (it.type === "group") {
       const s = this.section(body, "Group");
-      s.createDiv({ cls: "vl-frameinfo", text: `${it.items?.length ?? 0} items, moved as one. Click in it again (or double-click) to choose one of them; Esc goes back up.` });
+      s.createDiv({ cls: "vl-frameinfo", text: `${itemCount(it.items?.length ?? 0)}, moved as one. Click in it again (or double-click) to choose one of them; Esc goes back up.` });
       const acts = [["scan", "Fit to its items", () => {
         const scr = this.wall.querySelector(".vl-screen");
         if (scr) this.edit(() => this.refit(scr, b, it));
       }]];
-      if (canUngroup(it, parentOf(b.items, it.id))) acts.unshift(["ungroup", "Ungroup (Ctrl+Shift+G)", () => this.ungroup()]);
+      if (canUngroup(it, parentOf(b.items, it.id))) acts.unshift(["ungroup", `Ungroup (${keyText(keyOf2("ungroup"))})`, () => this.ungroup()]);
       this.actions(s, acts);
       this.num(s.createDiv({ cls: "vl-nums" }), "Opacity", () => it.op ?? 100, (v) => {
         it.op = v >= 100 ? void 0 : v;
@@ -5675,7 +8615,7 @@ What I want changed:
       this.num(r, "Padding", () => it.pad ?? 0, (v) => {
         it.pad = v || void 0;
       }, { min: 0, unit: "pt" });
-      if (canUngroup(it, parentOf(b.items, it.id))) this.actions(s, [["ungroup", "Ungroup (Ctrl+Shift+G)", () => this.ungroup()]]);
+      if (canUngroup(it, parentOf(b.items, it.id))) this.actions(s, [["ungroup", `Ungroup (${keyText(keyOf2("ungroup"))})`, () => this.ungroup()]]);
       const c = this.section(body, "Items in it", true, { hint: String(it.items?.length ?? 0) });
       this.itemList(c, b, it.items ?? (it.items = []));
       this.addButtons(c, b, it.items, ["text", "rect", "img", "icon", "row", "col", "ellipse"]);
@@ -5953,10 +8893,14 @@ What I want changed:
   }
   placePanel(body, b, it, top) {
     const s = this.section(body, "Place", true);
-    if (top) {
-      const bEl = this.wall?.querySelector(`.vl-block[data-block="${b.id}"]`), ib = bEl ? this.itemBox(bEl, b, it) : null;
-      const k = Math.min(250 / b.w, 110 / b.h), pv = s.createDiv({ cls: "vl-apv" });
-      Object.assign(pv.style, { width: `${b.w * k}px`, height: `${b.h * k}px` });
+    const holder = top ? null : parentOf(b.items, it.id), grp = holder?.type === "group" ? holder : null;
+    if (top || grp) {
+      const bEl = this.wall?.querySelector(`.vl-block[data-block="${b.id}"]`);
+      const gb = grp && bEl ? this.itemBox(bEl, b, grp) : null, ib0 = bEl ? this.itemBox(bEl, b, it) : null;
+      const fw = grp ? Math.max(1, Math.round(gb?.W ?? (typeof grp.w === "number" ? grp.w : 40))) : b.w, fh = grp ? Math.max(1, Math.round(gb?.H ?? (typeof grp.h === "number" ? grp.h : 40))) : b.h;
+      const ib = ib0 && grp ? gb ? { ...ib0, L: ib0.L - gb.L, T: ib0.T - gb.T } : null : ib0;
+      const k = Math.min(250 / fw, 110 / fh), pv = s.createDiv({ cls: "vl-apv" });
+      Object.assign(pv.style, { width: `${fw * k}px`, height: `${fh * k}px` });
       if (ib) {
         const r = pv.createDiv({ cls: "vl-abox" });
         Object.assign(r.style, { left: `${ib.L * k}px`, top: `${ib.T * k}px`, width: `${Math.max(2, ib.W * k)}px`, height: `${Math.max(2, ib.H * k)}px` });
@@ -5964,20 +8908,20 @@ What I want changed:
       const [cx, cy] = axes(it.g);
       for (const g of GRAVITIES) {
         const [ax, ay] = axes(g);
-        const d = pv.createEl("button", { cls: "vl-adot" + (g === (it.g ?? "tl") ? " is-on" : ""), attr: { "aria-label": `Hold on to the ${{ tl: "top left", t: "top", tr: "top right", l: "left", c: "middle", r: "right", bl: "bottom left", b: "bottom", br: "bottom right" }[g]}` } });
+        const d = pv.createEl("button", { cls: "vl-adot" + (g === (it.g ?? "tl") ? " is-on" : ""), attr: { "aria-label": `Hold on to the ${{ tl: "top left", t: "top", tr: "top right", l: "left", c: "middle", r: "right", bl: "bottom left", b: "bottom", br: "bottom right" }[g]}${grp ? " of the group" : ""}` } });
         Object.assign(d.style, { left: `${(ax + 1) * 50}%`, top: `${(ay + 1) * 50}%` });
         d.addEventListener("click", () => this.edit(() => {
           if (ib) {
-            if (it.w !== "fill") it.dx = toD(ax, ib.L, ib.W, b.w);
-            if (it.h !== "fill") it.dy = toD(ay, ib.T, ib.H, b.h);
+            if (it.w !== "fill") it.dx = toD(ax, ib.L, ib.W, fw);
+            if (it.h !== "fill") it.dy = toD(ay, ib.T, ib.H, fh);
           }
           it.g = g;
         }));
       }
       if (ib) {
         const px2 = (cx + 1) / 2, py = (cy + 1) / 2;
-        const svg = pv.createSvg("svg", { cls: "vl-aline", attr: { width: b.w * k, height: b.h * k } });
-        svg.createSvg("line", { attr: { x1: px2 * b.w * k, y1: py * b.h * k, x2: (ib.L + px2 * ib.W) * k, y2: (ib.T + py * ib.H) * k } });
+        const svg = pv.createSvg("svg", { cls: "vl-aline", attr: { width: fw * k, height: fh * k } });
+        svg.createSvg("line", { attr: { x1: px2 * fw * k, y1: py * fh * k, x2: (ib.L + px2 * ib.W) * k, y2: (ib.T + py * ib.H) * k } });
       }
       const nums = s.createDiv({ cls: "vl-nums is-four" });
       if (it.w !== "fill") this.num(nums, cx < 0 ? "\u2190 X" : cx > 0 ? "X \u2192" : "X \u2194", () => it.dx ?? 0, (v) => {
@@ -5986,6 +8930,11 @@ What I want changed:
       if (it.h !== "fill") this.num(nums, cy < 0 ? "\u2191 Y" : cy > 0 ? "Y \u2193" : "Y \u2195", () => it.dy ?? 0, (v) => {
         it.dy = v;
       });
+      if (grp) {
+        const p = this.page();
+        s.createDiv({ cls: "vl-frameinfo", text: `In a group of ${itemCount(grp.items?.length ?? 0)}, ${fw} \xD7 ${fh}` + (gb ? `, at x ${Math.round(gb.L)} y ${Math.round(gb.T)} in the block.` : ".") + " Moved by dragging, the group fits its items again." });
+        if (p) this.actions(s, [["group", "Choose the group", () => this.choose({ page: p.id, block: b.id, item: grp.id })]]);
+      }
     }
     if (it.type === "icon") {
       s.createDiv({ cls: "vl-frameinfo", text: "An icon is as big as its Size." });
@@ -5997,7 +8946,7 @@ What I want changed:
       const ctl = row.createDiv({ cls: "vl-frowc" });
       const cur = it[axis];
       const rule = cur === "fill" ? "fill" : typeof cur === "number" ? "fixed" : "hug";
-      this.chips(ctl, [["hug", "Hug: as big as its content", axis === "w" ? "fold-horizontal" : "fold-vertical"], ["fixed", "Fixed: a set size", "lock"], ["fill", "Fill: the block's room", axis === "w" ? "unfold-horizontal" : "unfold-vertical"]], rule, (v) => {
+      this.chips(ctl, [["hug", "Hug: as big as its content", axis === "w" ? "fold-horizontal" : "fold-vertical"], ["fixed", "Fixed: a set size", "lock"], ["fill", grp ? "Fill: the group's box" : "Fill: the block's room", axis === "w" ? "unfold-horizontal" : "unfold-vertical"]], rule, (v) => {
         if (v === "fixed") {
           const el = (this.wall ?? activeDocument).querySelector(`.vl-it[data-id="${it.id}"]`);
           it[axis] = Math.round(el ? axis === "w" ? el.offsetWidth : el.offsetHeight : 40);
@@ -6006,7 +8955,7 @@ What I want changed:
       if (rule === "fixed") this.num(ctl, "pt", () => it[axis], (v) => {
         it[axis] = v;
       }, { min: 1 });
-      if (rule === "fill" && top) this.num(ctl, "Margin", () => Math.abs((axis === "w" ? it.dx : it.dy) ?? 0), (v) => {
+      if (rule === "fill" && (top || grp)) this.num(ctl, "Margin", () => Math.abs((axis === "w" ? it.dx : it.dy) ?? 0), (v) => {
         if (axis === "w") it.dx = v;
         else it.dy = v;
       }, { min: 0 });
@@ -6099,11 +9048,20 @@ var lookHint = (o) => {
   return [f, line].filter(Boolean).join(" \xB7 ") || "none";
 };
 var RESIZE = ["img", "rect", "ellipse"];
+var HOLD = 300;
 var ZOOMMAX = 16;
-var MAPMAX = 6;
-var label = (it) => it.type === "text" ? (it.v ?? "").split("\n")[0].slice(0, 24) || "(empty text)" : it.type === "row" || it.type === "col" || it.type === "group" ? `${it.items?.length ?? 0} items` : it.type === "img" ? (it.src ?? "").split(/[/?#]/).filter(Boolean).pop()?.slice(0, 24) || "picture" : it.type === "icon" ? it.name || "icon" : it.type === "ellipse" ? "circle" : it.type;
+var MAPMAX = 16;
+var itemCount = (n) => `${n} ${n === 1 ? "item" : "items"}`;
+var KIND_NAME = { row: "Row", col: "Column", group: "Group" };
+var TYPE_NAME = { text: "Text", rect: "Rectangle", ellipse: "Circle", line: "Line", row: "Row", col: "Column", group: "Group", img: "Picture", icon: "Icon" };
+var label = (it) => it.type === "text" ? (it.v ?? "").split("\n")[0].slice(0, 24) || "(empty text)" : it.type === "row" || it.type === "col" || it.type === "group" ? `${KIND_NAME[it.type]} \xB7 ${itemCount(it.items?.length ?? 0)}` : it.type === "img" ? (it.src ?? "").split(/[/?#]/).filter(Boolean).pop()?.slice(0, 24) || "picture" : it.type === "icon" ? it.name || "icon" : it.type === "ellipse" ? "circle" : it.type;
+var LOOK_WORDS = {
+  obsidian: "Your Obsidian theme's colours (and Settings \u2192 Vellum)",
+  fresh: "New theme: any name, a copy of the colours shown"
+};
 var icons = null;
 var iconNames = () => icons ?? (icons = [...new Set((0, import_obsidian3.getIconIds)().map((n) => n.replace(/^lucide-/, "")))].sort());
+var folderThere = async (app2, dir) => app2.vault.getAbstractFileByPath(dir) instanceof import_obsidian3.TFolder || await app2.vault.adapter.exists(dir).catch(() => false);
 var ref = null;
 async function folderEditor(dir) {
   if (!ref) return void 0;
@@ -6114,6 +9072,9 @@ async function folderEditor(dir) {
 }
 function refreshLook() {
   if (ref) for (const ed of editors.values()) ed.relook(ref.host());
+}
+function refreshAuto() {
+  for (const ed of editors.values()) ed.lookAgain();
 }
 async function openVellum(dir, page) {
   (await folderEditor(dir))?.openWs(page);
@@ -6129,6 +9090,8 @@ function registerVellum(plugin, host = {}) {
   (0, import_obsidian3.addIcon)("vellum-side-left", frame(7));
   (0, import_obsidian3.addIcon)("vellum-side-right", frame(17));
   plugin.registerView(VIEW, (leaf) => new VellumWindow(leaf));
+  window.addEventListener("beforeunload", noteFocus);
+  plugin.register(() => window.removeEventListener("beforeunload", noteFocus));
   plugin.registerMarkdownCodeBlockProcessor("vellum", async (source, el, ctx) => {
     const h = typeof host === "function" ? host() : host, dir = srcOf(source);
     if (!dir) {
@@ -6161,6 +9124,19 @@ function registerVellum(plugin, host = {}) {
 // src/news.ts
 var import_obsidian4 = require("obsidian");
 var NEWS = [
+  {
+    version: "0.13.0",
+    items: [
+      ["git-compare", "Review what the agent changed", "A screen the agent changed shows Changed: hold B to see it as it was, then Keep or Undo. Screens you edit show Edited, mocks wait to be chosen."],
+      ["app-window", "The editor in its own window", "On a computer it opens in a window of its own, its top bar the window's bar. Keys 1, 2, 3 for Edit, Show and Map; set every key in Settings \u2192 Keys."],
+      ["palette", "Themes for the app and the editor", "An app's own colours and themes (light, dark, any name) for its screens, and a theme for the editor: Obsidian, Light, Dark or your own."],
+      ["ruler", "Measure", "Hold M and drag over an area: every size, gap and padding in it."],
+      ["mouse-pointer-click", "Quicker choosing and snapping", "A click chooses an item, Shift+click several; items snap to equal gaps and sizes, and several move as one."],
+      ["git-fork", "A Map you can work in", "Zoom in to 1600 %, smoothly; arrows move through the tree and Enter opens a screen. Changed, Edited and Mock tags on the frames."],
+      ["sticky-note", "Notes that stay readable", "A note's text sits on any side of its pin; notes that would overlap stack, with a line back to their pin. Marks zoom with the screen."],
+      ["list-tree", "Blocks and Items lists", "Every block and item in a list, each with a lock; the mouse's back button goes up a level."]
+    ]
+  },
   {
     version: "0.12.0",
     items: [
@@ -6223,7 +9199,7 @@ var NewsModal = class extends import_obsidian4.Modal {
         t.createDiv({ cls: "vl-newswords", text: words });
       }
     }
-    const foot = c.createDiv({ cls: "vl-newsfoot" });
+    const foot = modalEl.createDiv({ cls: "vl-newsfoot" });
     foot.createEl("a", { text: "All release notes", href: "https://github.com/zelvet-velvet/vellum/releases" });
     const right = foot.createDiv({ cls: "vl-newsbtns" });
     const off2 = right.createEl("button", { text: "Don't show after updates" });
@@ -6236,33 +9212,107 @@ var NewsModal = class extends import_obsidian4.Modal {
   }
   onClose() {
     this.contentEl.empty();
+    this.modalEl.querySelector(":scope > .vl-newsfoot")?.remove();
   }
 };
 
+// src/guide.ts
+var import_obsidian5 = require("obsidian");
+var GUIDE = '# Vellum: a guide for coding agents\n\nYou are helping someone design an app\'s screens with **Vellum**, an Obsidian plugin. The screens are JSON files in their\nvault; they edit them on a phone frame in Obsidian, you read and write the same files. Field by field, the format is in\nthe Field reference at the end of this file.\n\n## The workflow\nDesign and code meet in the same files, and changes go both ways. Each way leaves a copy of the screen as it was, so\nVellum can show what changed and nothing is lost:\n\n| | Your change to a screen | The user\'s edit to a screen |\n| :--- | :--- | :--- |\n| **Who** | You write the screen\'s file | The user changes it in Vellum and saves |\n| **The copy** | You copy the screen to `_before/` first (section 3) | Vellum copies it to `_edited/` by itself |\n| **Vellum shows** | **Changed**, "N changes to review" | **Edited**, "N edits to build" |\n| **Then** | The user keeps it (the copy goes) or undoes it (the copy comes back) | You build it in the code and delete the copy (section 8) |\n\nSo "change the screen" is your change, reviewed by the user; "build my edits" is theirs, built by you. One round goes\nlike this:\n\n1. **Frame first.** Find or make the app\'s folder (section 1), set its device and colours in `_doc.json` (section 2).\n2. **Draft the screens.** One JSON file per screen, one item per part (section 5), each block named. Link them with\n   `parent` and `link` so the Map shows the flow. Tell the user which files you wrote and where.\n3. **The user looks and edits.** In Vellum they drag and restyle in **Edit**, tap through in **Show**, see every screen\n   as a tree in the **Map**. They change things by hand, leave **marks** (notes) on the screen, or press **Copy\n   reference** on a block and paste it to you with what to change.\n4. **You answer.** Read the files again first: the user may have moved things since. Change only what a reference or a\n   mark points at. Options are mock sub screens (section 3); a change to a real screen waits for review (`_before/`,\n   section 3). Answer marks with marks of your own (section 6).\n5. **The user keeps or undoes** each change in the Map, keeps one option, and you delete the other options.\n6. **Build from the screens** (section 8) once the user says a screen is ready, or when they ask you to build their\n   edits: every screen they changed since the last build has a copy in `_edited/` (section 8, Edits to build). Ask\n   before building a screen that still has open marks, mock options, or a change waiting for review (`_before/`).\n7. **Keep them in step.** When the built app changes, change its screens too, so the next round starts from what is\n   real.\n\nRead a screen\'s file again before each change, never from memory of an earlier turn. If the user has the editor open,\nVellum reloads what you write; their unsaved edits are kept.\n\n## 1. Set up the folder\nEvery app is its own folder, inside one **Vellum folder** that holds this guide:\n\n```text\nVellum/\n\u251C\u2500 VELLUM.md              this guide: one copy for every app\n\u251C\u2500 Remote/                an app: the phone app\n\u2502  \u251C\u2500 _doc.json           its device, corner, bar, safe areas; "order": the screens\' ids in order\n\u2502  \u251C\u2500 Home.json           one JSON file per screen\n\u2502  \u2514\u2500 Settings.json\n\u2514\u2500 Console/               another app: the desktop companion\n   \u251C\u2500 _doc.json           "device": "custom-1280x800-window"\n   \u2514\u2500 Main window.json\n```\n\n- The Vellum folder is `Vellum/` at the vault\'s root unless the user already has one (in a code repo it may be\n  `Docs/Design/` or the like): look for `VELLUM.md`, or for folders with a `_doc.json`.\n- **Each app is a subfolder beside `VELLUM.md`**, even when there is only one app. Never put screens right in the Vellum\n  folder. Name each app\'s folder as the user calls the app: the editor\'s top bar shows that name and switches between\n  the apps.\n- Starting from nothing: make the Vellum folder, put this guide in it as `VELLUM.md` (the user can also run **Vellum: Add\n  the agent guide**), then the app\'s folder with its `_doc.json` (section 2) and its screens.\n- **Tell the user where it is.** Vellum\'s ribbon button opens the app in **Settings \u2192 Vellum \u2192 Screens folder**; if that\n  folder has no screens, Vellum offers the folders that do. The command **Vellum: Open screens from another folder** picks one.\n- To show an app\'s screens in a note, add a code block `vellum` with the line `src: Vellum/Remote`.\n\n### Rules of the folders\n- Each app has its **own frame**: set up each `_doc.json` on its own (section 2). A phone app and a desktop window never\n  share one folder.\n- A folder in the Vellum folder is an app only when it has a `_doc.json`. Pictures shared by the apps can go in a\n  folder of their own beside them (e.g. `Vellum/Images/`); Vellum leaves it alone.\n- Vellum reads only the files right in an app\'s folder: subfolders are not screens. Don\'t nest one app inside another; keep\n  anything else (notes, exports, images) out of an app\'s folder or in a subfolder of it. Any other `.json` file in the\n  folder is read as a screen and reported as broken.\n- A screen links only to screens of its own app: `parent` and `inherit` take the id of a screen in the same folder.\n  Screen ids are unique within an app; the same id may be used in another app.\n- A new screen goes in `order` in `_doc.json` where it belongs in the flow; a screen missing from `order` is listed last.\n\n## 2. Set up the frame, before the first screen\nEvery screen is drawn on the app\'s frame: its size, corner, status bar and safe areas. Set them in `_doc.json` to match\nthe real app, before drawing anything; blocks are placed inside the safe areas, so a wrong frame moves every screen.\nAsk the user which device or window size they target if you can\'t tell; if you can\'t ask now, pick the likeliest,\nsay which in your reply, and leave an `orange` mark asking. Each device\'s size and safe areas are in **Devices** at the\nend of this file: place blocks inside them.\n\n| The app | In `_doc.json` |\n| :--- | :--- |\n| An iPhone app | `"device": "iphone-16"` (or `iphone-16-pro`, `iphone-16-pro-max`, `iphone-air`, `iphone-14`, `iphone-se`\u2026): its own corner, notch or island and safe areas. Nothing else needed |\n| An Android app | `"device": "pixel-8"` (or `galaxy-s24`, `galaxy-s25-ultra`), and `"bar": {"style": "android"}` |\n| A desktop window, a panel | `"device": "custom-1280x800-window"` (its size in points): square, no bar, no safe areas |\n| A web page | `"device": "custom-1440x900-web"`: the same, for a browser\'s page |\n| A tablet | `"device": "custom-820x1180-tablet"`: an 18 pt corner, an iOS bar, 24 / 20 safe areas |\n\n- A custom size says what it is with its end: `-window`, `-web`, `-tablet`, or nothing for a phone (`custom-400x860`: a\n  40 pt corner, an iOS bar, 44 / 24 safe areas). Set `radius`, `bar` or `safe` only to differ from that.\n- `safeLand` is the same for landscape, if the app turns.\n- A window\'s own title bar, a browser\'s address bar or a tab bar are **blocks** on the screen, not the device\'s bar.\n\n**The app\'s colours.** Screens use colour names (`paper text dim line tile loud accent`), which follow Settings \u2192 Vellum.\nGive an app its own colours in `_doc.json` when it has a palette of its own (a dark desktop window beside a light phone\napp), or looks that must be checked side by side: light and dark, high contrast, a brand. Set it up with the frame,\nbefore the first screen:\n\n1. Ask which looks the real app has (or read its theme files): only one, light and dark, or more.\n2. One look: put its colours in `colors`. Several: one palette per look in `themes`, named as the app names them\n   (`light`, `dark`, `high contrast`, `brand-blue`\u2026; any name but `auto`).\n3. Give every palette all seven names, so no screen falls back to the user\'s own theme by accident. A colour the app\n   needs beyond those (a brand colour, a chart colour) gets a name of its own, in every palette.\n4. Set `theme` to the look the app opens in, or `"auto"` when it has a `light` and a `dark` and follows the system.\n   Without `theme` the app opens in the user\'s Obsidian colours (the editor\'s **Obsidian** theme).\n5. On the screens, use only the names (`"fill": "tile"`, `"color": "brand"`), never the hex values: then every theme\n   draws every screen.\n\n```json\n"themes": {\n  "dark":  {"paper": "#0F1113", "text": "#E6E8EB", "dim": "#9AA3AD", "line": "#2A2F36", "tile": "#181B1F", "loud": "#E5534B", "accent": "#5B8DEF"},\n  "light": {"paper": "#FFFFFF", "text": "#1B1F24", "dim": "#5F6B78", "line": "#D8DDE3", "tile": "#F3F5F7", "loud": "#C9372C", "accent": "#2F6FEB"}\n},\n"theme": "auto"\n```\n\n- `colors` and `themes` can go together: `colors` holds what every theme shares, a theme\'s colours go over it. Names\n  left out come from Settings \u2192 Vellum.\n- The user changes these in Settings \u2192 Vellum \u2192 Screen colours (with the app chosen) or in the editor\'s Colours window\n  (the palette button in its top bar), and switches between themes there; switching does not change the file. Read\n  `_doc.json` again before you build: the colours may have changed.\n- When you build, each theme is one of the app\'s colour sets (light, dark\u2026), and each name is a colour token in it.\n- Settings \u2192 Vellum \u2192 **Editor theme** colours only the editor around the screens (its panels, the stage). It is never\n  the app\'s look: don\'t read it, and don\'t build from it.\n\n## 3. When the user wants options: mocks, not an artifact\nFor "show me a few ways this could look", make the options **in Vellum**, not as an HTML page or image: they land on the\nphone frame, next to the real screens, in the same format you will build from.\n- Write two or three sub screens: `"parent": "<the screen\'s id>"`, `"mock": true`, names like `Home \xB7 option A`, ids\n  like `home-option-a`, each file named after its screen (`Home \xB7 option A.json`). Put them in `order` right after the\n  screen. No `link` is needed: they are options for that screen, not a way to it.\n- Each is a whole screen. The user compares them in the editor and the **Map**, keeps one, and you delete the rest.\n- **The one kept becomes the real screen**: copy the screen to `_before/` (a change, as below), put the option\'s blocks\n  in it (the screen keeps its own `id`, `name`, `parent`, `link`; no `mock`), then delete every option\'s file and take\n  them out of `order`. The user reviews it as any change.\n\n### A change to a screen that exists: it waits for review\nFor "change it", change the real screen, and leave its old version where Vellum can show it:\n- Before you change a screen, copy its file to `_before/<the same file name>` in the app folder, unless a copy is\n  already there (that copy is the version the user last approved; keep it). Then edit the screen in place.\n- Every change of yours to a screen goes through this, whatever the reason: the user\'s request, a fix you make on your\n  own, both at once. One copy covers them all; say in your reply what changed, so the user knows what Keep accepts.\n- Never keep the old version in a temporary folder or anywhere else: Vellum can\'t see it, and the next session won\'t\n  know it is there.\n- Vellum marks the screen **Changed**; the user holds **B** to see it as it was, then keeps the change (the copy goes)\n  or undoes it (the copy is put back). Don\'t write a copy again for a screen whose copy is gone until your next change.\n- Don\'t edit or delete files in `_before/` yourself, and never treat them as screens.\n- Options stay mock sub screens, as above.\n\n## 4. What a screen can hold\nA screen file, whole (the file is named after the screen: `Home.json`):\n\n```json\n{"id": "home", "name": "Home", "note": "What this screen is for.", "marks": [], "blocks": [\n  {"id": "header", "name": "Header", "kind": "nav", "x": 0, "y": 59, "w": 393, "h": 56, "items": [{"id": "title", "type": "text", "v": "Home", "size": 28, "wt": 700, "font": "display", "g": "l", "dx": 20}, {"id": "settings", "type": "icon", "name": "settings", "g": "r", "dx": 20}]},\n  {"id": "balance-card", "name": "Balance card", "kind": "card", "x": 16, "y": 127, "w": 361, "h": 120, "fill": "tile", "r": 16, "items": [{"id": "label", "type": "text", "v": "Balance", "size": 13, "color": "dim", "g": "tl", "dx": 16, "dy": 16}, {"id": "amount", "type": "text", "v": "$4,210", "size": 34, "wt": 700, "g": "bl", "dx": 16, "dy": 16}, {"id": "divider", "type": "line", "w": 329, "h": 1, "fill": "line", "g": "b", "dy": 0}, {"id": "send", "type": "text", "v": "Send", "size": 15, "color": "paper", "fill": "accent", "r": 10, "pad": 10, "g": "br", "dx": 16, "dy": 16}]}\n]}\n```\n\n- **Every screen, block and item has an `id`**: a screen without one isn\'t loaded; `order` in `_doc.json` lists the\n  screens\' `id`s; references and marks point at block and item ids. Unique within the screen, readable, never changed.\n- **An item\'s kind is its `type`**: `text rect ellipse line img icon row col group`.\n- **A block\'s `kind`** is one of `hero` (a summary or a big number), `nav` (a title or navigation bar), `card`, `list`,\n  `tiles` (a grid), `action` (inputs and buttons), `float` (floating over the rest). Another value shows as `hero`.\n- **A `line` is a thin box**: `w` long and `h: 1` across (or `w: 1`, `h` long down), its colour in `fill`. `h: 0` draws\n  nothing.\n- **A text lines up by its anchor**: `g` `t c b` centre it, `tr r br` set it right; there is no other alignment field.\n  Give it a `w` (or `"fill"`) to centre it across a width. On a centred anchor `dx` moves it from the middle (negative:\n  left); on `l` / `r` anchors it is the distance in from that side, as `dy` is for `t` / `b`.\n- **Marks** are in screen points, anywhere on the screen.\n\n| Want | Use |\n| :--- | :--- |\n| A card, a bar, a list | A **block**: a box at `x y w h` (points) with a `kind` and its own look: `fill stroke sw r`, `sides` |\n| Words, numbers, a chip or button | A `text` item; its own box (`fill stroke r pad`) makes a chip, tile or button |\n| Shapes and dividers | `rect`, `ellipse`, `line` |\n| Icons | `icon` with a [Lucide](https://lucide.dev/icons) name (`"name": "wallet"`); or an emoji in a `text` |\n| Pictures | `img` with `src`: an `https://` address or a vault path; `fit`, `r` |\n| A flow: a list of rows, chips, a label beside its value | `row` / `col` with `gap pad main cross` (spacing done for you) |\n| Several items moved as one | `group`: each item in it can still be chosen and dragged |\n| The same header on many screens | A frame: the parent screen\'s blocks, `"inherit": true` on the child |\n| How you get to a screen | `parent` and `link` (e.g. `"tap a row"`): the Map and Show draw it |\n| The phone | `_doc.json`: `device`, `safe` areas, `radius` (0: square), `bar` (iOS, Android, none): see section 2 |\n| Light and dark, or an app\'s own colours | `_doc.json`: `themes`, `theme`, `colors`: see section 2 |\n| Landscape | `land`: the landscape layout of the same screen |\n\nItems sit in their block by an anchor `g` (`tl t tr l c r bl b br`) and an inward offset `dx dy`; sizes are a number,\n`"hug"` or `"fill"`. Colours are theme names (`paper text dim line tile loud accent`, and any the app\'s `_doc.json`\nadds) so the screen follows the app\'s or the user\'s theme; fonts are `ui display mono`.\n\n**The anchor is what the item stays attached to** when the block or the item changes size (the editor\'s Place panel\nshows it as the point the item holds on to). Choose it by intent, not by where the item happens to be: a value, a\nchevron or a switch at the right edge takes `r` (or `tr` / `br`), a centred title `t` or `c`, a button at the bottom\n`b`. Then a longer text or a wider card keeps it in place. When you build from a screen, the anchor is the alignment\n(SwiftUI `alignment`, Compose `Alignment`, CSS `justify-self` / `align-self`), and `dx dy` are the padding inward from\nthat edge or corner, not coordinates. An item the user moved to the far side while its anchor stayed `tl` is still\nmeant to sit where it is drawn: ask, or set the anchor that matches before you build.\n\n**A `"fill"` size ignores the anchor on that side**: the item stretches across the block (or its group), and `dx`\n(for `w`) or `dy` (for `h`) is the margin kept at both ends, as the Place panel\'s **Margin** shows it. A divider across\na card with 16 pt each side is `"w": "fill", "dx": 16`; a full-width bar is `"w": "fill"` with no `dx`.\n\n## 5. One item per part: draw it the way the user will edit it\nThe user changes your screens by hand: they choose an item, drag it, restyle it, or press **Copy reference** on it and\nask you to change that one thing. They can only do that to a part that is **its own item**. So:\n- **Each label, value, icon, button, chip and divider is its own item.** A label and its value are two texts, not one\n  text with a line break. A button is a `text` with its own box, not a `rect` with a `text` on top.\n- **A card or a component is a block of items**, never one `img`, one `rect` or one long `text` standing in for it. A\n  list is a block with one item (or one `row`) per entry, not one text with a line per entry.\n- **Name every block** as the user would say it (`Balance card`, `Tab bar`, `Sort chips`): references and the editor\n  show the name, and `Block 3` tells nobody anything. Use stable, readable `id`s (`balance-card`).\n- Place a card\'s contents as items right in the block (`g` with `dx dy`): the user drags only a block\'s own items, so\n  anything inside a `row` or `col` can\'t be moved by hand. Keep `row` / `col` for real flows, and never put one inside\n  another. Items that belong together go in a `group`: each stays its own item.\n- Frames are a block\'s own look or a text\'s own box, not a `rect` drawn underneath.\n\n## 6. Talking to the user\n- **References**: the user may paste `[Vellum/Remote/Home.json \u203A Card (card-1)]`: the file, the block (and item) they\n  mean, by name and `(id)`. Change only that. If the id isn\'t in the file, match the name, and say so.\n- **Marks** are notes on the screen, never part of the design: read the user\'s (`marks` on a page), and answer with your\n  own, `"by": "agent"`: a `note` pinned at `x y`, an `area` (`w h`), a guide `line`.\n- A mark\'s `color` tells the user what it is at a glance: `yellow` (the default) a remark, `red` a problem or something\n  broken, `orange` a question for the user, `green` done or agreed, `blue` how it works or what to build, `purple` an\n  idea or an option, `gray` an aside. Keep one meaning per colour on a screen.\n- A note\'s bubble is as wide as its text unless you set `w`; keep notes short and give long ones a `w` (around 160\u2013220).\n- A note\'s bubble sits on its pin\'s right unless it has `tx ty`: the point, in points from the pin, the bubble hangs\n  from, centred on it, on its `side` (`left`, `right`, `above`, `below`): `"tx": -12, "ty": 0, "side": "left"`. Keep the\n  pin on what the note is about; near the screen\'s right edge, or over the thing you mean, move the text instead.\n- A page\'s `note` says what the screen is for. Keep it current.\n\n## 7. Rules\n- Keep `id`s stable: the user\'s references and marks point at them.\n- Keep each file\'s layout: the screen\'s own fields (`id name note parent link mock marks`\u2026) on the first line, then\n  one block per line, as in the example in section 4.\n- A block wholly outside the screen is a **draft** the user parked there: leave it, don\'t build it.\n- `"lock": true` on a block or an item means the user locked it so clicks on the screen go through it (a background, a\n  picture under the content). Keep it, and lock a full-screen background or backdrop you draw yourself.\n- The user may have the editor open. Write the files; Vellum reloads them and never overwrites unsaved edits.\n\n## 8. Build the app from the screens\n- **Sizes are points** (iOS points, Android dp, CSS px at 1\xD7) on the device in `_doc.json`. A block\'s `x y` count from\n  the screen\'s top left, and blocks keep out of the safe areas unless `bleed`: build with the platform\'s safe-area\n  insets (a block at `y` = `safe.top` sits right under the inset), not fixed offsets.\n- **A block is a component or a section** (its name is a good type name: `BalanceCard`, `TabBar`); its `kind` says\n  what sort (`hero nav card list tiles action float`, section 4). Its items are the component\'s parts.\n- **Anchors are alignment**, `dx dy` padding from that edge (section 4). `"hug"` is wrap-content, `"fill"` fills the\n  block. A `row` / `col` is a stack (`HStack`, `Row`, flex) with its `gap pad main cross`.\n- **Colours and fonts are tokens**: the names in `_doc.json`\'s `themes` / `colors` and `ui display mono`. Make them the\n  app\'s theme, then use the names, never the hex values, so light and dark both work. `ui` is the body text, `display`\n  the headings and big numbers, `mono` figures that line up; use the app\'s own fonts for them (ask if it has none).\n- **Layout is the intent, not the coordinates**: blocks one under another are a stack, the gaps between them its\n  spacing; a `float` block is an overlay. Use absolute positions only where the design is really free-placed.\n- **Icons** are Lucide names: use the app\'s icon set if it has Lucide, else the platform\'s closest (SF Symbols, Material\n  Symbols) and keep the meaning.\n- **A `nav` block or a tab bar** is the platform\'s own bar when the app uses one: the block says what it holds and where\n  it sits.\n- **`parent` and `link` are navigation**: a child screen opens from its parent, the `link` says how (a tap on a row,\n  a tab).\n- `mock` screens, drafts (blocks outside the screen), marks, `_before/` and `_edited/` copies are never built.\n- When the code can\'t do something a screen shows, or needs a choice the screen leaves open, leave a `blue` or\n  `orange` mark on the screen saying so, rather than guessing.\n\n### Edits to build: what the user changed since the last build\nWhen the user saves a change to a screen in Vellum, Vellum copies the screen as it was into `_edited/<its file name>`\n(once: later saves keep that first copy). Vellum marks it **Edited** and offers "N edits to build". When asked to build\nthe user\'s edits (or "read my Vellum edits"):\n- The user may paste what Vellum copied (**Copy the changes**): each screen\'s path and kind (edited, new, deleted), then\n  its changes block by block, `field: old \u2192 new`. Build from it; read the screen\'s file for anything shortened with "\u2026".\n  The copies in `_edited/` still go once built.\n- Each `.json` in the app\'s `_edited/` is one screen to build; its `id` says which. Three kinds:\n  - a copy of the screen: it was **edited**. Compare it with the screen\'s file now and build only the difference (moved,\n    resized, restyled, added or removed blocks and items, text). The copy is the state the code matches.\n  - `{"id", "name", "new": true}`: a **new** screen, made since. Build all of it.\n  - a copy whose `id` no screen has now: the screen was **deleted**. Take it out of the app too, or ask.\n- Once a screen is built, delete its copy (only that file). Vellum clears the mark. Leave a copy you didn\'t build, and\n  say why.\n- Never edit a copy, and never treat one as a screen. Your own changes to screens still go through `_before/`.\n\n## 9. Before you finish\nCheck each screen you wrote:\n- `_doc.json` has the frame for this app (section 2).\n- Every block has a name the user would say.\n- No text holds two things (a label and its value, a list of entries); no `img` or `rect` stands in for a component.\n- No `row` or `col` inside another.\n- Your marks have a `color` that says what they are, and `"by": "agent"`.\n\n## Devices\n\n| `device` | Phone | Screen (points) | Corner | Safe areas top / bottom |\n| :--- | :--- | :--- | :--- | :--- |\n| `iphone-air` | iPhone Air | 420 \xD7 912 | 62 | 68 / 34 |\n| `iphone-16-pro` | iPhone 16 Pro / 17 / 17 Pro | 402 \xD7 874 | 62 | 62 / 34 |\n| `iphone-16-pro-max` | iPhone 16 Pro Max / 17 Pro Max | 440 \xD7 956 | 62 | 62 / 34 |\n| `iphone-16` | iPhone 16 | 393 \xD7 852 | 55 | 59 / 34 |\n| `iphone-14` | iPhone 13 / 14 | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-pro-max` | iPhone 12 Pro Max | 428 \xD7 926 | 53 | 47 / 34 |\n| `iphone-12` | iPhone 12 / 12 Pro | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-mini` | iPhone 12 mini | 375 \xD7 812 | 44 | 50 / 34 |\n| `iphone-se` | iPhone SE | 375 \xD7 667 | 0 | 20 / 0 |\n| `pixel-8` | Pixel 8 | 412 \xD7 915 | 40 | 32 / 24 |\n| `galaxy-s24` | Galaxy S24 / S25 | 360 \xD7 780 | 36 | 32 / 24 |\n| `galaxy-s25-ultra` | Galaxy S25 Ultra | 412 \xD7 891 | 24 | 32 / 24 |\n\nA custom size `custom-<w>x<h>`: a phone has a 40 pt corner and 44 / 24 safe areas; `-tablet` an 18 pt corner and 24 / 20; `-window` and `-web` none. Set `safe` in `_doc.json` to differ.\n\n## Field reference\n\n| Level | Fields |\n| :--- | :--- |\n| **Doc** | `device` (a phone\'s id, or a custom size `custom-<w>x<h>`, ending `-tablet`, `-window` or `-web` for those: a window and a web page are square, with no bar and no safe areas); `safe`, `safeLand` (`top bottom left right`, each optional); `radius` (the screen\'s corner, `0` for a square screen; else the device\'s); `bar` (the status bar: `style` `ios`, `android` or `none`, `fill`, `ink`, `time`; as high as `safe.top` when that is set); `colors` (this app\'s colours by name, over the settings); `themes` (named palettes over those, `light`, `dark`\u2026) and `theme` (the one it opens in, or `auto`: as Obsidian is light or dark; none: your Obsidian colours) |\n| **Page** | `id` (unique in the app, never changed; `order` in `_doc.json` lists these), `name`, `note`, `parent`, `link` (how you get there), `inherit` (`true`: the parent is its frame), `device`, `bg`, `mock`, `blocks`, `land` (the landscape layout), `marks` |\n| **Block** | `id` (unique in the screen, never changed), `name`, `kind` (`hero nav card list tiles action float`), `note`, `x y w h` (screen points), `bleed` (`true`: may go into the safe areas; a block wholly outside the screen is a **draft**, kept beside it in the editor and not built), its own look: `fill stroke sw r` and `sides` (the outline on some sides only: `"b"`, `"tb"`\u2026), `lock` (`true`: drawn, but a click on the screen goes through it; chosen from the Blocks list), `items` |\n| **Any item** | `id` (unique in the screen, never changed), `type` (`text rect ellipse line img icon row col group`), `g` (anchor: `tl t tr l c r bl b br`), `dx dy`, `w h` (a number, `"hug"` or `"fill"`; with `"fill"`, `dx` / `dy` is the margin at both ends and the anchor does not count on that side), `op`, `note`, `lock` (as on a block) |\n| `text` | `v size wt font color ls lh upper`, and a box of its own: `fill stroke sw r pad` (a chip, a tile, a button; with a set `h` the text sits in its middle) |\n| `rect` `ellipse` `line` | `fill stroke sw r` (`r`: one radius, or four: `[tl, tr, br, bl]`); a `line` is a thin box, `h: 1` (or `w: 1`), coloured by `fill` |\n| `img` | `src` (`https://\u2026` or a vault path), `fit` (`cover` \xB7 `contain` \xB7 `fill`), `pos` (CSS object-position), `r` |\n| `icon` | `name` (Lucide), `color size sw` |\n| `row` `col` | `items gap pad main cross`, `fill stroke sw r` |\n| `group` | `items`, each placed in the group\'s `w h` box by its own `g dx dy`; moved as one |\n| **Mark** | A note on the screen for you and the agent, never part of the design: `id`, `kind` (`note`: a pin \xB7 `area`: a box `w h` with a `guide` in it if wanted, `thirds phi spiral diag center` \xB7 `line`: `axis` `"x"` down or `"y"` across), `x y`, `text`, `color`, `size` (its text\'s size, 11 if not set), `w` on a note (its bubble\'s width, else as wide as its text), `tx ty side` on a note (its text box apart from the pin: `tx ty` the point, in points from the pin, it hangs from, centred on it, on its `side` `left right above below`: `-12 0 left`, `12 0 right`, `0 -14 above`, `0 14 below`; no side: the larger of `tx ty` says; none of them: on the pin\'s right, its top at the pin), `land`, `by` (`"agent"`) |\n\n**Frames.** A page with `"inherit": true` draws its parent\'s blocks under its own. An own block with the same `id` replaces the parent\'s one; the page stores only its own blocks.\n\n**Colours and fonts.** Items use theme names (`paper text dim line tile loud accent`; `ui display mono`), set in Settings \u2192 Vellum, or any CSS value. An app can have its own colours and themes (light, dark, or any name) in its `_doc.json`. Set them in Settings \u2192 Vellum \u2192 Screen colours with the app chosen, or in the editor\'s Colours window (the palette button in its top bar), which also switches between them to check every screen. The editor\'s own panels follow your Obsidian theme, or a theme of their own in Settings \u2192 Vellum \u2192 Editor theme: Light and Dark to start (Ledgerline\'s colours, as in the pictures here), and any you add or copy. The editor theme never changes a screen.\n';
+var GUIDE_FILE = "VELLUM.md";
+var SKILL_PATH = ".claude/skills/vellum/SKILL.md";
+var stamp = (version) => `<!-- Written by Vellum ${version}. Vellum writes it again on each update and from the command "Add the agent guide"; edits here are lost. -->
+
+`;
+var skill = (version) => `---
+name: vellum
+description: Designing app screens with Vellum, an Obsidian plugin (one JSON file per screen in a folder with _doc.json). Use when reading or writing Vellum screens, setting up a new app's frame, drawing mock options, or answering the user's marks.
+---
+${stamp(version)}${GUIDE}`;
+var writtenBy = (text) => /<!-- Written by Vellum (\d+\.\d+\.\d+)/.exec(text)?.[1] ?? null;
+async function writeGuide(app2, dir, version) {
+  const path = (0, import_obsidian5.normalizePath)(`${dir}/${GUIDE_FILE}`), text = stamp(version) + GUIDE, f = app2.vault.getAbstractFileByPath(path);
+  if (f instanceof import_obsidian5.TFile) {
+    if (!writtenBy(await app2.vault.read(f))) return null;
+    await app2.vault.modify(f, text);
+  } else await app2.vault.create(path, text);
+  return path;
+}
+async function writeSkill(app2, version) {
+  const a = app2.vault.adapter, dir = SKILL_PATH.slice(0, SKILL_PATH.lastIndexOf("/"));
+  if (!await a.exists(dir)) await a.mkdir(dir);
+  await a.write(SKILL_PATH, skill(version));
+  return SKILL_PATH;
+}
+async function refreshGuides(app2, version) {
+  for (const f of app2.vault.getFiles().filter((x) => x.name === GUIDE_FILE)) {
+    const by = writtenBy(await app2.vault.cachedRead(f));
+    if (by && by !== version) await app2.vault.modify(f, stamp(version) + GUIDE);
+  }
+  const a = app2.vault.adapter;
+  if (await a.exists(SKILL_PATH)) {
+    const by = writtenBy(await a.read(SKILL_PATH));
+    if (by && by !== version) await a.write(SKILL_PATH, skill(version));
+  }
+}
+
 // src/main.ts
 var ICON = `<g fill="none" stroke="currentColor" stroke-width="7.3" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="8" width="48" height="84" rx="11"/><path d="M38 28H20a6 6 0 0 0-6 6v46a6 6 0 0 0 6 6h18"/></g><rect x="50" y="24" width="24" height="10" rx="3" fill="currentColor"/><rect x="50" y="42" width="24" height="33" rx="4" fill="currentColor"/>`;
-var DEFAULTS = { folder: "Screens", colors: { ...BASE_THEME.colors }, ui: {}, fonts: { ...BASE_THEME.fonts }, snap: { ...SNAP_DEFAULT }, edit: { ...EDIT_DEFAULT }, news: true };
-var VellumPlugin = class extends import_obsidian5.Plugin {
+var DEFAULTS = { folder: "Vellum/App", colors: { ...BASE_THEME.colors }, ui: {}, uiThemes: structuredClone(EDITOR_THEMES), uiTheme: "", fonts: { ...BASE_THEME.fonts }, snap: { ...SNAP_DEFAULT }, measure: { ...MEASURE_DEFAULT }, edit: { ...EDIT_DEFAULT }, keys: {}, news: true };
+var parentOf2 = (path) => {
+  const i = path.lastIndexOf("/");
+  return i > 0 ? path.slice(0, i) : null;
+};
+var uiColoursOf = (s, name) => name && s.uiThemes[name] ? { ...s.ui, ...s.uiThemes[name] } : s.ui;
+var uiInUse = (s) => {
+  const name = s.uiTheme in s.uiThemes ? s.uiTheme : "";
+  const ui = uiColoursOf(s, name);
+  return { name, ui, mode: name ? modeOf(ui) : void 0 };
+};
+var measureOf = (m) => {
+  const o = { ...MEASURE_DEFAULT };
+  for (const key of Object.keys(o)) if (m?.[key] !== void 0) o[key] = m[key];
+  return o;
+};
+var VellumPlugin = class extends import_obsidian6.Plugin {
   constructor() {
     super(...arguments);
     this.settings = structuredClone(DEFAULTS);
   }
   async onload() {
     const saved = await this.loadData();
-    this.settings = { folder: saved?.folder || DEFAULTS.folder, colors: { ...DEFAULTS.colors, ...saved?.colors }, ui: { ...saved?.ui }, fonts: { ...DEFAULTS.fonts, ...saved?.fonts }, snap: { ...SNAP_DEFAULT, ...saved?.snap }, edit: { ...EDIT_DEFAULT, ...saved?.edit }, news: saved?.news ?? true, seen: saved?.seen };
+    this.settings = { folder: saved?.folder || DEFAULTS.folder, colors: { ...DEFAULTS.colors, ...saved?.colors }, ui: { ...saved?.ui }, uiThemes: saved?.uiThemes ? { ...saved.uiThemes } : structuredClone(EDITOR_THEMES), uiTheme: saved?.uiTheme ?? "", fonts: { ...DEFAULTS.fonts, ...saved?.fonts }, snap: { ...SNAP_DEFAULT, ...saved?.snap }, measure: measureOf(saved?.measure), edit: { ...EDIT_DEFAULT, ...saved?.edit }, keys: { ...saved?.keys }, news: saved?.news ?? true, seen: saved?.seen };
+    const offered = new Set(saved?.themeKeys ?? (saved?.uiThemes ? Object.keys(EDITOR_THEMES.Light).filter((k) => !["mock", "changed", "edited"].includes(k)) : Object.keys(EDITOR_THEMES.Light)));
+    let added = false;
+    for (const [name, def] of Object.entries(EDITOR_THEMES)) {
+      const t = this.settings.uiThemes[name];
+      if (!t) continue;
+      for (const [k, v] of Object.entries(def)) if (!offered.has(k) && !(k in t)) {
+        t[k] = v;
+        added = true;
+      }
+    }
+    this.settings.themeKeys = [...new Set(Object.values(EDITOR_THEMES).flatMap((d) => Object.keys(d)))];
+    if (added || !saved?.themeKeys) void this.save();
     useApp(this.app);
-    (0, import_obsidian5.addIcon)("vellum", ICON);
-    registerVellum(this, () => ({ theme: this.theme(), ui: this.settings.ui, onFolder: (dir) => {
-      this.settings.folder = dir;
-      void this.save();
-    } }));
+    (0, import_obsidian6.addIcon)("vellum", ICON);
+    registerVellum(this, () => {
+      const t = uiInUse(this.settings);
+      return { theme: this.theme(), ui: t.ui, mode: t.mode, onFolder: (dir) => {
+        this.settings.folder = dir;
+        void this.save();
+      } };
+    });
     this.registerEvent(this.app.workspace.on("css-change", () => {
-      if (Object.keys(this.settings.ui).length) refreshLook();
+      if (this.settings.uiTheme || Object.keys(this.settings.ui).length) refreshLook();
+      else refreshAuto();
     }));
     setSnap(this.settings.snap, () => {
       void this.save();
     });
     setEdit(this.settings.edit);
+    setMeasure(this.settings.measure);
+    setKeys(this.settings.keys);
     this.addRibbonIcon("vellum", "Open Vellum", () => this.openScreens());
     this.addCommand({ id: "open", name: "Open the screens", callback: () => this.openScreens() });
     this.addCommand({ id: "open-folder", name: "Open screens from another folder", callback: () => new FolderPick(this.app, (f) => {
@@ -6272,6 +9322,19 @@ var VellumPlugin = class extends import_obsidian5.Plugin {
     this.addCommand({ id: "ungroup-folder", name: "Ungroup every row and column in a folder of screens", callback: () => new FolderPick(this.app, (f) => {
       void this.ungroupFolder(f.path);
     }).open() });
+    storeHooks.newApp = async (dir) => {
+      const up = parentOf2(dir);
+      if (up) await writeGuide(this.app, up, this.manifest.version);
+    };
+    this.addCommand({ id: "agent-guide", name: "Add the agent guide", callback: () => {
+      const homes = this.vellumFolders();
+      new FolderPick(this.app, (f) => {
+        void this.addGuide(f.path);
+      }, homes.length ? homes : void 0, "The folder that holds your app folders (VELLUM.md goes in it)").open();
+    } });
+    this.addCommand({ id: "agent-skill", name: "Add the agent guide as a Claude Code skill", callback: () => {
+      void writeSkill(this.app, this.manifest.version).then((p) => new import_obsidian6.Notice(`Vellum: the agent guide is in ${p}`), (e) => new import_obsidian6.Notice(`Vellum: could not write the skill (${String(e)})`));
+    } });
     this.addSettingTab(new VellumSettings(this.app, this));
     this.app.workspace.onLayoutReady(() => {
       const now = this.manifest.version, seen = this.settings.seen ?? (saved ? "0.8.3" : now);
@@ -6279,6 +9342,8 @@ var VellumPlugin = class extends import_obsidian5.Plugin {
       const news = newsSince(seen, now);
       this.settings.seen = now;
       void this.save();
+      void refreshGuides(this.app, now).catch(() => {
+      });
       if (news.length && this.settings.news) new NewsModal(this.app, news, () => {
         this.settings.news = false;
         void this.save();
@@ -6291,7 +9356,7 @@ var VellumPlugin = class extends import_obsidian5.Plugin {
   // the screens folder; when it has none (an agent wrote them somewhere else), the folders that do (a _doc.json in
   // them): one opens and becomes the screens folder, several are offered. None anywhere: the folder as set (made on save)
   openScreens() {
-    const has = (dir) => this.app.vault.getAbstractFileByPath((0, import_obsidian5.normalizePath)(`${dir}/_doc.json`)) instanceof import_obsidian5.TFile;
+    const has = (dir) => this.app.vault.getAbstractFileByPath((0, import_obsidian6.normalizePath)(`${dir}/_doc.json`)) instanceof import_obsidian6.TFile;
     const use = (dir) => {
       this.settings.folder = dir;
       void this.save().then(() => openVellum(dir));
@@ -6300,9 +9365,9 @@ var VellumPlugin = class extends import_obsidian5.Plugin {
       void openVellum(this.settings.folder);
       return;
     }
-    const found = this.app.vault.getFiles().filter((f) => f.name === "_doc.json").map((f) => f.parent).filter((f) => !!f && f.path !== "/");
+    const found = this.appFolders();
     if (found.length === 1) {
-      new import_obsidian5.Notice(`Vellum: screens found in ${found[0].path}, now the screens folder`);
+      new import_obsidian6.Notice(`Vellum: screens found in ${found[0].path}, now the screens folder`);
       use(found[0].path);
       return;
     }
@@ -6312,28 +9377,47 @@ var VellumPlugin = class extends import_obsidian5.Plugin {
     }
     void openVellum(this.settings.folder);
   }
+  // the folders with a _doc.json in them: one per app
+  appFolders() {
+    return this.app.vault.getFiles().filter((f) => f.name === "_doc.json").map((f) => f.parent).filter((f) => !!f && f.path !== "/");
+  }
+  // the folders that hold app folders (each app's parent; none at the vault's root): where VELLUM.md goes
+  vellumFolders() {
+    return [...new Set(this.appFolders().map((f) => f.parent).filter((f) => !!f && f.path !== "/"))];
+  }
+  async addGuide(dir) {
+    try {
+      const p = await writeGuide(this.app, dir, this.manifest.version);
+      new import_obsidian6.Notice(p ? `Vellum: the agent guide is in ${p}. Point your agent to it once, e.g. in your AGENTS.md.` : `Vellum: ${dir} has a VELLUM.md of its own, left as it is`);
+    } catch (e) {
+      new import_obsidian6.Notice(`Vellum: could not write the guide (${String(e)})`);
+    }
+  }
   // every row and column on every screen of a folder taken apart, where they are drawn (an agent can call this:
   // app.plugins.plugins.vellum.ungroupFolder("path")). Only the screens that change are written, each in its own file
   async ungroupFolder(dir) {
-    const store = new FolderStore(this.app, (0, import_obsidian5.normalizePath)(dir)), { doc, error } = await store.load();
+    const store = new FolderStore(this.app, (0, import_obsidian6.normalizePath)(dir)), { doc, error } = await store.load();
     const out = { screens: [], count: 0 };
     for (const p of doc.pages) {
       let n = 0;
       for (const b of [...p.blocks, ...p.land ?? []]) n += ungroupBlock(this.theme(), activeDocument, b);
       const path = store.files.get(p.id), f = path ? this.app.vault.getAbstractFileByPath(path) : null;
-      if (!n || !(f instanceof import_obsidian5.TFile)) continue;
+      if (!n || !(f instanceof import_obsidian6.TFile)) continue;
       await this.app.vault.modify(f, pageText(p));
       out.screens.push(p.name);
       out.count += n;
     }
-    new import_obsidian5.Notice(`Vellum: ${out.count} rows and columns taken apart on ${out.screens.length} screens` + (error ? `. ${error}` : ""));
+    new import_obsidian6.Notice(`Vellum: ${out.count} rows and columns taken apart on ${out.screens.length} screens` + (error ? `. ${error}` : ""));
     return out;
   }
   async save() {
     await this.saveData(this.settings);
   }
 };
-var VellumSettings = class extends import_obsidian5.PluginSettingTab {
+var TABS = [["general", "General", "sliders-horizontal"], ["snapping", "Snapping", "magnet"], ["measure", "Measure", "ruler"], ["keys", "Keys", "keyboard"], ["screens", "Screen colours", "palette"], ["editor", "Editor theme", "paintbrush"]];
+var TAB_KEY = "vellum:settab";
+var APP_KEY = "vellum:setapp";
+var VellumSettings = class extends import_obsidian6.PluginSettingTab {
   constructor(app2, plugin) {
     super(app2, plugin);
     this.plugin = plugin;
@@ -6345,45 +9429,102 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
     // Vellum's colour picker (the square, hue, opacity, the value), for a tile in the settings
     this.pickerOff = null;
     this.pickerAt = null;
+    // the chip shown (a theme's name; "" Obsidian): the one in use until another is clicked
+    this.uiDrafts = /* @__PURE__ */ new Map();
+    // ---- Screen colours: every app's (the settings), or one app's own (its _doc.json: colors, themes, theme), chosen at the top
+    this.appDir = getLocal(APP_KEY) ?? "";
+    // "": every app
+    this.appData = null;
+    // the palette shown: a theme's name, "" the app's colours for every theme
+    this.appT = 0;
+    this.chipHid = 0;
   }
   save() {
     void this.plugin.save();
   }
-  // a card: a heading (a click unfolds it; at first only Screens is open, the open ones kept on the device) with a short summary at its
-  // right, and its body
-  card(c, key, title, summary) {
-    const KEY = "vellum:setopen3";
-    let open = [];
-    try {
-      open = JSON.parse(getLocal(KEY) ?? '["screens"]');
-    } catch {
-    }
-    const card = c.createDiv({ cls: "vls-card" + (open.includes(key) ? "" : " is-folded") });
-    const head = card.createDiv({ cls: "vls-head", attr: { role: "button", tabindex: "0" } });
-    (0, import_obsidian5.setIcon)(head.createSpan({ cls: "vls-chev" }), "chevron-down");
+  // a card: a heading (a short summary at its right, if any) and its body
+  card(c, title, summary = "") {
+    const card = c.createDiv({ cls: "vls-card" });
+    if (!title) return card.createDiv({ cls: "vls-body is-bare" });
+    const head = card.createDiv({ cls: "vls-head" });
     head.createSpan({ cls: "vls-title", text: title });
     head.createSpan({ cls: "vls-sum", text: summary });
-    const flip = () => {
-      card.toggleClass("is-folded", !card.hasClass("is-folded"));
-      open = card.hasClass("is-folded") ? open.filter((k) => k !== key) : [.../* @__PURE__ */ new Set([...open, key])];
-      try {
-        setLocal(KEY, JSON.stringify(open));
-      } catch {
-      }
-    };
-    head.addEventListener("click", flip);
-    head.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        flip();
-      }
-    });
     return card.createDiv({ cls: "vls-body" });
   }
+  tab() {
+    let t = null;
+    try {
+      t = getLocal(TAB_KEY);
+    } catch {
+    }
+    if (t === "colours") t = "screens";
+    if (t === "fonts") {
+      t = "general";
+      try {
+        setLocal("vellum:setgeneral", "fonts");
+      } catch {
+      }
+    }
+    return TABS.find(([k]) => k === t)?.[0] ?? "general";
+  }
+  // the row of tabs; arrow keys move between them
+  // a second row of tabs inside a tab: one part shown, the last one used kept on the device (key)
+  subTabs(c, key, list) {
+    let on = null;
+    try {
+      on = getLocal(key);
+    } catch {
+    }
+    const cur = list.find(([k]) => k === on)?.[0] ?? list[0][0];
+    const row = c.createDiv({ cls: "vls-subtabs", attr: { role: "tablist" } });
+    for (const [k, name, icon] of list) {
+      const b = row.createEl("button", { cls: "vls-subtab" + (k === cur ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(k === cur) } });
+      (0, import_obsidian6.setIcon)(b.createSpan({ cls: "vls-tabi" }), icon);
+      b.createSpan({ cls: "vls-tabt", text: name, attr: { "data-t": name } });
+      b.addEventListener("click", () => {
+        if (k === cur) return;
+        try {
+          setLocal(key, k);
+        } catch {
+        }
+        this.display();
+      });
+    }
+    return cur;
+  }
+  tabBar(c, on) {
+    const bar = c.createDiv({ cls: "vls-tabs", attr: { role: "tablist" } });
+    const pick = (k) => {
+      try {
+        setLocal(TAB_KEY, k);
+      } catch {
+      }
+      this.display();
+      this.containerEl.querySelector(".vls-tab.is-on")?.focus();
+    };
+    TABS.forEach(([k, name, icon], i) => {
+      const b = bar.createEl("button", { cls: "vls-tab" + (k === on ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(k === on), tabindex: k === on ? "0" : "-1" } });
+      (0, import_obsidian6.setIcon)(b.createSpan({ cls: "vls-tabi" }), icon);
+      b.createSpan({ cls: "vls-tabt", text: name, attr: { "data-t": name } });
+      b.addEventListener("click", () => {
+        if (k !== on) pick(k);
+      });
+      b.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" ? 3 : e.key === "ArrowUp" ? -3 : 0;
+        if (d) {
+          e.preventDefault();
+          pick(TABS[(i + d + TABS.length) % TABS.length][0]);
+        }
+      });
+    });
+  }
   // a row: its name (and a line under it) on the left, the control on the right
-  row(parent, name, desc) {
+  // a row: an icon, its name and a short line on the left (the whole story on hover: tip), the control on the right
+  row(parent, name, desc, icon, tip) {
     const r = parent.createDiv({ cls: "vls-row" });
+    if (icon) (0, import_obsidian6.setIcon)(r.createDiv({ cls: "vls-ricon" }), icon);
     const l = r.createDiv({ cls: "vls-label" });
+    if (tip) l.setAttr("aria-label", tip);
     l.createDiv({ cls: "vls-name", text: name });
     if (desc) l.createDiv({ cls: "vls-desc", text: desc });
     return r.createDiv({ cls: "vls-ctl" });
@@ -6394,6 +9535,62 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
     i.addEventListener("input", () => set(i.value));
     return i;
   }
+  // the editor's keys: a click on one, then the new key (Esc: as it was); ↺ back to its default. The keys that can't be
+  // changed are listed under them, so every key is in one place
+  keys(c) {
+    const s = this.plugin.settings, card = this.card(c, "");
+    const fixed = ["Escape", "Delete", "Backspace", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift+ArrowLeft", "Shift+ArrowRight", "Shift+ArrowUp", "Shift+ArrowDown", "Mod+Y", "Tab"];
+    for (const a of KEY_ACTIONS) {
+      const ctl = this.row(card, a.name, a.desc.replace(/\bMod\b/g, keyText("Mod")), a.icon);
+      const b = ctl.createEl("button", { cls: "vls-key", text: keyText(keyOf2(a.id)), attr: { "aria-label": "Click, then press the new key" } });
+      const stop = () => {
+        b.removeClass("is-rec");
+        b.setText(keyText(keyOf2(a.id)));
+        b.removeEventListener("keydown", rec, true);
+      };
+      const rec = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          stop();
+          return;
+        }
+        const k = comboOf(e);
+        if (!k) return;
+        const other = KEY_ACTIONS.find((o) => o.id !== a.id && keyOf2(o.id) === k);
+        if (other) {
+          new import_obsidian6.Notice(`Vellum: ${keyText(k)} is already ${other.name}`);
+          return;
+        }
+        if (fixed.includes(k)) {
+          new import_obsidian6.Notice(`Vellum: ${keyText(k)} can't be changed`);
+          return;
+        }
+        if (k === a.key) delete s.keys[a.id];
+        else s.keys[a.id] = k;
+        this.save();
+        this.display();
+      };
+      b.addEventListener("click", () => {
+        if (b.hasClass("is-rec")) return;
+        b.addClass("is-rec");
+        b.setText("Press a key\u2026");
+        b.addEventListener("keydown", rec, true);
+      });
+      b.addEventListener("blur", stop);
+      if (s.keys[a.id]) {
+        const r = ctl.createEl("button", { cls: "vls-keyback", attr: { "aria-label": `Back to ${keyText(a.key)}` } });
+        (0, import_obsidian6.setIcon)(r, "rotate-ccw");
+        r.addEventListener("click", () => {
+          delete s.keys[a.id];
+          this.save();
+          this.display();
+        });
+      }
+    }
+    const fx = this.card(c, "Can't be changed");
+    for (const [k, what] of FIXED_KEYS) this.row(fx, what, "", "lock").createSpan({ cls: "vls-key is-fixed", text: keyText(k) });
+  }
   queueLook() {
     window.clearTimeout(this.lookT);
     this.lookT = window.setTimeout(() => {
@@ -6401,17 +9598,28 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
       refreshLook();
     }, 120);
   }
+  // closed: the next time it opens on General → Screens (a tab chosen lasts while the settings are open)
   hide() {
     this.pickerOff?.();
+    this.uiDrafts.clear();
+    try {
+      setLocal(TAB_KEY, "general");
+      setLocal("vellum:setgeneral", "screens");
+    } catch {
+    }
     super.hide();
   }
   // a list of colours: a tile (Vellum's picker), the name, the value ("Obsidian" while it follows), a way back. Follow Obsidian
   // sets the list back, with an undo; rules: pairs [text, background, least contrast, name] that warn on the text's row
-  swatches(body, blurb, pages, rules, changed, demo) {
+  // from: where a colour comes from while it is not set ("Obsidian", or "the settings" for an app's own)
+  swatches(body, blurb, pages, rules, changed, demo, from = "Obsidian", followAll = true) {
     const bar = body.createDiv({ cls: "vls-colbar" }), msg = bar.createSpan({ text: blurb });
     const undo = bar.createEl("button", { text: "Undo" });
     undo.hide();
-    const follow = bar.createEl("button", { text: "Follow Obsidian" });
+    const follow = bar.createEl("button", { cls: "vls-follow", attr: { "aria-label": `Every colour back to ${from}` } });
+    (0, import_obsidian6.setIcon)(follow.createSpan({ cls: "vls-tabi" }), "rotate-ccw");
+    follow.createSpan({ text: `Follow ${from}` });
+    if (!followAll) follow.hide();
     const sum = body.closest(".vls-card")?.querySelector(".vls-sum");
     const rows = /* @__PURE__ */ new Map();
     const all = pages.flatMap((p) => p[1].flatMap((g) => g[1]));
@@ -6431,14 +9639,14 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
           const warn = n.createDiv({ cls: "vls-cwarn" });
           const field = r.createDiv({ cls: "vls-cf" });
           const sw = field.createEl("button", { cls: "vls-chip", attr: { "aria-label": `Pick ${e.name}` } }), chip = sw.createSpan();
-          const val = field.createEl("input", { cls: "vls-cv", attr: { type: "text", spellcheck: "false", placeholder: "Obsidian", "aria-label": `${e.name} value` } });
-          const back = field.createEl("button", { cls: "vls-cb", attr: { "aria-label": e.drop ? `Remove ${e.name}` : "Back to Obsidian" } });
-          (0, import_obsidian5.setIcon)(back, e.drop ? "x" : "rotate-ccw");
+          const val2 = field.createEl("input", { cls: "vls-cv", attr: { type: "text", spellcheck: "false", placeholder: from === "Obsidian" ? "Obsidian" : "Settings", "aria-label": `${e.name} value` } });
+          const back = field.createEl("button", { cls: "vls-cb", attr: { "aria-label": e.drop ? `Remove ${e.name}` : `Back to ${from}` } });
+          (0, import_obsidian6.setIcon)(back, e.drop ? "x" : "rotate-ccw");
           const shown = (v) => v && v.startsWith("#") ? v.toUpperCase() : v ?? "";
           const paint = () => {
             const v = e.get();
             chip.style.background = v ?? e.follow ?? "transparent";
-            if (val.ownerDocument.activeElement !== val) val.value = shown(v);
+            if (val2.ownerDocument.activeElement !== val2) val2.value = shown(v);
             back.toggleVisibility(!!(v || e.drop));
             field.toggleClass("is-custom", !!v);
           };
@@ -6457,11 +9665,11 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
               changed();
             }
           });
-          val.addEventListener("keydown", (k) => {
-            if (k.key === "Enter") val.blur();
+          val2.addEventListener("keydown", (k) => {
+            if (k.key === "Enter") val2.blur();
           });
-          val.addEventListener("change", () => {
-            const v = val.value.trim();
+          val2.addEventListener("change", () => {
+            const v = val2.value.trim();
             if (v && !CSS.supports("color", v)) {
               field.addClass("is-bad");
               return;
@@ -6498,7 +9706,7 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
         r.field.toggleClass("is-warn", !!text);
       }
       const n = all.filter((e) => !e.drop && e.get()).length;
-      sum?.setText(n ? `${n} changed` : "Following Obsidian");
+      sum?.setText(n ? `${n} changed` : `Following ${from}`);
       follow.disabled = !n;
     });
     let timer = 0;
@@ -6511,7 +9719,7 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
       const before = all.filter((e) => !e.drop).map((e) => [e, e.get()]);
       for (const [e] of before) e.set(void 0);
       changed();
-      msg.setText("Now following Obsidian");
+      msg.setText(`Now following ${from}`);
       undo.show();
       undo.onclick = () => {
         for (const [e, v] of before) e.set(v);
@@ -6528,10 +9736,10 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
     const n = titles.length, key = titles.slice(0, 3).join("|");
     let at = this.colourPages[key] ?? 0;
     const prev = el.createEl("button", { cls: "vls-pgb", attr: { "aria-label": "Previous colours" } });
-    (0, import_obsidian5.setIcon)(prev, "chevron-left");
+    (0, import_obsidian6.setIcon)(prev, "chevron-left");
     const mid = el.createDiv({ cls: "vls-pgm" }), name = mid.createDiv({ cls: "vls-pgn" }), dots = mid.createDiv({ cls: "vls-pgd" });
     const next = el.createEl("button", { cls: "vls-pgb", attr: { "aria-label": "Next colours" } });
-    (0, import_obsidian5.setIcon)(next, "chevron-right");
+    (0, import_obsidian6.setIcon)(next, "chevron-right");
     const go = (i) => {
       at = this.colourPages[key] = (i + n) % n;
       boxes.forEach((b, j) => b.toggle(j === at));
@@ -6684,14 +9892,24 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
     div(saves, "vlsd-save", "Save", "accent onaccent accenth").setAttr("data-state", "accenth");
     const body = div(d, "vlsd-body");
     const rail = div(body, "vlsd-rail is-area", "", "panels border");
-    div(rail, "vlsd-h", "Screens \xB7 5", "faint");
+    div(rail, "vlsd-h", "Screens \xB7 6", "faint");
     div(rail, "vlsd-r", "Home", "text");
     div(rail, "vlsd-r is-sub", "Search", "muted");
     div(rail, "vlsd-r is-on", "Plans", "accent");
+    div(rail, "vlsd-r is-sub is-mock", "Plans B \xB7 mock", "mock");
     div(rail, "vlsd-r", "Detail", "hover text").setAttr("data-state", "hover");
-    div(rail, "vlsd-r", "Settings", "text");
+    div(rail, "vlsd-r is-sub is-changed", "Log \xB7 changed", "changed");
+    div(rail, "vlsd-r is-edited", "Goals \xB7 edited", "edited");
+    const foot = div(rail, "vlsd-rfoot is-area", "", "device border");
+    div(foot, "vlsd-h", "Device", "faint");
+    const dv = div(foot, "vlsd-dev", "", "panels border");
+    dv.createSpan({ text: "iPhone 16", attr: { "data-use": "text" } });
+    dv.createSpan({ text: "Phone", attr: { "data-use": "muted" } });
     const stage = div(body, "vlsd-stage is-area", "", "side");
-    this.phoneArt(div(stage, "vlsd-phone"), true);
+    const frame = div(stage, "vlsd-frame", "", "border");
+    div(frame, "vlsd-fg", "", "guide");
+    div(div(frame, "vlsd-blk", "", "accent"), "vlsd-grip", "", "accent");
+    div(frame, "vlsd-ms", "", "measure").createSpan({ text: "16" });
     const side = div(body, "vlsd-side is-area", "", "panels border");
     div(side, "vlsd-h", "Block", "faint");
     const label2 = (t) => {
@@ -6712,91 +9930,450 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
     this.phoneArt(div(d, "vlsd-phone is-area", "", "s-paper s-text"), false);
     return d;
   }
-  paintDemo(d) {
-    const s = this.plugin.settings, obsidian = getComputedStyle(d.doc.body);
+  paintDemo(d, over) {
+    const s = this.plugin.settings, obsidian = getComputedStyle(d.doc.body), shown = this.uiShown(), draft = this.uiDrafts.get(shown), ui = draft ? shown ? { ...s.ui, ...draft } : draft : uiColoursOf(s, shown);
     for (const u of UI_COLORS) for (const name of u.vars) {
-      if (s.ui[u.id]) d.style.setProperty(name, s.ui[u.id]);
+      if (ui[u.id]) d.style.setProperty(name, ui[u.id]);
       else d.style.removeProperty(name);
     }
-    for (const name of Object.keys(DEFAULTS.colors)) d.style.setProperty(`--vls-${name}`, s.colors[name].replace(/var\((--[\w-]+)[^)]*\)/g, (_, v) => obsidian.getPropertyValue(v).trim()));
+    for (const name of Object.keys(DEFAULTS.colors)) d.style.setProperty(`--vls-${name}`, (over?.[name] ?? s.colors[name]).replace(/var\((--[\w-]+)[^)]*\)/g, (_, v) => obsidian.getPropertyValue(v).trim()));
   }
-  display() {
-    const { containerEl: c } = this, s = this.plugin.settings;
-    this.pickerOff?.();
-    this.syncs = [];
-    c.empty();
-    c.addClass("vl-settings");
-    c.createDiv({ cls: "vls-intro", text: "Colours and fonts follow your Obsidian theme until you change them. An open editor updates at once." });
-    const sc = this.card(c, "screens", "Screens", s.folder);
-    this.input(this.row(sc, "Screens folder", "What the ribbon button opens: one JSON file per screen, made on the first save. If it has no screens, Vellum offers the folders that do."), s.folder, (v) => {
-      s.folder = v.trim().replace(/\/+$/, "") || DEFAULTS.folder;
-      this.save();
-    }, { placeholder: "Screens" });
-    const stack = (body) => [body.createDiv({ cls: "vls-prev" }), body.createDiv({ cls: "vls-list" })];
-    const [edPrev, edList] = stack(this.card(c, "editortheme", "Editor theme", ""));
-    const [scPrev, co] = stack(this.card(c, "colours", "Screen colours", "").createDiv({ cls: "vls-beside" }));
-    const edDemo = this.demo(edPrev), scDemo = this.demoPhone(scPrev);
-    for (const pv of [edPrev, scPrev]) pv.createDiv({ cls: "vls-prevcap", text: "Point at a colour below to see where it is used." });
-    const paintDemos = () => {
-      this.paintDemo(edDemo);
-      this.paintDemo(scDemo);
+  // a colour card's preview on top, its colours under it
+  stack(body) {
+    return [body.createDiv({ cls: "vls-prev" }), body.createDiv({ cls: "vls-list" })];
+  }
+  // a chip's colours changed and not saved yet, by its name ("": Obsidian)
+  uiShown() {
+    const s = this.plugin.settings, p = this.uiPart ?? s.uiTheme;
+    return p in s.uiThemes ? p : "";
+  }
+  editorTheme(c) {
+    const s = this.plugin.settings, themes = s.uiThemes, names = Object.keys(themes), part = this.uiShown();
+    const card = c.createDiv({ cls: "vls-card vls-studio is-editor" });
+    const bar = card.createDiv({ cls: "vls-sbar" });
+    const use = (k) => {
+      s.uiTheme = k;
+      this.uiPart = k;
+      this.queueLook();
+      this.display();
+    };
+    this.themeChips(bar, names, part, {
+      tip: "Your Obsidian theme's colours, with any you change here",
+      taken: (n) => n in themes,
+      pick: use,
+      rename: (n, to) => {
+        s.uiThemes = Object.fromEntries(Object.entries(themes).map(([k, v]) => [k === n ? to : k, v]));
+        if (s.uiTheme === n) s.uiTheme = to;
+        const d = this.uiDrafts.get(n);
+        if (d) {
+          this.uiDrafts.delete(n);
+          this.uiDrafts.set(to, d);
+        }
+        this.uiPart = to;
+        this.queueLook();
+        this.display();
+      },
+      copy: (n, to) => {
+        themes[to] = { ...themes[n] };
+        use(to);
+      },
+      drop: (n) => {
+        delete themes[n];
+        this.uiDrafts.delete(n);
+        if (s.uiTheme === n) s.uiTheme = "";
+        this.uiPart = void 0;
+        this.queueLook();
+        this.display();
+      },
+      // a new theme starts as the colours shown now
+      add: (n) => {
+        themes[n] = { ...uiColoursOf(s, part), ...this.uiDrafts.get(part) };
+        use(n);
+      }
+    });
+    c.addClass("is-fill");
+    const split = card.createDiv({ cls: "vls-edsplit" });
+    const edPrev = split.createDiv({ cls: "vls-prev" }), edList = split.createDiv({ cls: "vls-list" });
+    const edDemo = this.demo(edPrev);
+    const saved = () => part ? themes[part] ?? {} : s.ui;
+    const pal = () => {
+      let d = this.uiDrafts.get(part);
+      if (!d) this.uiDrafts.set(part, d = { ...saved() });
+      return d;
+    };
+    let state = () => {
     };
     const changed = () => {
+      const d = this.uiDrafts.get(part);
+      if (d && JSON.stringify(Object.entries(d).sort()) === JSON.stringify(Object.entries(saved()).sort())) this.uiDrafts.delete(part);
       for (const f of this.syncs) f();
-      paintDemos();
-      this.queueLook();
+      this.paintDemo(edDemo);
+      state();
     };
-    const uiGroups = [];
-    for (const u of UI_COLORS) {
-      let g = uiGroups.find((x) => x[0] === u.group);
-      if (!g) uiGroups.push(g = [u.group, []]);
-      g[1].push({ key: u.id, name: u.name, follow: u.follow ?? `var(${u.vars[0]})`, get: () => s.ui[u.id], set: (v) => {
-        if (v) s.ui[u.id] = v;
-        else delete s.ui[u.id];
-      } });
-    }
-    const pageOf = (title, names) => [title, uiGroups.filter((g) => names.includes(g[0]))];
+    const groups = [...new Set(UI_COLORS.map((u) => u.group))].map((g) => [g, UI_COLORS.filter((u) => u.group === g).map((u) => ({
+      key: u.id,
+      name: u.name,
+      follow: (part ? s.ui[u.id] : void 0) ?? u.follow ?? `var(${u.vars[0]})`,
+      get: () => (this.uiDrafts.get(part) ?? saved())[u.id],
+      set: (v) => {
+        if (v) pal()[u.id] = v;
+        else delete pal()[u.id];
+      }
+      // (reading starts no draft)
+    }))]);
+    const blurb = part ? "Unset ones: as the Obsidian chip." : "Point at one to see it.";
     this.swatches(
       edList,
-      "The editor's panels and controls.",
-      [pageOf("Surfaces and lines", ["Surfaces", "Lines"]), pageOf("Text", ["Text"]), pageOf("Accent and signals", ["Accent", "Signals"])],
+      blurb,
+      [["", groups]],
       [["text", "panels", 4.5, "Panels"], ["text", "field", 4.5, "Input boxes"], ["muted", "panels", 3, "Panels"], ["onaccent", "accent", 3, "Accent"]],
       changed,
-      edDemo
+      edDemo,
+      "Obsidian",
+      !part
     );
-    const screens = Object.keys(s.colors).map((name) => name in DEFAULTS.colors ? { key: `s-${name}`, name, desc: SCREEN_USE[name], follow: DEFAULTS.colors[name], get: () => s.colors[name] === DEFAULTS.colors[name] ? void 0 : s.colors[name], set: (v) => {
+    const cb = edList.querySelector(".vls-colbar"), msg = cb.firstElementChild;
+    const reset = cb.createEl("button", { text: "Reset", attr: { "aria-label": "Back to the colours last saved" } });
+    const save = cb.createEl("button", { cls: "mod-cta", text: "Save" });
+    state = () => {
+      const on = this.uiDrafts.has(part);
+      reset.toggle(on);
+      save.toggle(on);
+      if (on) msg.setText("Colours changed");
+      else if (msg.getText() === "Colours changed") msg.setText(blurb);
+    };
+    reset.addEventListener("click", () => {
+      this.uiDrafts.delete(part);
+      this.display();
+    });
+    save.addEventListener("click", () => {
+      const d = this.uiDrafts.get(part);
+      if (!d) return;
+      if (part) themes[part] = d;
+      else s.ui = d;
+      this.uiDrafts.delete(part);
+      this.queueLook();
+      this.display();
+    });
+    state();
+    this.paintDemo(edDemo);
+  }
+  // when a theme chip's menu last closed
+  // Screen colours, in one view that fits the window: a bar (the app; its themes, the one it opens in), then its colours.
+  // Every app: the settings' colours (what Obsidian's chip shows in every app). An app: its themes, in its _doc.json
+  screenColours(c) {
+    const apps = this.plugin.appFolders().map((f) => f.path).sort((x, y) => x.localeCompare(y));
+    if (this.appDir && !apps.includes(this.appDir)) this.appDir = "";
+    const card = c.createDiv({ cls: "vls-card vls-studio" });
+    const bar = card.createDiv({ cls: "vls-sbar" });
+    const ag = bar.createDiv({ cls: "vls-sgrp" });
+    ag.createSpan({ cls: "vls-slabel", text: "App" });
+    const sel = ag.createEl("select", { cls: "dropdown", attr: { "aria-label": "Whose colours: every app's, or one app's themes" } });
+    sel.createEl("option", { value: "", text: "Every app" });
+    for (const a of apps) sel.createEl("option", { value: a, text: a.split("/").pop() || a, attr: { title: a } });
+    sel.value = this.appDir;
+    sel.addEventListener("change", () => {
+      this.appDir = sel.value;
+      this.appPart = void 0;
+      try {
+        setLocal(APP_KEY, this.appDir || null);
+      } catch {
+      }
+      this.display();
+    });
+    if (this.appDir && this.appData?.dir !== this.appDir) {
+      card.createDiv({ cls: "vls-intro", text: "Reading the app\u2026" });
+      void this.readApp(this.appDir);
+      return;
+    }
+    const co = card.createDiv({ cls: "vls-list" }), demo = createDiv();
+    if (this.appDir) this.oneApp(bar, co, demo);
+    else this.everyApp(co, demo);
+  }
+  // the settings' screen colours: Obsidian's, unless changed here; every app shows them on its Obsidian chip
+  everyApp(co, demo) {
+    const s = this.plugin.settings;
+    const changed = () => {
+      for (const f of this.syncs) f();
+      this.queueLook();
+    };
+    const list = this.screenOrder(Object.keys(s.colors)).map((name) => name in DEFAULTS.colors ? { key: `s-${name}`, name, follow: DEFAULTS.colors[name], get: () => s.colors[name] === DEFAULTS.colors[name] ? void 0 : s.colors[name], set: (v) => {
       s.colors[name] = v ?? DEFAULTS.colors[name];
-    } } : { key: `s-${name}`, name, desc: "Your colour", get: () => s.colors[name], set: (v) => {
+    } } : { key: `s-${name}`, name, get: () => s.colors[name], set: (v) => {
       if (v) s.colors[name] = v;
     }, drop: () => {
       delete s.colors[name];
     } });
-    const scPage = (title, names) => [title, [["", screens.filter((e) => !e.drop && names.includes(e.name))]]];
-    const scPages = [scPage("Background and lines", ["paper", "tile", "line"]), scPage("Text", ["text", "dim"]), scPage("Accent and warnings", ["accent", "loud"])];
-    const mine = screens.filter((e) => e.drop);
-    if (mine.length) scPages.push(["Your colours", [["", mine]]]);
-    this.swatches(co, "The named colours of the phones you design.", scPages, [["s-text", "s-paper", 4.5, "paper"], ["s-dim", "s-paper", 3, "paper"]], changed, scDemo);
-    const add = co.createDiv({ cls: "vls-add" });
+    this.swatches(co, "Every app, unless it has a theme.", [["", [["", list]]]], [["s-text", "s-paper", 4.5, "paper"], ["s-dim", "s-paper", 3, "paper"]], changed, demo);
+    this.addName(co, (n) => n in s.colors, (n) => {
+      s.colors[n] = "#888888";
+      this.queueLook();
+    });
+  }
+  // the base names in the order they read on a screen, then any others
+  screenOrder(names) {
+    const base = ["paper", "tile", "line", "text", "dim", "accent", "loud"];
+    return [...base.filter((n) => names.includes(n)), ...names.filter((n) => !base.includes(n))];
+  }
+  addName(parent, taken, add) {
+    const row = parent.createDiv({ cls: "vls-add" });
     let fresh = "";
-    const ni = this.input(add, "", (v) => {
+    const ni = this.input(row, "", (v) => {
       fresh = v.trim();
-    }, { placeholder: "A new colour name" });
-    const ab = add.createEl("button", { text: "Add colour" });
-    const doAdd = () => {
-      if (!fresh || fresh in s.colors) {
+    }, { placeholder: "New colour name" });
+    const ab = row.createEl("button", { text: "Add" });
+    const go = () => {
+      if (!fresh || taken(fresh)) {
         ni.focus();
         return;
       }
-      s.colors[fresh] = "#888888";
-      this.queueLook();
+      add(fresh);
       this.display();
     };
-    ab.addEventListener("click", doAdd);
+    ab.addEventListener("click", go);
     ni.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") doAdd();
+      if (e.key === "Enter") go();
     });
-    paintDemos();
-    const fo = this.card(c, "fonts", "Fonts", `${Object.keys(s.fonts).length} named`);
+  }
+  async readApp(dir) {
+    const f = this.app.vault.getAbstractFileByPath((0, import_obsidian6.normalizePath)(`${dir}/_doc.json`));
+    let meta = {};
+    try {
+      if (f instanceof import_obsidian6.TFile) meta = JSON.parse(await this.app.vault.read(f));
+    } catch {
+      new import_obsidian6.Notice(`Vellum: ${dir}/_doc.json could not be read (fix the JSON)`);
+      this.appDir = "";
+    }
+    if (this.appDir === dir) this.appData = { dir, meta };
+    this.display();
+  }
+  // the app's colours as a doc (only colors, themes, theme), and back into its _doc.json a moment after the last change,
+  // its other fields as they were (the screen order last)
+  appDoc() {
+    const d = { id: "", device: "", pages: [] };
+    coloursOfDoc(this.appData?.meta ?? {}, d);
+    return d;
+  }
+  writeApp(d) {
+    const a = this.appData;
+    if (!a) return;
+    if (d.colors && !Object.keys(d.colors).length) delete d.colors;
+    const { colors: _c, themes: _t, theme: _n, order: order2, ...rest } = a.meta;
+    a.meta = { ...rest, ...d.colors ? { colors: d.colors } : {}, ...d.themes ? { themes: d.themes } : {}, ...d.theme ? { theme: d.theme } : {}, ...order2 !== void 0 ? { order: order2 } : {} };
+    const text = JSON.stringify(a.meta, null, 2) + "\n", path = (0, import_obsidian6.normalizePath)(`${a.dir}/_doc.json`);
+    window.clearTimeout(this.appT);
+    this.appT = window.setTimeout(() => {
+      const f = this.app.vault.getAbstractFileByPath(path);
+      if (f instanceof import_obsidian6.TFile) void this.app.vault.modify(f, text);
+      else new import_obsidian6.Notice(`Vellum: ${path} is gone; not written`);
+    }, 300);
+  }
+  // a bar's theme chips: Obsidian, then each theme (a click on the one shown opens its menu: rename, copy, delete), + a new
+  // one of any name. Shared by Screen colours (an app's themes) and Editor theme
+  themeChips(bar, names, part, o) {
+    const taken = (n) => !n || n === "Obsidian" || o.taken(n);
+    const tg = bar.createDiv({ cls: "vls-sgrp is-themes" });
+    tg.createSpan({ cls: "vls-slabel", text: "Theme" });
+    const chips = tg.createDiv({ cls: "vls-chips" });
+    const field = (at, value, done) => {
+      const i = createEl("input", { cls: "vls-chipin", attr: { type: "text", spellcheck: "false", placeholder: "Theme name" } });
+      i.value = value;
+      at.replaceWith(i);
+      i.focus();
+      i.select();
+      let over = false;
+      const end = (keep) => {
+        if (over) return;
+        over = true;
+        const v = i.value.trim();
+        if (!keep || !v || v === value) {
+          this.display();
+          return;
+        }
+        if (taken(v)) {
+          new import_obsidian6.Notice(`Vellum: ${v} is taken`);
+          this.display();
+          return;
+        }
+        done(v);
+      };
+      i.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          end(true);
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          end(false);
+        }
+      });
+      i.addEventListener("blur", () => end(true));
+    };
+    const chip = (label2, key) => {
+      const b = chips.createEl("button", { cls: "vls-pill" + (part === key ? " is-on" : ""), text: label2 });
+      if (key === "") b.setAttr("aria-label", o.tip);
+      b.addEventListener("click", () => {
+        if (part !== key) o.pick(key);
+      });
+      return b;
+    };
+    chip("Obsidian", "");
+    for (const n of names) {
+      const b = chip(n, n);
+      if (part !== n) continue;
+      const chev = b.createSpan({ cls: "vls-pillx" });
+      (0, import_obsidian6.setIcon)(chev, "chevron-down");
+      b.setAttr("aria-label", `${n}: rename, copy or delete`);
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (Date.now() - this.chipHid < 300) return;
+        const m = new import_obsidian6.Menu();
+        (0, import_obsidian6.setIcon)(chev, "chevron-up");
+        b.addClass("is-open");
+        m.onHide(() => {
+          this.chipHid = Date.now();
+          (0, import_obsidian6.setIcon)(chev, "chevron-down");
+          b.removeClass("is-open");
+        });
+        m.addItem((i) => i.setTitle("Rename").setIcon("pencil").onClick(() => field(b, n, (to) => o.rename(n, to))));
+        m.addItem((i) => i.setTitle("Copy").setIcon("copy").onClick(() => {
+          let c = `${n} copy`, k = 2;
+          while (taken(c)) c = `${n} copy ${k++}`;
+          o.copy(n, c);
+        }));
+        m.addItem((i) => i.setTitle("Delete").setIcon("trash-2").onClick(() => o.drop(n)));
+        const r = b.getBoundingClientRect();
+        m.showAtPosition({ x: r.left, y: r.bottom + 4 }, b.doc);
+      });
+    }
+    const plus = chips.createEl("button", { cls: "vls-pill is-add", attr: { "aria-label": LOOK_WORDS.fresh } });
+    (0, import_obsidian6.setIcon)(plus, "plus");
+    plus.addEventListener("click", () => field(plus, "", o.add));
+    return tg;
+  }
+  // one app: its themes (chips, the one it opens in, a name, a copy, gone), then the colours of the theme shown beside a phone
+  // one app: its themes as chips in the bar (Obsidian: the colours of every app; ⋯ on the one shown renames, copies or
+  // deletes it; + a new one of any name), the one it opens in, then the colours of the theme shown. The same parts as
+  // the editor's Colours window
+  oneApp(bar, co, demo) {
+    const s = this.plugin.settings, d = this.appDoc(), themes = d.themes ?? {}, names = Object.keys(themes);
+    if (this.appPart && !(this.appPart in themes)) this.appPart = void 0;
+    const part = this.appPart ?? (d.theme && d.theme in themes ? d.theme : "");
+    const save = (redraw = true) => {
+      this.writeApp(d);
+      if (redraw) this.display();
+    };
+    const seed = () => {
+      const o = {}, tmp = activeDocument.body.createDiv({ cls: "vlsd-solo" });
+      this.paintDemo(tmp, docColours(d, part || void 0));
+      const cs = getComputedStyle(tmp);
+      for (const n of Object.keys(DEFAULTS.colors)) {
+        tmp.style.color = `var(--vls-${n})`;
+        const m = (cs.color.match(/[\d.]+/g) ?? []).map(Number);
+        o[n] = hexOf({ r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m.length > 3 ? m[3] : 1 });
+      }
+      tmp.remove();
+      return o;
+    };
+    this.themeChips(bar, names, part, {
+      tip: LOOK_WORDS.obsidian,
+      taken: (n) => n in themes || n === "auto",
+      pick: (k) => {
+        this.appPart = k;
+        this.display();
+      },
+      rename: (n, to) => {
+        d.themes = Object.fromEntries(Object.entries(themes).map(([k, v]) => [k === n ? to : k, v]));
+        if (d.theme === n) d.theme = to;
+        this.appPart = to;
+        save();
+      },
+      copy: (n, to) => {
+        d.themes = { ...themes, [to]: { ...themes[n] } };
+        this.appPart = to;
+        save();
+      },
+      drop: (n) => {
+        const rest = { ...themes };
+        delete rest[n];
+        if (Object.keys(rest).length) d.themes = rest;
+        else delete d.themes;
+        if (d.theme === n || d.theme === "auto" && !hasAuto(d) || !d.themes) delete d.theme;
+        this.appPart = void 0;
+        save();
+      },
+      add: (n) => {
+        d.themes = { ...themes, [n]: part ? { ...docColours(d, part) } : seed() };
+        this.appPart = n;
+        save();
+      }
+    });
+    const og = createDiv({ cls: "vls-sgrp" });
+    if (names.length) {
+      og.createSpan({ cls: "vls-slabel", text: "Default theme" });
+      const opens = og.createEl("select", { cls: "dropdown", attr: { "aria-label": "The theme the app opens in (its theme in _doc.json): the editor shows it first, an agent builds it as the default" } });
+      opens.createEl("option", { value: "", text: "Obsidian" });
+      if (hasAuto(d)) opens.createEl("option", { value: "auto", text: "Auto (light / dark)" });
+      for (const n of names) opens.createEl("option", { value: n, text: n });
+      opens.value = d.theme && (d.theme === "auto" ? hasAuto(d) : d.theme in themes) ? d.theme : "";
+      opens.addEventListener("change", () => {
+        if (opens.value) d.theme = opens.value;
+        else delete d.theme;
+        save(false);
+      });
+    }
+    if (!part) {
+      const cb = co.createDiv({ cls: "vls-colbar" });
+      if (og.childElementCount) cb.appendChild(og);
+      cb.createSpan({ text: "Set under Every app. + adds a theme." });
+      const g = co.createDiv({ cls: "vls-groups" }).createDiv({ cls: "vls-group" });
+      const look = docColours(d);
+      for (const name of this.screenOrder(Object.keys(s.colors))) {
+        const r = g.createDiv({ cls: "vls-colour is-fixed" });
+        r.createDiv({ cls: "vls-cname" }).createDiv({ cls: "vls-cn", text: name });
+        const f = r.createDiv({ cls: "vls-cf" });
+        const ch = f.createSpan({ cls: "vls-chip" }).createSpan();
+        ch.style.background = (look[name] ?? s.colors[name]).replace(/var\((--[\w-]+)[^)]*\)/g, (_, v) => getComputedStyle(activeDocument.body).getPropertyValue(v).trim());
+        f.createSpan({ cls: "vls-cv", text: look[name] ?? (s.colors[name] === DEFAULTS.colors[name] ? "Obsidian" : s.colors[name]) });
+      }
+      return;
+    }
+    const pal = () => {
+      var _a;
+      return (_a = d.themes)[part] ?? (_a[part] = {});
+    };
+    const changed = () => {
+      for (const f of this.syncs) f();
+      save(false);
+    };
+    const own = [.../* @__PURE__ */ new Set([...Object.keys(d.colors ?? {}), ...names.flatMap((n) => Object.keys(themes[n]))])].filter((n) => !(n in s.colors));
+    const list = this.screenOrder([...Object.keys(s.colors), ...own]).map((name) => ({
+      key: `s-${name}`,
+      name,
+      follow: s.colors[name],
+      get: () => pal()[name],
+      set: (v) => {
+        if (v) pal()[name] = v;
+        else delete pal()[name];
+      },
+      ...name in s.colors ? {} : { drop: () => {
+        for (const t of names) delete themes[t][name];
+        save(false);
+      } }
+    }));
+    this.swatches(co, "", [["", [["", list]]]], [["s-text", "s-paper", 4.5, "paper"], ["s-dim", "s-paper", 3, "paper"]], changed, demo, "Obsidian");
+    if (og.childElementCount) co.querySelector(".vls-colbar")?.prepend(og);
+    this.addName(co, (n) => n in s.colors || n in pal(), (n) => {
+      for (const t of names) themes[t][n] = "#888888";
+      save(false);
+    });
+  }
+  // fonts (General → Fonts): a sample in the font, the name, its CSS value
+  fonts(c) {
+    const s = this.plugin.settings;
+    c.createDiv({ cls: "vls-intro", text: "Follow Obsidian until changed." });
+    const fo = this.card(c, "Fonts", `${Object.keys(s.fonts).length} named`);
     const fl = fo.createDiv({ cls: "vls-tokens" });
     for (const name of Object.keys(s.fonts)) {
       const t = fl.createDiv({ cls: "vls-token" });
@@ -6810,94 +10387,250 @@ var VellumSettings = class extends import_obsidian5.PluginSettingTab {
       }, { cls: "is-mono" });
       t.createDiv();
     }
-    const sn = s.snap;
-    const ed = s.edit;
-    const eg = this.card(c, "editing", "Editing", `Drag step \xD7${ed.arrow}`);
-    this.input(this.row(eg, "Drag step", "How many steps a number box moves for each notch of a drag (Shift: ten times that)."), String(ed.arrow), (v) => {
-      const n = Number(v);
-      if (n > 0 && n <= 1e3) {
-        ed.arrow = n;
-        eg.parentElement?.querySelector(".vls-sum")?.setText(`Drag step \xD7${n}`);
-        this.save();
+  }
+  display() {
+    const root = this.containerEl, s = this.plugin.settings;
+    this.pickerOff?.();
+    this.syncs = [];
+    root.empty();
+    root.addClass("vl-settings", "vls-split");
+    const tab = this.tab();
+    this.tabBar(root, tab);
+    const pads = () => {
+      const pad = root.win.getComputedStyle(root);
+      root.setCssProps({ "--vls-pr": pad.paddingRight, "--vls-pb": pad.paddingBottom });
+    };
+    pads();
+    root.win.requestAnimationFrame(pads);
+    const c = root.createDiv({ cls: "vls-scroll" });
+    const bar = root.querySelector(".vls-tabs");
+    c.addEventListener("scroll", () => bar?.toggleClass("is-stuck", c.scrollTop > 2), { passive: true });
+    let part = "";
+    if (tab === "general") {
+      part = this.subTabs(c, "vellum:setgeneral", [["screens", "Screens", "folder-open"], ["editing", "Editing", "mouse-pointer-2"], ["fonts", "Fonts", "type"], ["updates", "Updates", "sparkles"]]);
+      if (part === "screens") {
+        const sc = this.card(c, "");
+        this.input(this.row(sc, "Screens folder", "Opened by the ribbon button.", "folder-open", "One JSON file per screen, made on the first save. If it has no screens, Vellum offers the folders that do."), s.folder, (v) => {
+          s.folder = v.trim().replace(/\/+$/, "") || DEFAULTS.folder;
+          this.save();
+        }, { placeholder: "Vellum/App" });
+      } else if (part === "editing") {
+        const ed = s.edit;
+        const eg = this.card(c, "");
+        this.input(this.row(eg, "Drag step", "Per notch of a drag. Shift: \xD710.", "move"), String(ed.arrow), (v) => {
+          const n = Number(v);
+          if (n > 0 && n <= 1e3) {
+            ed.arrow = n;
+            this.save();
+          }
+        }, { cls: "is-num", type: "number" });
+        this.input(this.row(eg, "Mark text size", "Notes and area names, in px.", "baseline", "In points on the screen, when a mark sets none: at 100 % zoom a pixel on the monitor. Marks zoom with the screen, as the Map's tags zoom with the Map."), String(ed.markSize), (v) => {
+          const n = Math.round(Number(v));
+          if (n >= 8 && n <= 40) {
+            ed.markSize = n;
+            this.save();
+            refreshLook();
+          }
+        }, { cls: "is-num", type: "number" });
+        this.input(this.row(eg, "Label size", "Block names, sizes, Map tags, in px.", "tag", "In pixels on the monitor: the name tag over a block and the size label under it at any zoom; the Mock, Changed and Edited tags in the Map when zoomed in (zoomed out, they shrink with the screens; the screens' names zoom with them)."), String(ed.labelSize), (v) => {
+          const n = Math.round(Number(v));
+          if (n >= 8 && n <= 24) {
+            ed.labelSize = n;
+            this.save();
+            refreshLook();
+          }
+        }, { cls: "is-num", type: "number" });
+        this.input(this.row(eg, "Note width", "Empty: as wide as its text.", "sticky-note", "In points on the screen, when a note sets none. Empty or 0: as wide as its text, up to 200."), ed.noteW ? String(ed.noteW) : "", (v) => {
+          const n = Math.round(Number(v || 0));
+          if (n === 0 || n >= 60 && n <= 600) {
+            ed.noteW = n;
+            this.save();
+            refreshLook();
+          }
+        }, { cls: "is-num", type: "number", placeholder: "Auto" });
+        new import_obsidian6.ToggleComponent(this.row(eg, "Notes avoid each other", "Overlapping notes move apart.", "layers", "Notes whose text would overlap are shown one under the other, with a line to their pin. A text box dragged by hand stays where it is. Only how they show: the files keep where the notes were put.")).setValue(ed.noteStack).onChange((v) => {
+          ed.noteStack = v;
+          this.save();
+          refreshLook();
+        });
+        new import_obsidian6.ToggleComponent(this.row(eg, "Hold and drag", "Hold a number, drag to change.", "hand", "Hold a number box, then drag up or down. A click types the value.")).setValue(ed.hold).onChange((v) => {
+          ed.hold = v;
+          this.save();
+        });
+      } else if (part === "fonts") {
+        this.fonts(c);
+      } else {
+        const up = this.card(c, "");
+        new import_obsidian6.ToggleComponent(this.row(up, "Show what's new", "Once, after each update.", "sparkles")).setValue(s.news).onChange((v) => {
+          s.news = v;
+          this.save();
+        });
       }
-    }, { cls: "is-num", type: "number" });
-    this.input(this.row(eg, "Mark text size", "The text of notes and the names of areas and lines, in pixels on the monitor, when a mark sets none."), String(ed.markSize), (v) => {
-      const n = Math.round(Number(v));
-      if (n >= 8 && n <= 40) {
-        ed.markSize = n;
-        this.save();
-        refreshLook();
-      }
-    }, { cls: "is-num", type: "number" });
-    this.input(this.row(eg, "Note width", "A note's width in pixels when it sets none. Empty or 0: as wide as its text, up to 200."), ed.noteW ? String(ed.noteW) : "", (v) => {
-      const n = Math.round(Number(v || 0));
-      if (n === 0 || n >= 60 && n <= 600) {
-        ed.noteW = n;
-        this.save();
-        refreshLook();
-      }
-    }, { cls: "is-num", type: "number", placeholder: "Auto" });
-    new import_obsidian5.ToggleComponent(this.row(eg, "Hold and drag", "Hold a number box, then drag up or down to change it. A click types the value.")).setValue(ed.hold).onChange((v) => {
-      ed.hold = v;
-      this.save();
-    });
-    const up = this.card(c, "updates", "Updates", s.news ? "What's new: on" : "What's new: off");
-    new import_obsidian5.ToggleComponent(this.row(up, "Show what's new", "After an update, a short list of what changed, once.")).setValue(s.news).onChange((v) => {
-      s.news = v;
-      up.parentElement?.querySelector(".vls-sum")?.setText(v ? "What's new: on" : "What's new: off");
-      this.save();
-    });
-    const sp = this.card(c, "snapping", "Snapping", sn.on ? "On" : "Off");
-    const master = this.row(sp, "Snap while dragging", "Blocks and items snap to the lines near them. Alt turns it off for one drag; the magnet under the phone switches it too.");
-    const rest = sp.createDiv({ cls: "vls-group" + (sn.on ? "" : " is-off") });
-    new import_obsidian5.ToggleComponent(master).setValue(sn.on).onChange((v) => {
-      sn.on = v;
-      rest.toggleClass("is-off", !v);
-      sp.parentElement?.querySelector(".vls-sum")?.setText(v ? "On" : "Off");
-      this.save();
-    });
-    const to = this.row(rest, "Snap to", "The frame: an item's block, or a block's screen and safe area.");
-    const pill = (text, on, flip) => {
-      const b = to.createEl("button", { cls: "vls-pill" + (on() ? " is-on" : ""), text });
-      b.addEventListener("click", () => {
-        flip();
-        b.toggleClass("is-on", on());
+    } else if (tab === "snapping") {
+      const sn = s.snap, sp = this.card(c, "");
+      const master = this.row(sp, "Snap while dragging", "Alt during a drag: off.", "magnet", "Blocks and items snap to the lines near them. The magnet under the phone switches it too.");
+      const rest = sp.createDiv({ cls: "vls-group" + (sn.on ? "" : " is-off") });
+      new import_obsidian6.ToggleComponent(master).setValue(sn.on).onChange((v) => {
+        sn.on = v;
+        rest.toggleClass("is-off", !v);
         this.save();
       });
-    };
-    pill("The frame", () => sn.frame, () => {
-      sn.frame = !sn.frame;
-    });
-    pill("Other items", () => sn.others, () => {
-      sn.others = !sn.others;
-    });
-    const di = this.row(rest, "Distance", "How near a line pulls, in screen pixels.");
-    new import_obsidian5.SliderComponent(di).setLimits(2, 16, 1).setValue(sn.dist).setDynamicTooltip().onChange((v) => {
-      sn.dist = v;
-      this.save();
-    });
-    this.input(this.row(rest, "Grid", "Points a drag steps by when no line is near (1: free); Shift + arrow keys too."), String(sn.grid), (v) => {
-      const n = Math.round(Number(v));
-      if (n >= 1 && n <= 64) {
-        sn.grid = n;
+      const to = this.row(rest, "Snap to", "", "crosshair", "The frame: an item's block, or a block's screen and safe area.");
+      const pill = (text, on, flip, icon = "") => {
+        const b = to.createEl("button", { cls: "vls-pill" + (on() ? " is-on" : "") });
+        if (icon) (0, import_obsidian6.setIcon)(b.createSpan({ cls: "vls-tabi" }), icon);
+        b.createSpan({ text });
+        b.addEventListener("click", () => {
+          flip();
+          b.toggleClass("is-on", on());
+          this.save();
+        });
+      };
+      pill("The frame", () => sn.frame, () => {
+        sn.frame = !sn.frame;
+      }, "frame");
+      pill("Other items", () => sn.others, () => {
+        sn.others = !sn.others;
+      }, "layers");
+      const di = this.row(rest, "Distance", "How near a line pulls.", "ruler", "In screen pixels.");
+      new import_obsidian6.SliderComponent(di).setLimits(2, 16, 1).setValue(sn.dist).setDynamicTooltip().onChange((v) => {
+        sn.dist = v;
         this.save();
+      });
+      this.input(this.row(rest, "Grid", "Step with no line near. 1: free.", "layout-grid", "Points a drag steps by when no line is near; Shift + arrow keys too."), String(sn.grid), (v) => {
+        const n = Math.round(Number(v));
+        if (n >= 1 && n <= 64) {
+          sn.grid = n;
+          this.save();
+        }
+      }, { cls: "is-num", type: "number" });
+      this.input(this.row(rest, "Margins", "Lines inside each edge.", "square-dashed", "Comma separated, in points."), sn.margins.join(", "), (v) => {
+        sn.margins = v.split(/[,\s]+/).map(Number).filter((n) => n > 0 && n < 400);
+        this.save();
+      }, { cls: "is-short", placeholder: "16, 24" });
+      new import_obsidian6.ToggleComponent(this.row(rest, "Guide lines", "Show the line snapped to.", "align-center-vertical")).setValue(sn.guides).onChange((v) => {
+        sn.guides = v;
+        this.save();
+      });
+    } else if (tab === "measure") {
+      const ms = s.measure, mc = this.card(c, "");
+      const pick = (ctl, opts, get, set) => {
+        const lit = () => bs.forEach((x, i) => x.toggleClass("is-on", opts[i][0] === get()));
+        const bs = opts.map(([v, text]) => {
+          const b = ctl.createEl("button", { cls: "vls-pill", text });
+          b.addEventListener("click", () => {
+            set(v);
+            lit();
+            this.save();
+          });
+          return b;
+        });
+        lit();
+        return lit;
+      };
+      pick(this.row(mc, "Content", "Under the area.", "eye", "Dim: faded, so the measures read first. Hide: frames only."), [["show", "As is"], ["dim", "Dim"], ["hide", "Hide"]], () => ms.content, (v) => {
+        ms.content = v;
+      });
+      pick(this.row(mc, "Lines", "Frames, edges, gaps.", "minus", "Their width on the monitor. Their colour: Editor theme \u2192 Measure."), [["1", "Thin"], ["1.5", "Normal"], ["2.5", "Bold"]], () => String(ms.weight), (v) => {
+        ms.weight = Number(v);
+      });
+      const stripesLit = pick(this.row(mc, "Stripes", "In the blocks' empty space.", "hash"), [["off", "Off"], ["light", "Light"], ["strong", "Strong"]], () => ms.stripes, (v) => {
+        ms.stripes = v;
+        if (v === "light" || v === "strong") {
+          Object.assign(ms, STRIPES[v]);
+          this.save();
+          this.display();
+        }
+      });
+      pick(this.row(mc, "Grid", "The snapping grid, in the area.", "layout-grid", "Its step is Snapping \u2192 Grid. Hidden when zoomed out too far to read."), [["off", "Off"], ["on", "On"]], () => ms.grid ? "on" : "off", (v) => {
+        ms.grid = v === "on";
+      });
+      pick(this.row(mc, "Far distances", "More room than spacing.", "move-horizontal", "Past a share of their block (Advanced \u2192 Far from), such as a short text's line to the far edge."), [["faint", "Faint"], ["hide", "Hide"]], () => ms.far, (v) => {
+        ms.far = v;
+      });
+      const ADV = "vellum:measureAdv";
+      let open = false;
+      try {
+        open = getLocal(ADV) === "1";
+      } catch {
       }
-    }, { cls: "is-num", type: "number" });
-    this.input(this.row(rest, "Margins", "Lines this far inside each edge, comma separated."), sn.margins.join(", "), (v) => {
-      sn.margins = v.split(/[,\s]+/).map(Number).filter((n) => n > 0 && n < 400);
-      this.save();
-    }, { cls: "is-short", placeholder: "16, 24" });
-    new import_obsidian5.ToggleComponent(this.row(rest, "Guide lines", "Show the line a drag snapped to.")).setValue(sn.guides).onChange((v) => {
-      sn.guides = v;
-      this.save();
-    });
-    const edCard = edPrev.closest(".vls-card");
-    if (edCard) c.appendChild(edCard);
+      const adv = c.createDiv({ cls: "vls-card vls-fold" + (open ? " is-open" : "") });
+      const head = adv.createEl("button", { cls: "vls-head vls-foldhead", attr: { "aria-expanded": String(open) } });
+      (0, import_obsidian6.setIcon)(head.createSpan({ cls: "vls-foldi" }), "chevron-right");
+      head.createSpan({ cls: "vls-title", text: "Advanced" });
+      head.createSpan({ cls: "vls-sum", text: "The numbers behind the choices" });
+      head.addEventListener("click", () => {
+        open = !open;
+        adv.toggleClass("is-open", open);
+        head.setAttr("aria-expanded", String(open));
+        try {
+          setLocal(ADV, open ? "1" : "0");
+        } catch {
+        }
+      });
+      const ab = adv.createDiv({ cls: "vls-body" });
+      const slide = (name, desc, icon, min, max, step, get, set) => new import_obsidian6.SliderComponent(this.row(ab, name, desc, icon)).setLimits(min, max, step).setValue(get()).setDynamicTooltip().onChange((v) => {
+        set(v);
+        this.save();
+      });
+      slide("Dim to", "How much of the content shows, %.", "sun-dim", 10, 90, 5, () => ms.dim, (v) => {
+        ms.dim = v;
+      });
+      pick(this.row(ab, "Frames", "Around blocks and items.", "square-dashed", "The area's own edge stays dashed."), [["dashed", "Dashed"], ["solid", "Solid"]], () => ms.frames, (v) => {
+        ms.frames = v;
+      });
+      slide("Line strength", "How solid the lines are, %.", "contrast", 20, 100, 5, () => ms.strength, (v) => {
+        ms.strength = v;
+      });
+      const stripe = (v) => {
+        v();
+        if (ms.stripes !== "off") {
+          ms.stripes = "custom";
+          stripesLit();
+        }
+      };
+      slide("Stripe gap", "Space between stripes, px.", "hash", 2, 16, 1, () => ms.hatch, (v) => stripe(() => {
+        ms.hatch = v;
+      }));
+      slide("Stripe width", "Each stripe, px.", "minus", 0.5, 4, 0.5, () => ms.hatchW, (v) => stripe(() => {
+        ms.hatchW = v;
+      }));
+      slide("Stripe strength", "How solid the stripes are, %.", "contrast", 5, 80, 5, () => ms.hatchS, (v) => stripe(() => {
+        ms.hatchS = v;
+      }));
+      this.input(this.row(ab, "Grid step", "In points. Empty: Snapping \u2192 Grid.", "ruler"), ms.step ? String(ms.step) : "", (v) => {
+        const n = Math.round(Number(v || 0));
+        if (n >= 0 && n <= 64) {
+          ms.step = n;
+          this.save();
+        }
+      }, { cls: "is-num", type: "number", placeholder: String(s.snap.grid) });
+      slide("Far from", "Share of the block, %.", "move-horizontal", 10, 60, 5, () => ms.farAt, (v) => {
+        ms.farAt = v;
+      });
+      const back = ab.createDiv({ cls: "vls-row vls-advback" }).createEl("button", { cls: "vls-pill" });
+      (0, import_obsidian6.setIcon)(back.createSpan({ cls: "vls-tabi" }), "rotate-ccw");
+      back.createSpan({ text: "Back to the defaults" });
+      back.addEventListener("click", () => {
+        Object.assign(ms, MEASURE_DEFAULT);
+        this.save();
+        this.display();
+      });
+    } else if (tab === "keys") {
+      this.keys(c);
+    } else if (tab === "editor") {
+      this.editorTheme(c);
+    } else if (tab === "screens") {
+      this.screenColours(c);
+    }
+    if (tab === "general" && part !== "fonts" || tab === "snapping" || tab === "measure" || tab === "editor" || tab === "screens" && this.appDir) return;
     const foot = c.createDiv({ cls: "vls-foot" });
-    foot.createSpan({ text: "Back to your Obsidian theme's colours and fonts." });
-    const rb = foot.createEl("button", { cls: "mod-warning", text: "Reset look" });
+    foot.createSpan({ text: "Back to Obsidian's colours and fonts." });
+    const rb = foot.createEl("button", { cls: "mod-warning vls-follow" });
+    (0, import_obsidian6.setIcon)(rb.createSpan({ cls: "vls-tabi" }), "rotate-ccw");
+    rb.createSpan({ text: "Reset look" });
     rb.addEventListener("click", () => {
-      this.plugin.settings = { ...structuredClone(DEFAULTS), folder: s.folder, snap: s.snap, edit: s.edit };
+      this.plugin.settings = { ...structuredClone(DEFAULTS), folder: s.folder, snap: s.snap, measure: s.measure, edit: s.edit };
       this.queueLook();
       this.display();
     });
@@ -6909,7 +10642,6 @@ var div = (p, cls, text = "", use = "") => {
   if (use) e.setAttr("data-use", use);
   return e;
 };
-var SCREEN_USE = { paper: "Screen background", text: "Main text", dim: "Secondary text", line: "Borders", tile: "Cards", loud: "Warnings", accent: "Buttons, highlights" };
 var solid = (e) => {
   const css = getComputedStyle(e).backgroundColor;
   if (!css.startsWith("rgb")) return null;
@@ -6927,15 +10659,15 @@ var contrast = (a, b) => {
   const x = luma(a), y = luma(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-var FolderPick = class extends import_obsidian5.FuzzySuggestModal {
-  constructor(app2, pick, only) {
+var FolderPick = class extends import_obsidian6.FuzzySuggestModal {
+  constructor(app2, pick, only, hint) {
     super(app2);
     this.pick = pick;
     this.only = only;
-    this.setPlaceholder(only ? "Screens found in these folders: open one" : "A folder of screens");
+    this.setPlaceholder(hint ?? (only ? "Screens found in these folders: open one" : "A folder of screens"));
   }
   getItems() {
-    return this.only ?? this.app.vault.getAllLoadedFiles().filter((f) => f instanceof import_obsidian5.TFolder && f.path !== "/");
+    return this.only ?? this.app.vault.getAllLoadedFiles().filter((f) => f instanceof import_obsidian6.TFolder && f.path !== "/");
   }
   getItemText(f) {
     return f.path;
@@ -6944,3 +10676,5 @@ var FolderPick = class extends import_obsidian5.FuzzySuggestModal {
     this.pick(f);
   }
 };
+
+/* nosourcemap */
