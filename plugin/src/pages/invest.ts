@@ -14,6 +14,7 @@ import { PLAN_KEY, qty, X, liveBadge, flowTickers, guessCur, warnText } from "./
 import { home } from "./invest-home";
 import { mixPage, rulesPage } from "./invest-mix";
 import { assetPage, tradesPage, tickerPage, journalPage } from "./invest-ticker";
+import { notesPage } from "./invest-notes";
 import { holdingsPage } from "./invest-holdings";
 import { buyCheck, editThesis } from "./invest-thesis";
 import { readThesis } from "../calc/thesis";
@@ -312,6 +313,7 @@ export const investPage: PageDef = {
             if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, flowTickers(P)), (tk) => buy(tk));
             if (key.startsWith("trades:")) { const p = P.positions.find((q) => q.ticker === key.slice(7)); if (p) return tradesPage(x, p); }
             if (key.startsWith("journal:")) return journalPage(x, key.slice(8));
+            if (key.startsWith("notes:")) return notesPage(x, key.slice(6));
             if (key.startsWith("asset:")) { const p = P.positions.find((q) => q.ticker === key.slice(6)); if (p) return assetPage(x, p); }
             return home(x);
         };
