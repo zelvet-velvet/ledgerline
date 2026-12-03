@@ -102,7 +102,9 @@ export const flowsPage = (ctx: PageCtx, arg: string, codes: string[], trade: (tk
         h(c, "div", "zl-fl-legend", "\u00a0");
         h(h(c, "div", "zl-fl-plot"), "div", "zl-field-note", t("fLoadingS"));
         const ks = !who ? [t(NAME.f), t(NAME.t), t(NAME.d), t("bTopK")] : who === "d" ? [t("fOwn"), t("fHedgeK"), t("fDaysK")] : [t("fBought"), t("fSold"), t("fDaysK"), ...(who === "f" ? [t("bForeignK")] : [])];
-        figures(h(el, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: "\u00a0", v: "-", dim: true })));
+        // rows as the loaded page draws them: buttons (0.6 px taller than a plain row; a tap waits for the days), and Top brokers'
+        // small line blank in the CJK font its branch names come in (2.4 px taller than a Latin line)
+        figures(h(el, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: k === t("bTopK") ? "\u3000" : "\u00a0", v: "-", dim: true, onTap: () => undefined })));
         flows.onChange(() => { if (!el.isConnected) return false; if (!flows.series(code)) return true; ctx.redraw(); return false; });
         return { title, el, fab };
     }
@@ -295,7 +297,8 @@ export const brokersPage = (ctx: PageCtx, arg: string, trade: (tk: string) => vo
     const any = () => B.get(code, BSPAN) ?? B.get(code, 20) ?? B.get(code, 5) ?? B.get(code, 1);
     if (!any()) {
         const bad = B.failedAt(code, BSPAN);
-        summary(el, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading"), value: "-", dim: true, items: [["\u00a0", "-"], ["\u00a0", "-"], ["\u00a0", "-"]] });
+        // the label ends in a blank CJK space: the loaded one ends in 張, a line 2 px taller in the CJK font
+        summary(el, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading") + "\u3000", value: "-", dim: true, items: [["\u00a0", "-"], ["\u00a0", "-"], ["\u00a0", "-"]] });
         const w = h(el, "div", "zl-c-group zl-fl");
         segment(w, ([1, 5, 20] as BrokerSpan[]).map((n): [number, string] => [n, n === 1 ? t("bDay1").toUpperCase() : t("fDays", { n }).toUpperCase()]), BSPAN, (n) => { BSPAN = n as BrokerSpan; B.ensure(code, BSPAN); }, { wide: true });
         segment(w, [[0, t("bAll").toUpperCase()], [1, t("bForeign").toUpperCase()]], foreign ? 1 : 0, (i) => { foreign = i === 1; }, { wide: true });

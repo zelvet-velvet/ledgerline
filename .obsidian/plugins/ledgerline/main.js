@@ -8203,7 +8203,7 @@ var flowsPage = (ctx, arg, codes, trade) => {
     h(c, "div", "zl-fl-legend", "\xA0");
     h(h(c, "div", "zl-fl-plot"), "div", "zl-field-note", t("fLoadingS"));
     const ks = !who ? [t(NAME.f), t(NAME.t), t(NAME.d), t("bTopK")] : who === "d" ? [t("fOwn"), t("fHedgeK"), t("fDaysK")] : [t("fBought"), t("fSold"), t("fDaysK"), ...who === "f" ? [t("bForeignK")] : []];
-    figures(h(el2, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: "\xA0", v: "-", dim: true })));
+    figures(h(el2, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: k === t("bTopK") ? "\u3000" : "\xA0", v: "-", dim: true, onTap: () => void 0 })));
     flows.onChange(() => {
       if (!el2.isConnected) return false;
       if (!flows.series(code)) return true;
@@ -8428,7 +8428,7 @@ var brokersPage = (ctx, arg, trade) => {
   const any = () => B.get(code, BSPAN) ?? B.get(code, 20) ?? B.get(code, 5) ?? B.get(code, 1);
   if (!any()) {
     const bad = B.failedAt(code, BSPAN);
-    summary(el2, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading"), value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"], ["\xA0", "-"]] });
+    summary(el2, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading") + "\u3000", value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"], ["\xA0", "-"]] });
     const w = h(el2, "div", "zl-c-group zl-fl");
     segment(w, [1, 5, 20].map((n) => [n, n === 1 ? t("bDay1").toUpperCase() : t("fDays", { n }).toUpperCase()]), BSPAN, (n) => {
       BSPAN = n;
@@ -13845,6 +13845,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
         cur.toggleClass("is-short", short2);
         this.plugin.debug.note(`live ${key}: swapped (shape changed)`);
       }
+    }
+    if (same && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+      for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
     }
     if (this.scrollEl.firstElementChild !== e.out.el) {
       this.scrollEl.replaceChildren(e.out.el);
