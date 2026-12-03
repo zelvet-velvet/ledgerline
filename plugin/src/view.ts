@@ -423,6 +423,10 @@ export class LedgerView extends ItemView {
             if (morph(cur, e.out.el)) e.out = { ...e.out, el: cur };
             else { cur.toggleClass("is-short", short); this.plugin.debug.note(`live ${key}: swapped (shape changed)`); }
         }
+        // a redraw of the page on screen keeps the spacing it was fitted to: fit only tightens, so the new page starting loose
+        // would open every gap again while you look (owner, 2026-12-03: nothing moves when data arrives; 0050 moved 10 px)
+        if (same && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key)
+            for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
         if (this.scrollEl.firstElementChild !== e.out.el) {
             this.scrollEl.replaceChildren(e.out.el);
             this.animateIn(e.out.el);
