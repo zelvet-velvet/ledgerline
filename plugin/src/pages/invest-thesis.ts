@@ -135,18 +135,6 @@ const floatCard = (x: X, tk: string, from: HTMLElement): void => {
     window.setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
 };
 
-// the chart page's THESIS › button at the end of the chart's readout line (owner picked C1, 2026-11-18): opens the card over the
-// chart; a loud dot when the check is due or near; WRITE › with no thesis yet, opening the sheet
-export const thesisButton = (x: X, tk: string) => (parent: HTMLElement): void => {
-    const th = thesisOf(x, tk);
-    const b = h(parent, "button", "zl-th-btn");
-    if (!th) { b.addClass("is-loud"); b.setText(t("thWriteShort").toUpperCase() + " ›"); b.addEventListener("click", (e) => { e.preventDefault(); editThesis(x, tk); }); return; }
-    b.setText(t("thHead").toUpperCase() + " ›");
-    const st = checkState(th.check, today());
-    if (st === "due" || st === "soon") h(b, "i", "zl-th-dot");
-    b.addEventListener("click", (e) => { e.preventDefault(); floatCard(x, tk, b); });
-};
-
 // ---------- the rules check before a buy ----------
 const RULE_K: Record<RuleRow["key"], string> = { thesis: "rkThesis", sell: "rkSell", cap: "rkCap", batch: "rkBatch", emergency: "rkEmergency", limit: "rkLimit", sat: "rkSat" };
 // TRADE on a chart page opens this first; CONTINUE (always allowed) goes on to the trade sheet with the limit price set here

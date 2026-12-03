@@ -34,13 +34,15 @@ export const flowCodes = (ctx: PageCtx, tickers: string[]): string[] =>
 // the tile on a chart page (one-screen chart pages, 2026-11-04): 三大法人 on the last report, short; fills itself in
 export const flowsTile = (ctx: PageCtx, tk: string, codes: string[]): { k: string; v: string; u: string; s: string; icon: string; hot?: boolean; dim?: boolean; onTap: () => void; ref: (b: HTMLElement) => void } | null => {
     const code = Flows.code(ctx.plugin.prices.symbol(tk));
-    if (!code || !codes.includes(code)) return null;
-    const flows = ctx.plugin.flows;
+    if (!code) return null;
+    // a ticker neither held nor watched is not fetched by only looking at it (a new code asks TWSE for every day again): its
+    // tile says so and the page behind it loads the days
+    const mine = codes.includes(code), flows = ctx.plugin.flows;
     // the number in lots with its report day under it (owner, 2026-11-10: "-195" alone had no unit or date); up / down colours.
     // The unit sits small beside the number and the day is a plain short date (2026-11-18: "NOV 17 · 張" read badly)
-    const val = () => { const s = flows.series(code), last = s?.[s.length - 1]; return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: "", n: 0 }; };
+    const val = () => { const s = flows.series(code), last = s?.[s.length - 1]; return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: mine ? "" : t("fTapLoad"), n: 0 }; };
     const v0 = val();
-    flows.ensure(codes);
+    if (mine) flows.ensure(codes);
     const paint = (b: HTMLElement) => {
         const x = val();
         const ve = b.querySelector(".zl-tg-v");

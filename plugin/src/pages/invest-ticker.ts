@@ -12,7 +12,7 @@ import { flowModes, sectorLine } from "./invest-flow";
 import { flowCodes, flowsTile } from "./flows";
 import type { PageOut } from "./index";
 import { signed, pctS, qty, X, todayOf, atNow, flowTickers, guessCur, tickerBadge } from "./invest-shared";
-import { thesisButton, thesisLine, thesisOf } from "./invest-thesis";
+import { thesisLine, thesisOf } from "./invest-thesis";
 import { planNow, planPrice } from "./invest-notes";
 import { checkState } from "../calc/thesis";
 import { revenueTile } from "./invest-revenue";
@@ -30,6 +30,28 @@ export const asOfText = (ms: number | null): string => {
     return t("iAsOf", { t: day === today() ? hm : `${shortDate(day)} ${hm}` });
 };
 
+// the watchlist heart (masthead, owner 2026-12-03): empty adds the ticker, filled removes it
+const heartAct = (x: X, tk: string) => {
+    const on = x.P.watch.includes(tk);
+    return { icon: on ? "heart" : "heartempty", cls: "is-heart" + (on ? " is-on" : ""), pressed: on, label: t(on ? "iHeartOn" : "iHeartOff", { tk }), onTap: () => { void (on ? x.dropWatch(tk) : x.watchOn(tk)); } };
+};
+
+// the four tiles, the same on every ticker's page and always in the same place (owner, 2026-12-03: each page had its own set).
+// One with nothing behind it (a US stock's 法人, an ETF's revenue, no trades yet) stays, dim and without a tap.
+const tickerTiles = (x: X, el: HTMLElement, tk: string, p?: Position): void => {
+    const { ctx } = x, thoughts = x.journal(tk);
+    const none = (k: string, icon: string, v = "-") => ({ k, icon, v, dim: true, off: true, onTap: () => undefined });
+    const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
+    const off = !!p && p.trades.some((tr) => { const l = x.links.get(tr.id); return !l || !!l.diff; });   // a trade not booked, or off
+    tileGrid(h(el, "div", "zl-c-group zl-tstrip"), [   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
+        flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
+        revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
+        p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+        // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
+        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) },
+    ]);
+};
+
 // One-screen chart page (owner, 2026-11-04: nothing much below the fold): last price, one strip with what you hold, the chart
 // taking the room left, then tiles to the rest (法人 flows, trades, plan, journal)
 export const assetPage = (x: X, p: Position): PageOut => {
@@ -37,10 +59,10 @@ export const assetPage = (x: X, p: Position): PageOut => {
     const el = page(p.ticker);
     el.addClass("zl-c-stack");
     const costP = p.q > 0 ? p.avgP : null;   // cost per share in the asset's own currency, from its trades (calc/invest.ts: today's FX never moves it)
-    // the thesis lives on the notes page now (#25, 2026-12-01): no THESIS › on a holding's readout line; the Journal tile opens it
-    chartBlock(x, el, p.ticker, p.currency, costP, false);
+    // the thesis lives on the notes page (#25): the Journal tile opens it
+    chartBlock(x, el, p.ticker, p.currency, costP);
     // the hold strip, four across (owner picked mock B, 2026-11-18): PLAN joined it from the tiles; a tap on it opens the plan sheet
-    const next = nextDca(p.dca, today()), thoughts = x.journal(p.ticker);
+    const next = nextDca(p.dca, today());
     // a single stock's PLAN is its batch plan (#25): batches bought / batches · the next batch's price; a tap opens its notes.
     // An ETF keeps its monthly plan (the next date; a tap opens the plan sheet).
     const stock = p.category === "stock", bp = stock ? planNow(x, p.ticker) : null;
@@ -49,7 +71,6 @@ export const assetPage = (x: X, p: Position): PageOut => {
     const planK = stock && nb ? `${t("iPlanT")} ${bp!.s.bought}/${nb}` : t("iPlanT");
     const planV = !stock ? (next ? shortDate(next).toUpperCase() : "-") : !nb ? "-" : bp!.s.next ? planPrice(bp!.s.next.at) : `${nb}/${nb}`;
     const notes = () => ctx.push({ key: "notes:" + p.ticker, title: t("nTitle") });
-    const due = (() => { const st = checkState(thesisOf(x, p.ticker)?.check ?? "", today()); return st === "due" || st === "soon"; })();
     const hold = h(el, "div", "zl-c-group zl-hold is-4");
     // right under the last price, above the chart (owner's edit of Vellum C1, 2026-11-18): the price, then what you hold at it
     el.insertBefore(hold, el.querySelector(":scope > .zl-chartg"));
@@ -79,16 +100,8 @@ export const assetPage = (x: X, p: Position): PageOut => {
         vals[2][1].toggleClass("is-hot", q.pl < 0); vals[2][1].toggleClass("is-up", q.pl > 0);
         return true;
     });
-    const off = p.trades.some((tr) => { const l = x.links.get(tr.id); return !!l && !!l.diff; }) || p.trades.some((tr) => !x.links.get(tr.id));
-    const tiles = [
-        flowsTile(ctx, p.ticker, flowCodes(ctx, flowTickers(x.P))),
-        revenueTile(x, p.ticker),
-        { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + p.ticker, title: t("iTrades") }) },
-        // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days (was THESIS ›'s dot)
-        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: notes },
-    ].filter((v): v is NonNullable<typeof v> => !!v);
-    tileGrid(h(el, "div", "zl-c-group zl-tstrip"), tiles);   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
-    return { title: p.ticker, el, still: true, actions: [drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
+    tickerTiles(x, el, p.ticker, p);
+    return { title: p.ticker, el, still: true, actions: [heartAct(x, p.ticker), drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
 };
 
 // C list: one holding's trades, newest first (the list grows: it may scroll), with realized profit and fees in the summary
@@ -111,7 +124,7 @@ export const tradesPage = (x: X, p: Position): PageOut => {
 // frame: kept through redraws, gone once the page is left; owner, 2026-11-04); chart settings come from the ticker's note
 // (Invest/<ticker>.md, beside its journal) and are changed in its settings sheet.
 export const DRAWN = new WeakMap<object, Drawing[]>();
-export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, cost: number | null, thesisBtn = true): void => {
+export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, cost: number | null): void => {
     const { ctx } = x;
     // today's change always from the day bars (whatever interval the chart shows)
     const prices = ctx.plugin.prices, q = prices.get(tk), bars = prices.series(tk, "D")?.bars, live = liveOf(prices, tk);
@@ -174,7 +187,7 @@ export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, 
     const srcEl = h(srcRow, "div", "zl-ch-src", srcText());
     const memo = DRAWN.get(ctx.frame) ?? [];
     DRAWN.set(ctx.frame, memo);
-    const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisBtn ? thesisButton(x, tk) : undefined });
+    const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk) });
     flowModes(x, srcRow, cg, tk, cv.el);   // Taiwan stocks: CANDLE · FOOTPRINT · VOLUME HEAT
     // Vellum "2330 · page D2 controls under the chart" (owner picked 2026-11-18): the readout line, the MA line, the source over
     // the plot, the plot, then by the thumb the ranges and one row of CANDLE · FOOTPRINT · HEAT and FIB · LINE · LEVEL. The chart
@@ -202,27 +215,29 @@ export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, 
 };
 // the thesis on a chart page (owner picked mock B, 2026-11-18: the chart takes the room): the full chart's one line (next check,
 // what must hold, vs 0050); a tap floats the whole card over the chart
-// CHART (masthead): the settings sheet (Fib levels, snap, cost line, MA), kept in the ticker's note
-export const drawAct = (x: X, tk: string) => ({ text: t("iChartSet"), label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
+// the sliders (masthead, beside the heart): the settings sheet (Fib levels, snap, cost line, MA), kept in the ticker's note
+export const drawAct = (x: X, tk: string) => ({ icon: "settings", cls: "is-chartset", label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
 
-// C detail: any ticker's chart (watchlist rows, the scope): the chart, then watch / stop watching
+// C detail: any ticker not held (watchlist rows, the scope): the same page as a holding's, its strip in dashes until you buy
 export const tickerPage = (x: X, tk: string): PageOut => {
     const { ctx, P } = x;
-    const prices = ctx.plugin.prices;
+    const prices = ctx.plugin.prices, p = P.positions.find((q) => q.ticker === tk);   // sold out: its trades are still there
     prices.refresh([prices.symbol(tk)]);
     const el = page(tk);
     el.addClass("zl-c-stack");
-    const watched = P.watch.includes(tk);
     chartBlock(x, el, tk, guessCur(prices.symbol(tk)), null);
-    const tiles = [
-        watched
-            ? { k: "", icon: "eye", v: t("iWatching").toUpperCase(), onTap: () => { void x.dropWatch(tk); } }
-            : { k: t("iWatch"), icon: "plus", v: t("iWatchAdd"), onTap: () => { void x.watchOn(tk); } },
-        flowsTile(ctx, tk, flowCodes(ctx, flowTickers(P))),
-        revenueTile(x, tk),
-    ].filter((v): v is NonNullable<typeof v> => !!v);
-    tileGrid(h(el, "div", "zl-c-group zl-tstrip"), tiles);   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
-    return { title: tk, el, still: true, actions: [drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
+    // the hold strip keeps its place, so the chart never moves between tickers; a batch plan written before the first buy shows
+    const bp = planNow(x, tk), nb = bp?.plan.batches.length ?? 0;
+    const r = h(h(el, "div", "zl-c-group zl-hold is-4 is-none"), "div", "zl-sum-items");
+    el.insertBefore(r.parentElement!, el.querySelector(":scope > .zl-chartg"));
+    for (const k of [t("iYouHold"), t("iAvgShort"), t("iValueShort")]) { const it = h(r, "div"); h(it, "span", "zl-sum-k", k.toUpperCase()); h(it, "span", "zl-sum-v", "-"); }
+    const plan = h(r, "div", "zl-hold-go" + (nb ? "" : " is-dim"));
+    h(plan, "span", "zl-sum-k", (nb ? `${t("iPlanT")} ${bp!.s.bought}/${nb}` : t("iPlanT")).toUpperCase());
+    h(plan, "span", "zl-sum-v", !nb ? "-" : bp!.s.next ? planPrice(bp!.s.next.at) : `${nb}/${nb}`);
+    plan.setAttr("role", "button"); plan.setAttr("aria-label", t("iPlanT"));
+    plan.addEventListener("click", (e) => { e.preventDefault(); ctx.push({ key: "notes:" + tk, title: t("nTitle") }); });
+    tickerTiles(x, el, tk, p);
+    return { title: tk, el, still: true, actions: [heartAct(x, tk), drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
 };
 
 // S4 C list: the holding's journal, newest first (each trade's "why" and loose thoughts); the last row opens the note itself

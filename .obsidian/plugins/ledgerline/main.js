@@ -51,6 +51,9 @@ var SPR = {
   back: [".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."],
   // settings: two sliders (a pixel gear read as noise at 24 px)
   settings: [".........", "..##.....", "#########", "..##.....", ".........", ".....##..", "#########", ".....##..", "........."],
+  // the watchlist heart on a ticker's page: 13 × 13, drawn at 26 px (a 9 × 9 heart read as a blob; owner, 2026-12-03)
+  heart: [".............", "..###...###..", ".#####.#####.", "#############", "#############", "#############", ".###########.", "..#########..", "...#######...", "....#####....", ".....###.....", "......#......", "............."],
+  heartempty: [".............", "..###...###..", ".##.##.##.##.", "##...###...##", "#...........#", "##.........##", ".##.......##.", "..##.....##..", "...##...##...", "....##.##....", ".....###.....", "......#......", "............."],
   flows: [".........", "..#......", "..#..#...", "#########", "....#..#.", "....#..#.", ".......#.", ".........", "........."],
   list: [".........", "##.######", ".........", ".........", "##.######", ".........", ".........", "##.######", "........."],
   coin: ["..#####..", ".#.....#.", "#..###..#", "#..#....#", "#..###..#", "#....#..#", "#..###..#", ".#.....#.", "..#####.."],
@@ -3026,14 +3029,12 @@ var en = {
   iMktTw: "TW",
   iMktUs: "US",
   iWatchAdd: "Watch",
-  iWatchRemove: "Stop watching",
-  iWatchRemoveQ: "Remove {tk} from the watchlist?",
+  iHeartOn: "On the watchlist: {tk}. Tap to remove",
+  iHeartOff: "Add {tk} to the watchlist",
+  fTapLoad: "tap to load",
   iWatchHeld: "You hold {tk}: it stays in the watchlist while you do.",
   iFind: "Find a ticker",
   iFindGo: "Show chart",
-  iWatching: "On the watchlist",
-  iWatchingS: "Its chart settings are kept in its note",
-  iWatchAddS: "Keep it on the watchlist",
   fTitle: "{tk} flows",
   fRowK: "\u4E09\u5927\u6CD5\u4EBA",
   fToday: "{w} \xB7 {d} \xB7 \u5F35",
@@ -3217,7 +3218,6 @@ var en = {
   iValueNow: "Value now",
   iValueShort: "Value",
   iAvgShort: "Avg cost",
-  iChartSet: "CHART",
   close: "Close",
   dTitle: "Chart settings \xB7 {tk}",
   dSavedIn: "Saved in {path}",
@@ -3280,7 +3280,6 @@ var en = {
   thEdit: "Edit",
   thTitle: "Thesis",
   thWrite: "Write the thesis",
-  thWriteShort: "Write",
   thWhy: "Why",
   thWhyPh: "Why you watch or hold it",
   thCheck: "Next check",
@@ -4703,11 +4702,6 @@ var holdingChart = (parent, o) => {
       const r = h(box, "div", "zl-ch-nrow");
       note = h(r, "div", "zl-ch-note");
       ind = h(r, "div", "zl-ch-ind is-chips");
-    } else if (o.noteEnd) {
-      ind = h(box, "div", "zl-ch-ind");
-      const r = h(box, "div", "zl-ch-nrow");
-      note = h(r, "div", "zl-ch-note");
-      o.noteEnd(r);
     } else {
       ind = h(box, "div", "zl-ch-ind");
       note = h(box, "div", "zl-ch-note");
@@ -6449,7 +6443,8 @@ var beamStrip = (parent, r, li, half = 18) => {
 var tileGrid = (parent, list5, cols) => {
   const g = h(parent, "div", "zl-tgrid" + (cols === 2 ? " is-2 is-span" : list5.length === 4 ? " is-4" : list5.length <= 2 ? " is-2" : ""));
   for (const x of list5) {
-    const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : ""));
+    const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : "") + (x.off ? " is-off" : ""));
+    if (x.off) b.disabled = true;
     const top = h(b, "span", "zl-tg-top");
     sprite(top, x.icon ?? rowSprite(x.k), "zl-px zl-tg-ic");
     h(top, "span", "zl-tg-k", x.k);
@@ -8127,14 +8122,14 @@ var SPAN = 20;
 var flowCodes = (ctx, tickers) => tickers.map((tk) => Flows.code(ctx.plugin.prices.symbol(tk))).filter((c) => !!c);
 var flowsTile = (ctx, tk, codes) => {
   const code = Flows.code(ctx.plugin.prices.symbol(tk));
-  if (!code || !codes.includes(code)) return null;
-  const flows = ctx.plugin.flows;
+  if (!code) return null;
+  const mine = codes.includes(code), flows = ctx.plugin.flows;
   const val = () => {
     const s2 = flows.series(code), last = s2?.[s2.length - 1];
-    return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: "", n: 0 };
+    return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: mine ? "" : t("fTapLoad"), n: 0 };
   };
   const v0 = val();
-  flows.ensure(codes);
+  if (mine) flows.ensure(codes);
   const paint = (b) => {
     const x = val();
     const ve = b.querySelector(".zl-tg-v");
@@ -10026,26 +10021,6 @@ var floatCard = (x, tk, from) => {
   };
   window.setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
 };
-var thesisButton = (x, tk) => (parent) => {
-  const th = thesisOf(x, tk);
-  const b = h(parent, "button", "zl-th-btn");
-  if (!th) {
-    b.addClass("is-loud");
-    b.setText(t("thWriteShort").toUpperCase() + " \u203A");
-    b.addEventListener("click", (e) => {
-      e.preventDefault();
-      editThesis(x, tk);
-    });
-    return;
-  }
-  b.setText(t("thHead").toUpperCase() + " \u203A");
-  const st = checkState(th.check, today());
-  if (st === "due" || st === "soon") h(b, "i", "zl-th-dot");
-  b.addEventListener("click", (e) => {
-    e.preventDefault();
-    floatCard(x, tk, b);
-  });
-};
 var RULE_K = { thesis: "rkThesis", sell: "rkSell", cap: "rkCap", batch: "rkBatch", emergency: "rkEmergency", limit: "rkLimit", sat: "rkSat" };
 var buyCheck = (x, tk, go) => {
   const { store, prices } = x.ctx.plugin;
@@ -10303,22 +10278,41 @@ var asOfText = (ms) => {
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return t("iAsOf", { t: day === today() ? hm2 : `${shortDate(day)} ${hm2}` });
 };
+var heartAct = (x, tk) => {
+  const on = x.P.watch.includes(tk);
+  return { icon: on ? "heart" : "heartempty", cls: "is-heart" + (on ? " is-on" : ""), pressed: on, label: t(on ? "iHeartOn" : "iHeartOff", { tk }), onTap: () => {
+    void (on ? x.dropWatch(tk) : x.watchOn(tk));
+  } };
+};
+var tickerTiles = (x, el2, tk, p) => {
+  const { ctx } = x, thoughts = x.journal(tk);
+  const none = (k, icon3, v = "-") => ({ k, icon: icon3, v, dim: true, off: true, onTap: () => void 0 });
+  const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
+  const off = !!p && p.trades.some((tr) => {
+    const l = x.links.get(tr.id);
+    return !l || !!l.diff;
+  });
+  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), [
+    // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
+    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
+    revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
+    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+    // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
+    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
+  ]);
+};
 var assetPage = (x, p) => {
   const { ctx } = x;
   const el2 = page(p.ticker);
   el2.addClass("zl-c-stack");
   const costP = p.q > 0 ? p.avgP : null;
-  chartBlock(x, el2, p.ticker, p.currency, costP, false);
-  const next = nextDca(p.dca, today()), thoughts = x.journal(p.ticker);
+  chartBlock(x, el2, p.ticker, p.currency, costP);
+  const next = nextDca(p.dca, today());
   const stock = p.category === "stock", bp = stock ? planNow(x, p.ticker) : null;
   const nb = bp?.plan.batches.length ?? 0;
   const planK = stock && nb ? `${t("iPlanT")} ${bp.s.bought}/${nb}` : t("iPlanT");
   const planV = !stock ? next ? shortDate(next).toUpperCase() : "-" : !nb ? "-" : bp.s.next ? planPrice(bp.s.next.at) : `${nb}/${nb}`;
   const notes = () => ctx.push({ key: "notes:" + p.ticker, title: t("nTitle") });
-  const due = (() => {
-    const st = checkState(thesisOf(x, p.ticker)?.check ?? "", today());
-    return st === "due" || st === "soon";
-  })();
   const hold = h(el2, "div", "zl-c-group zl-hold is-4");
   el2.insertBefore(hold, el2.querySelector(":scope > .zl-chartg"));
   const valueK = (pl, cost) => {
@@ -10358,19 +10352,8 @@ var assetPage = (x, p) => {
     vals[2][1].toggleClass("is-up", q.pl > 0);
     return true;
   });
-  const off = p.trades.some((tr) => {
-    const l = x.links.get(tr.id);
-    return !!l && !!l.diff;
-  }) || p.trades.some((tr) => !x.links.get(tr.id));
-  const tiles = [
-    flowsTile(ctx, p.ticker, flowCodes(ctx, flowTickers(x.P))),
-    revenueTile(x, p.ticker),
-    { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + p.ticker, title: t("iTrades") }) },
-    // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days (was THESIS ›'s dot)
-    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: notes }
-  ].filter((v) => !!v);
-  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), tiles);
-  return { title: p.ticker, el: el2, still: true, actions: [drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
+  tickerTiles(x, el2, p.ticker, p);
+  return { title: p.ticker, el: el2, still: true, actions: [heartAct(x, p.ticker), drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
 };
 var tradesPage = (x, p) => {
   const title = t("iTrades");
@@ -10393,7 +10376,7 @@ var tradesPage = (x, p) => {
   return { title, el: el2, fab: { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(p.ticker) } };
 };
 var DRAWN = /* @__PURE__ */ new WeakMap();
-var chartBlock = (x, el2, tk, currency, cost, thesisBtn = true) => {
+var chartBlock = (x, el2, tk, currency, cost) => {
   const { ctx } = x;
   const prices = ctx.plugin.prices, q = prices.get(tk), bars2 = prices.series(tk, "D")?.bars, live = liveOf(prices, tk);
   prices.refreshSeries(tk, "D");
@@ -10468,7 +10451,7 @@ var chartBlock = (x, el2, tk, currency, cost, thesisBtn = true) => {
   const srcEl = h(srcRow, "div", "zl-ch-src", srcText());
   const memo = DRAWN.get(ctx.frame) ?? [];
   DRAWN.set(ctx.frame, memo);
-  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisBtn ? thesisButton(x, tk) : void 0 });
+  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk) });
   flowModes(x, srcRow, cg, tk, cv.el);
   const box = cv.el, dock2 = h(cg, "div", "zl-ch zl-ch-dock");
   const fm = srcRow.querySelector(":scope > .zl-fmode"), tools = box.querySelector(":scope > .zl-ch-tools");
@@ -10489,26 +10472,33 @@ var chartBlock = (x, el2, tk, currency, cost, thesisBtn = true) => {
   box.insertBefore(srcRow, box.querySelector(":scope > .zl-ch-plot"));
   box.addClass("is-d2");
 };
-var drawAct = (x, tk) => ({ text: t("iChartSet"), label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
+var drawAct = (x, tk) => ({ icon: "settings", cls: "is-chartset", label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
 var tickerPage = (x, tk) => {
   const { ctx, P } = x;
-  const prices = ctx.plugin.prices;
+  const prices = ctx.plugin.prices, p = P.positions.find((q) => q.ticker === tk);
   prices.refresh([prices.symbol(tk)]);
   const el2 = page(tk);
   el2.addClass("zl-c-stack");
-  const watched = P.watch.includes(tk);
   chartBlock(x, el2, tk, guessCur(prices.symbol(tk)), null);
-  const tiles = [
-    watched ? { k: "", icon: "eye", v: t("iWatching").toUpperCase(), onTap: () => {
-      void x.dropWatch(tk);
-    } } : { k: t("iWatch"), icon: "plus", v: t("iWatchAdd"), onTap: () => {
-      void x.watchOn(tk);
-    } },
-    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(P))),
-    revenueTile(x, tk)
-  ].filter((v) => !!v);
-  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), tiles);
-  return { title: tk, el: el2, still: true, actions: [drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
+  const bp = planNow(x, tk), nb = bp?.plan.batches.length ?? 0;
+  const r = h(h(el2, "div", "zl-c-group zl-hold is-4 is-none"), "div", "zl-sum-items");
+  el2.insertBefore(r.parentElement, el2.querySelector(":scope > .zl-chartg"));
+  for (const k of [t("iYouHold"), t("iAvgShort"), t("iValueShort")]) {
+    const it = h(r, "div");
+    h(it, "span", "zl-sum-k", k.toUpperCase());
+    h(it, "span", "zl-sum-v", "-");
+  }
+  const plan2 = h(r, "div", "zl-hold-go" + (nb ? "" : " is-dim"));
+  h(plan2, "span", "zl-sum-k", (nb ? `${t("iPlanT")} ${bp.s.bought}/${nb}` : t("iPlanT")).toUpperCase());
+  h(plan2, "span", "zl-sum-v", !nb ? "-" : bp.s.next ? planPrice(bp.s.next.at) : `${nb}/${nb}`);
+  plan2.setAttr("role", "button");
+  plan2.setAttr("aria-label", t("iPlanT"));
+  plan2.addEventListener("click", (e) => {
+    e.preventDefault();
+    ctx.push({ key: "notes:" + tk, title: t("nTitle") });
+  });
+  tickerTiles(x, el2, tk, p);
+  return { title: tk, el: el2, still: true, actions: [heartAct(x, tk), drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
 };
 var journalPage = (x, tk) => {
   const { ctx } = x;
@@ -11218,7 +11208,6 @@ var investPage = {
         toast(t("iWatchHeld", { tk }));
         return;
       }
-      if (!await confirmSheet(ctx.app, t("iWatchRemove"), t("iWatchRemoveQ", { tk }), t("remove"))) return;
       await store.update(CFG, (f) => {
         f.watchlist = list3(f.watchlist).filter((w) => String(w.ticker ?? "").toUpperCase() !== tk);
       });
@@ -11246,7 +11235,8 @@ var investPage = {
     };
     const watchOn = async (tk) => {
       await store.update(CFG, (f) => {
-        f.watchlist = [...list3(f.watchlist), { ticker: tk }];
+        const ws = list3(f.watchlist);
+        if (!ws.some((w) => String(w.ticker ?? "").toUpperCase() === tk.toUpperCase())) f.watchlist = [...ws, { ticker: tk }];
       });
     };
     const buy = (tk, from) => {
@@ -11267,7 +11257,7 @@ var investPage = {
       if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
       if (key === "alerts") return alertsPage(x);
       if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
-      if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, flowTickers(P)), (tk) => buy(tk));
+      if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
       if (key.startsWith("trades:")) {
         const p = P.positions.find((q) => q.ticker === key.slice(7));
         if (p) return tradesPage(x, p);
@@ -13660,6 +13650,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     void el2.offsetWidth;
     el2.addClass("zl-enter");
     if (this.enter === "tab") el2.querySelectorAll(".zl-board").forEach((b) => b.dispatchEvent(new Event("zl-replay")));
+    if (this.enter === "pop") return;
     el2.querySelectorAll(".zl-flap").forEach((f) => {
       if (!(this.enter === "tab" && f.closest(".zl-board"))) f.dispatchEvent(new Event("zl-flap-replay"));
     });
@@ -13690,7 +13681,18 @@ var LedgerView = class extends import_obsidian17.ItemView {
     const hit2 = this.cache.get(key);
     if (hit2) this.mount(key, hit2, true);
     else this.mountSkeleton(key);
-    if (!hit2 || hit2.stale) void this.render(key);
+    if (hit2?.stale && this.enter === "pop") this.renderAfterMove(key);
+    else if (!hit2 || hit2.stale) void this.render(key);
+  }
+  renderAfterMove(key) {
+    window.setTimeout(() => {
+      if (this.key() !== key || !this.cache.get(key)?.stale) return;
+      if (this.scrollEl.querySelector(".zl-touching, .zl-qrows.is-reorder")) {
+        this.renderAfterMove(key);
+        return;
+      }
+      void this.render(key);
+    }, 340);
   }
   // Data changed (a config or log note): every cached page is out of date; the one on screen is redrawn in place.
   dataChanged() {
@@ -13908,8 +13910,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
     const fill2 = (host) => {
       host.empty();
       for (const a of actions) {
-        const b = h(host, "button", a.text && !a.icon ? "zl-btn is-text" : "zl-btn");
+        const b = h(host, "button", `zl-btn${a.text && !a.icon ? " is-text" : ""}${a.cls ? ` ${a.cls}` : ""}`);
         b.setAttribute("aria-label", a.label);
+        if (a.pressed !== void 0) b.setAttribute("aria-pressed", String(a.pressed));
         if (a.icon) {
           if (hasSprite(a.icon)) sprite(b, a.icon);
           else icon(b, a.icon);
