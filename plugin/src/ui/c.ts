@@ -266,10 +266,11 @@ const beamStrip = (parent: HTMLElement, r: number, li: number, half = 18): void 
 
 // a grid of small tiles (3 per row): pixel name, display amount; an empty one is dim. Many items stay on one screen.
 // cols: force the columns (2 = an even two-across grid, an odd last tile spans the row); s = a small line under the amount
-export const tileGrid = (parent: HTMLElement, list: { k: string; v: string; u?: string; s?: string; icon?: string; dim?: boolean; hot?: boolean; onTap: () => void; scrub?: () => ScrubOpts; ref?: (b: HTMLElement) => void }[], cols?: 2): HTMLElement => {
+export const tileGrid = (parent: HTMLElement, list: { k: string; v: string; u?: string; s?: string; icon?: string; dim?: boolean; hot?: boolean; off?: boolean; onTap: () => void; scrub?: () => ScrubOpts; ref?: (b: HTMLElement) => void }[], cols?: 2): HTMLElement => {
     const g = h(parent, "div", "zl-tgrid" + (cols === 2 ? " is-2 is-span" : list.length === 4 ? " is-4" : list.length <= 2 ? " is-2" : ""));
     for (const x of list) {
-        const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : ""));
+        const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : "") + (x.off ? " is-off" : ""));
+        if (x.off) b.disabled = true;   // nothing behind it (an ETF's revenue): it keeps its place, no tap
         const top = h(b, "span", "zl-tg-top");
         sprite(top, x.icon ?? rowSprite(x.k), "zl-px zl-tg-ic");
         h(top, "span", "zl-tg-k", x.k);

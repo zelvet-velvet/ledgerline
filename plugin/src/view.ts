@@ -281,7 +281,9 @@ export class LedgerView extends ItemView {
         el.removeClass("zl-enter"); void el.offsetWidth; el.addClass("zl-enter");
         // a tab change also refreshes the page's big number board (Design Rules, Motion: the board sweeps in again)
         if (this.enter === "tab") el.querySelectorAll(".zl-board").forEach((b) => b.dispatchEvent(new Event("zl-replay")));
-        // every split-flap on a page coming on screen (open, Back, tab) appears again from blank cards (owner, 2026-11-06);
+        // every split-flap on a page coming on screen (open, tab) appears again from blank cards (owner, 2026-11-06); not on Back
+        // (owner, 2026-12-03: laggy on Invest home, whose marquee holds two flaps per ticker): its cards stand as they were
+        if (this.enter === "pop") return;
         // the big number's flap already replays with its board above
         el.querySelectorAll(".zl-flap").forEach((f) => { if (!(this.enter === "tab" && f.closest(".zl-board"))) f.dispatchEvent(new Event("zl-flap-replay")); });
     }
@@ -316,7 +318,16 @@ export class LedgerView extends ItemView {
         const hit = this.cache.get(key);
         if (hit) this.mount(key, hit, true);
         else this.mountSkeleton(key);
-        if (!hit || hit.stale) void this.render(key);
+        // Back to a page with old numbers: it is built again once the move is over, not in the middle of it (owner, 2026-12-03)
+        if (hit?.stale && this.enter === "pop") this.renderAfterMove(key);
+        else if (!hit || hit.stale) void this.render(key);
+    }
+    private renderAfterMove(key: string): void {
+        window.setTimeout(() => {
+            if (this.key() !== key || !this.cache.get(key)?.stale) return;   // left again, or drawn meanwhile
+            if (this.scrollEl.querySelector(".zl-touching, .zl-qrows.is-reorder")) { this.renderAfterMove(key); return; }   // never under a finger
+            void this.render(key);
+        }, 340);
     }
 
     // Data changed (a config or log note): every cached page is out of date; the one on screen is redrawn in place.
@@ -518,8 +529,9 @@ export class LedgerView extends ItemView {
         const fill = (host: HTMLElement) => {
             host.empty();
             for (const a of actions) {
-                const b = h(host, "button", a.text && !a.icon ? "zl-btn is-text" : "zl-btn");
+                const b = h(host, "button", `zl-btn${a.text && !a.icon ? " is-text" : ""}${a.cls ? ` ${a.cls}` : ""}`);
                 b.setAttribute("aria-label", a.label);
+                if (a.pressed !== undefined) b.setAttribute("aria-pressed", String(a.pressed));
                 if (a.icon) { if (hasSprite(a.icon)) sprite(b, a.icon); else icon(b, a.icon); }
                 if (a.text) h(b, "span", "", a.text);
                 b.addEventListener("click", (ev) => { ev.preventDefault(); this.plugin.debug.note(`action ${a.label}`); a.onTap(); });

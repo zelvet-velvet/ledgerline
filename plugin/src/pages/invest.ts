@@ -261,7 +261,7 @@ export const investPage: PageDef = {
         const dropWatch = async (tk: string) => {
             // a holding is in the watchlist while it has shares (calc/invest.ts watchOf): nothing to remove
             if (xs.P.positions.some((p) => p.ticker.toUpperCase() === tk && p.q > 0)) { toast(t("iWatchHeld", { tk })); return; }
-            if (!(await confirmSheet(ctx.app, t("iWatchRemove"), t("iWatchRemoveQ", { tk }), t("remove")))) return;
+            // no question first: the heart is a switch, a second tap puts it back (owner, 2026-12-03)
             await store.update(CFG, (f) => { f.watchlist = list(f.watchlist).filter((w) => String(w.ticker ?? "").toUpperCase() !== tk); });
         };
 
@@ -292,7 +292,7 @@ export const investPage: PageDef = {
                 f.watchlist = ws.map((w) => (set.has(tkOf(w)) ? by.get(order[i++]) ?? w : w));
             });
         };
-        const watchOn = async (tk: string) => { await store.update(CFG, (f) => { f.watchlist = [...list(f.watchlist), { ticker: tk }]; }); };
+        const watchOn = async (tk: string) => { await store.update(CFG, (f) => { const ws = list(f.watchlist); if (!ws.some((w) => String(w.ticker ?? "").toUpperCase() === tk.toUpperCase())) f.watchlist = [...ws, { ticker: tk }]; }); };
 
         // + TRADE, from any page: the ticker (asked with the search when the page has none), the rules check, then the trade
         // sheet. The check is where the rules are kept, so no way to buy skips it (review 2026-11, F)
@@ -312,7 +312,7 @@ export const investPage: PageDef = {
             if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
             if (key === "alerts") return alertsPage(x);
             if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
-            if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, flowTickers(P)), (tk) => buy(tk));
+            if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
             if (key.startsWith("trades:")) { const p = P.positions.find((q) => q.ticker === key.slice(7)); if (p) return tradesPage(x, p); }
             if (key.startsWith("journal:")) return journalPage(x, key.slice(8));
             if (key.startsWith("notes:")) return notesPage(x, key.slice(6));
