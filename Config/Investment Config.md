@@ -22,6 +22,22 @@ watchlist:
   - ticker: "2454"
   - ticker: VOO
   - ticker: QQQ
+  - ticker: "2308"
+  - ticker: "2382"
+  - ticker: "2412"
+  - ticker: "2881"
+  - ticker: "2882"
+  - ticker: "2891"
+  - ticker: "2303"
+  - ticker: "3711"
+  - ticker: "2357"
+  - ticker: "2603"
+  - ticker: "2002"
+  - ticker: "1301"
+  - ticker: "2886"
+  - ticker: "3008"
+  - ticker: "2207"
+  - ticker: "2912"
 assets:
   - ticker: "0050"
     name: Yuanta Taiwan Top 50

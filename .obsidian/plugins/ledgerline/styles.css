@@ -1470,7 +1470,10 @@ body.zl-calm .zl-live.is-on::before, body.zl-calm .zl-tickc { animation: none; }
     .is-phone .modal.zl-sheet::before { display: none; }
 }
 .zl-fmode.zl-wmkt { margin: 2px 0 8px; }
-.zl-page.zl-c-list > .zl-wtop { margin-bottom: -10px; }   /* the sort sits on the rows, as when they were one group */   /* the watchlist's market tabs (Taiwan / US) */
+.zl-page.zl-c-list > .zl-wtop { margin-bottom: -10px; }
+/* upright: the market tabs and the sort stay under the masthead while the rows scroll under them (owner, 2026-12-02); wide and
+   sideways the left column's own sticky rule wins */
+.zl-page.zl-c-list > .zl-wtop { position: sticky; top: 0; z-index: 3; background: var(--zl-bg); }   /* the sort sits on the rows, as when they were one group */   /* the watchlist's market tabs (Taiwan / US) */
 /* its sort under them: a line of words, not a second bar; the chosen one in ink, underlined, with its order arrow */
 .zl-wsort { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin: 0 0 10px; font: 11px var(--zl-pixel); }
 .zl-wsort-l { color: var(--zl-mut); margin-right: auto; }

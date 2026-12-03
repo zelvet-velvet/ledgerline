@@ -1,5 +1,6 @@
 import { setIcon } from "obsidian";
 import { pixelFor, rowSprite, sprite } from "./pixel";
+import { STILL_ATTR } from "./morph";
 
 // Small DOM helpers. Text always goes in through textContent (never innerHTML).
 export const h = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement | null, tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -16,6 +17,7 @@ export const adopt = (parent: HTMLElement, el: HTMLElement): void => {
     if (el.isConnected && el.parentElement !== parent) {
         const still = el.cloneNode(true) as HTMLElement;
         if (el instanceof HTMLCanvasElement && still instanceof HTMLCanvasElement) still.getContext("2d")?.drawImage(el, 0, 0);
+        still.setAttribute(STILL_ATTR, "");   // a live redraw in place (ui/morph.ts) puts the kept part back here
         el.replaceWith(still);
     }
     parent.appendChild(el);
