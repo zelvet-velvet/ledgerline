@@ -2256,6 +2256,7 @@ var revStats = (list5) => {
   };
 };
 var expectedYm = (today3) => ymAdd(today3.slice(0, 7), Number(today3.slice(8, 10)) >= 10 ? -1 : -2);
+var dueOut = (latest, today3) => latest >= ymAdd(today3.slice(0, 7), -1);
 var fromFinMind = (rows) => (Array.isArray(rows) ? rows : []).map((r) => ({
   ym: ymOf(Number(r.revenue_year), Number(r.revenue_month)),
   v: Math.round(Number(r.revenue))
@@ -2972,6 +2973,7 @@ var en = {
   fWait: "Waiting for trades",
   fClosed: "Market closed: the tape fills from 09:00",
   fSectors: "SECTORS",
+  fSector: "Sector",
   fWatch: "WATCHLIST",
   fMapSrc: "TWSE SECTORS \xB7 LIVE 10 S",
   fMapWait: "Loading",
@@ -3419,11 +3421,16 @@ var AlertWatch = class {
   exDivs() {
     return this.exdiv.rows;
   }
-  coming(day = today()) {
-    const f = this.followed(), rv = this.plugin.revenue;
+  // what arrives by itself: the ex-dividend list and the tickers whose due month is out (the Alerts page holds it for a visit)
+  arrived(day = today()) {
+    const { prices, revenue } = this.plugin;
+    return { exdiv: this.exdiv.rows, revOut: new Set(this.followed().tw.filter((tk) => dueOut(revenue.latest(Flows.code(prices.symbol(tk)) ?? tk), day))) };
+  }
+  coming(day = today(), a = this.arrived(day)) {
+    const f = this.followed();
     const codes = new Set(f.tw.map((tk) => Flows.code(this.plugin.prices.symbol(tk)) ?? tk));
     const theses = f.all.map((tk) => ({ tk, th: readThesis(this.plugin.store.fm(journalPath(tk))) })).filter((x) => x.th?.check).map((x) => ({ ticker: x.tk, check: x.th.check, hold: x.th.hold }));
-    return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: this.exdiv.rows.filter((e) => codes.has(e.code)), theses, revOut: new Set(f.tw.filter((tk) => rv.isOut(Flows.code(this.plugin.prices.symbol(tk)) ?? tk, day))) });
+    return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: a.exdiv.filter((e) => codes.has(e.code)), theses, revOut: a.revOut });
   }
   // once a minute (main.ts)
   async tick() {
@@ -3814,6 +3821,10 @@ var Flow = class {
     const m = /^(\d{4,6}[A-Z]?)\.TW$/.exec(symbol), n = m ? this.ind?.by[m[1]] : void 0, code = n ? `t${n.padStart(2, "0")}` : "";
     const name = SECTORS.find(([c]) => c === code)?.[1];
     return name ? { code, name } : null;
+  }
+  // the list of sectors is not here yet (first use): a listed stock will most likely have one
+  sectorPending(symbol) {
+    return !this.ind && /^(?!00)\d{4}\.TW$/.test(symbol);
   }
   async loadInd() {
     this.busy.add("ind");
@@ -6538,7 +6549,7 @@ var SUMS = /* @__PURE__ */ new Map();
 var summary = (parent, o) => {
   const g = h(parent, "div", "zl-c-group zl-c-top zl-sum");
   h(g, "div", "zl-sum-l", o.label.toUpperCase());
-  const size = o.value.length > 7 ? "md" : o.value.length > 6 ? "lg" : "xl";
+  const size = o.size ?? (o.value.length > 7 ? "md" : o.value.length > 6 ? "lg" : "xl");
   const id = `${o.key ?? o.label}|${size}`;
   let f = SUMS.get(id);
   if (!f) {
@@ -8183,7 +8194,16 @@ var flowsPage = (ctx, arg, codes, trade) => {
   flows.ensure(Array.from(/* @__PURE__ */ new Set([...codes, code])));
   let s2 = flows.series(code);
   if (!s2) {
-    empty(el2, { icon: "flows", title: t("fLoading"), text: t("fLoadingS") });
+    const wait = (n) => Array.from({ length: n }, () => ["\xA0", "-"]);
+    summary(el2, { key: "flows", size: "md", label: t("fLoading"), value: "-", dim: true, items: wait(who ? 3 : 2) });
+    const c = h(el2, "div", "zl-c-group zl-c-fill zl-fl");
+    segment(c, [5, 20].map((n) => [n, t("fDays", { n }).toUpperCase()]), SPAN, (n) => {
+      SPAN = n;
+    }, { wide: true });
+    h(c, "div", "zl-fl-legend", "\xA0");
+    h(h(c, "div", "zl-fl-plot"), "div", "zl-field-note", t("fLoadingS"));
+    const ks = !who ? [t(NAME.f), t(NAME.t), t(NAME.d), t("bTopK")] : who === "d" ? [t("fOwn"), t("fHedgeK"), t("fDaysK")] : [t("fBought"), t("fSold"), t("fDaysK"), ...who === "f" ? [t("bForeignK")] : []];
+    figures(h(el2, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: "\xA0", v: "-", dim: true })));
     flows.onChange(() => {
       if (!el2.isConnected) return false;
       if (!flows.series(code)) return true;
@@ -8201,7 +8221,7 @@ var flowsPage = (ctx, arg, codes, trade) => {
       const r = streak(x, who);
       items2.push([t("fRun"), r ? t(r > 0 ? "fRunB" : "fRunS", { n: Math.abs(r) }) : t("fFlat"), r < 0]);
     }
-    const g2 = summary(createDiv(), { key: "flows", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items: items2 });
+    const g2 = summary(createDiv(), { key: "flows", size: "md", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items: items2 });
     if (sumEl) sumEl.replaceWith(g2);
     else el2.appendChild(g2);
     sumEl = g2;
@@ -8407,7 +8427,17 @@ var brokersPage = (ctx, arg, trade) => {
   B.ensure(code, BSPAN);
   const any = () => B.get(code, BSPAN) ?? B.get(code, 20) ?? B.get(code, 5) ?? B.get(code, 1);
   if (!any()) {
-    empty(el2, { icon: "flows", title: B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading"), text: t("bSource") });
+    const bad = B.failedAt(code, BSPAN);
+    summary(el2, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading"), value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"], ["\xA0", "-"]] });
+    const w = h(el2, "div", "zl-c-group zl-fl");
+    segment(w, [1, 5, 20].map((n) => [n, n === 1 ? t("bDay1").toUpperCase() : t("fDays", { n }).toUpperCase()]), BSPAN, (n) => {
+      BSPAN = n;
+      B.ensure(code, BSPAN);
+    }, { wide: true });
+    segment(w, [[0, t("bAll").toUpperCase()], [1, t("bForeign").toUpperCase()]], foreign ? 1 : 0, (i) => {
+      foreign = i === 1;
+    }, { wide: true });
+    empty(el2, { icon: "flows", title: t(bad ? "bFailed" : "bLoading"), text: t("bSource") });
     B.onChange(() => {
       if (!el2.isConnected) return false;
       if (!any()) {
@@ -8454,7 +8484,7 @@ var brokersPage = (ctx, arg, trade) => {
     const span = BSPAN === 1 ? t("bDay1") : t("fDays", { n: BSPAN });
     const items2 = foreign ? [[t("bBuyers"), signed2(fl.filter((b) => b.net > 0).reduce((a, b) => a + b.net, 0))], [t("bSellers"), signed2(fl.filter((b) => b.net < 0).reduce((a, b) => a + b.net, 0)), true], [t("bBranches"), String(fl.length)]] : [[t("bBuyers"), signed2(d.buyTotal)], [t("bSellers"), signed2(-d.sellTotal), true], [t("bCost"), d.buyCost ? price2(d.buyCost) : "-"]];
     const label = wait ? B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading") : t(foreign ? "bSumF" : "bSum", { span, d: d.asOf ? shortDate(d.asOf) : "-" });
-    const g = summary(createDiv(), { key: "brokers", label, value: signed2(net), hot: net < 0, items: items2 });
+    const g = summary(createDiv(), { key: "brokers", size: "md", label, value: signed2(net), hot: net < 0, items: items2 });
     if (sumEl) sumEl.replaceWith(g);
     else el2.insertBefore(g, head);
     sumEl = g;
@@ -8518,7 +8548,7 @@ var paintChg = (e, m) => {
   const o = CHGS.get(e);
   if (!o) return;
   const i = Math.min(m, o.c.t.length - 1);
-  o.f.set(o.c.t[i]);
+  o.f.set(o.c.t[i] === "-" ? "\xA0".repeat(5) + "-" : o.c.t[i]);
   e.toggleClass("is-hot", o.c.hot[i]);
   e.toggleClass("is-up", /^\+/.test(o.c.t[i]));
   e.toggleClass("is-ret", o.c.ret[i]);
@@ -9733,7 +9763,6 @@ var mapPage = (x) => {
       r2.setText(t("fMapWlSize"));
     }
     const m = flow.mi5;
-    ocv.parentElement?.toggleClass("zl-hide", !m);
     const end = m ? drawOrders(ocv, m.t, m.net, Pl) : null;
     const today3 = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
     o2.setText(m ? `${m.date === today3 ? t("fMapToday") : t("fLastSession", { d: dayTxt(m.date) })}${end !== null ? ` \xB7 ${end >= 0 ? t("fBuyHeavy") : t("fSellHeavy")}` : ""}` : t("fMapWait"));
@@ -9826,6 +9855,10 @@ var sectorLine = (x, parent, tk) => {
       put(0, sec2.name, sp);
       put(1, "TAIEX", ix);
       put(2, "REL", sp !== null && me !== null ? me - sp : null);
+    } else if (flow.sectorPending(sym)) {
+      put(0, t("fSector").toUpperCase(), null);
+      put(1, "TAIEX", ix);
+      put(2, "REL", null);
     } else {
       put(0, "TAIEX", ix);
       put(1, "VS TAIEX", ix !== null && me !== null ? me - ix : null);
@@ -10223,8 +10256,12 @@ var revenuePage = (x, tk) => {
   const s2 = code ? statsOf(x, code) : null;
   if (!code || !s2) {
     const failed = !!code && rv.failed(code);
-    summary(el2, { key: "rev-" + tk, label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true });
-    h(el2, "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+    summary(el2, { key: "rev-" + tk, size: "md", label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"]] });
+    h(h(el2, "div", "zl-c-group zl-c-fill zl-rev"), "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+    const w = h(el2, "div", "zl-c-group");
+    sec(w, t("rvCompared"));
+    figures(w, [["clock", t("rvLast3")], ["list", t("rvYtd")], ["up", t("rvBest", { n: 24 })], ["clock", t("rvNext")]].map(([icon3, k]) => ({ icon: icon3, k, s: "\xA0", v: "-", dim: true })));
+    h(el2, "div", "zl-field-note zl-rev-src", t("rvSrc"));
     if (code) rv.onChange((c) => {
       if (!el2.isConnected) return false;
       if (c === code) x.ctx.redraw();
@@ -10239,6 +10276,7 @@ var revenuePage = (x, tk) => {
   const tone = (n) => n === null ? "-" : pctS(n);
   const top = summary(el2, {
     key: "rev-" + tk,
+    size: "md",
     label: t("rvMonth", { m: monthName(s2.latest.ym) }),
     value: revShort(s2.latest.v),
     items: [[t("rvVs", { m: monthName(ymAdd(s2.latest.ym, -12), true) }), tone(s2.yoy), (s2.yoy ?? 0) < 0], [t("rvVs", { m: monthName(ymAdd(s2.latest.ym, -1)) }), tone(s2.mom), (s2.mom ?? 0) < 0]]
@@ -10286,7 +10324,7 @@ var heartAct = (x, tk) => {
 };
 var tickerTiles = (x, el2, tk, p) => {
   const { ctx } = x, thoughts = x.journal(tk);
-  const none = (k, icon3, v = "-") => ({ k, icon: icon3, v, dim: true, off: true, onTap: () => void 0 });
+  const none = (k, icon3, v = "-") => ({ k, icon: icon3, v, s: "\xA0", dim: true, off: true, onTap: () => void 0 });
   const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
   const off = !!p && p.trades.some((tr) => {
     const l = x.links.get(tr.id);
@@ -10296,9 +10334,9 @@ var tickerTiles = (x, el2, tk, p) => {
     // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
     flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
     revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
-    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\xA0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
     // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
-    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
+    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), s: "\xA0", dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
   ]);
 };
 var assetPage = (x, p) => {
@@ -10576,6 +10614,7 @@ var hrows = (x, parent, ps) => {
 
 // src/pages/invest-alerts.ts
 var FILTER = "all";
+var HELD = null;
 var list2 = (v) => Array.isArray(v) ? v : v ? [v] : [];
 var p22 = (n) => (n / 100).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var alertSheet = (x, a, preset) => {
@@ -10635,6 +10674,8 @@ var alertsPage = (x) => {
   const el2 = page(title);
   el2.addClass("zl-c-list");
   const A = alerts.read(), day = today();
+  if (!HELD || HELD.day !== day || !document.querySelector('[data-page="invest/alerts"]')) HELD = { day, a: alerts.arrived(day) };
+  const held = HELD.a;
   const top = h(el2, "div", "zl-c-group zl-al-top");
   segment(top, [["all", t("alAll")], ["price", t("alPrices")], ["date", t("alDates")]].map(([k, l]) => [k, l.toUpperCase()]), FILTER, (k) => {
     FILTER = k;
@@ -10659,7 +10700,7 @@ var alertsPage = (x) => {
       onTap: () => alertSheet(x, a)
     });
   }
-  if (FILTER !== "price") for (const d of alerts.coming(day)) {
+  if (FILTER !== "price") for (const d of alerts.coming(day, held)) {
     const n = daysBetween(day, d.date), when = n <= 0 ? t("alToday") : shortDate(d.date);
     const k = d.kind === "revenue" ? t("alRevK", { tk: d.ticker }) : d.kind === "report" ? t("alReportK", { q: d.what }) : d.kind === "exdiv" ? t("alExdivK", { tk: d.ticker }) : t("alThesisK", { tk: d.ticker });
     const s2 = d.kind === "revenue" ? t("alRevS") : d.kind === "report" ? t("alReportS") : d.kind === "exdiv" ? t("alExdivS", { n: ((d.cash ?? 0) / 100).toLocaleString() }) : d.what || t("alThesisS");
@@ -13702,6 +13743,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
     this.plugin.debug.note(`data changed, redraw ${this.key()}`);
     void this.render(this.key());
   }
+  onList() {
+    return /^invest\/(holdings|watch)$/.test(this.key());
+  }
   // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
   // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
   // opening: the market just opened (or closed: false) — a normal redraw; true at the open also sweeps the board once
@@ -14502,6 +14546,9 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     this.logMonth = { year: (/* @__PURE__ */ new Date()).getFullYear(), month: (/* @__PURE__ */ new Date()).getMonth() };
     // the month the Log tab shows
     this.dataTimer = 0;
+    // a price, an FX rate or the first day bars a page's own draw asked for arrived: the long lists take them in place, like a live
+    // price (#19: a swapped page threw them to the top on the phone); every other page is drawn again
+    this.freshTimer = 0;
   }
   async onload() {
     await this.loadSettings();
@@ -14509,7 +14556,7 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     spriteIcons().forEach(([name, svg]) => (0, import_obsidian20.addIcon)(name, svg));
     this.router = new Router(this.app, () => this.enabledTabs());
     this.store = new Store(this);
-    this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.dataChanged(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
+    this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.pricesFresh(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
     this.prices.useFugle(() => this.fugleKey());
     this.flow = new Flow(this.prices, () => this.fugleKey(), { load: (k) => this.app.loadLocalStorage(k), save: (k, v) => this.app.saveLocalStorage(k, v) });
     this.prices.calendar = new MarketCalendar(() => this.app.loadLocalStorage(MarketCalendar.KEY), (v) => this.app.saveLocalStorage(MarketCalendar.KEY, v), () => this.prices.onLive?.(false));
@@ -14607,6 +14654,7 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     document.body.removeClass("zl-calm", "zl-bigflap", "zl-skin", "zl-red-up", "zl-us-ny");
     delete document.body.dataset.zlMove;
     window.clearTimeout(this.dataTimer);
+    window.clearTimeout(this.freshTimer);
     document.body.removeClass("zl-on", "zl-full");
     chartUnload();
     marketUnload();
@@ -14633,6 +14681,15 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     window.clearTimeout(this.dataTimer);
     this.dataTimer = window.setTimeout(() => {
       this.views().forEach((v) => v.dataChanged());
+    }, 300);
+  }
+  pricesFresh() {
+    window.clearTimeout(this.freshTimer);
+    this.freshTimer = window.setTimeout(() => {
+      this.views().forEach((v) => {
+        if (v.onList()) v.pricesMoved();
+        else v.dataChanged();
+      });
     }, 300);
   }
   views() {

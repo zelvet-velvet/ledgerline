@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buyRules, checkState, readThesis, satVsBench, vsBench, emergencyMinOf } from "../src/calc/thesis";
-import { expectedYm, fromFinMind, revShort, revStats } from "../src/calc/revenue";
+import { dueOut, expectedYm, fromFinMind, revShort, revStats } from "../src/calc/revenue";
 import { away, comingDates, fromTwt48u, hit, keepSent, readAlerts, rocDate } from "../src/calc/alerts";
 import type { Bars } from "../src/calc/chart";
 
@@ -68,6 +68,11 @@ test("revenue: stats over 24 months", () => {
     assert.equal(expectedYm("2026-11-10"), "2026-10");
     assert.equal(expectedYm("2026-11-09"), "2026-09");
     assert.equal(expectedYm("2026-01-15"), "2025-12");
+    // the month due by the 10th is last month, from the 1st on
+    assert.equal(dueOut("2026-10", "2026-12-03"), false);
+    assert.equal(dueOut("2026-11", "2026-12-03"), true);
+    assert.equal(dueOut("2025-12", "2026-01-05"), true);
+    assert.equal(dueOut("", "2026-12-03"), false);
     assert.deepEqual(fromFinMind([{ revenue_year: 2024, revenue_month: 8, revenue: 250866368000 }, { revenue_year: 2024, revenue_month: 9, revenue: 0 }]), [{ ym: "2024-08", v: 250866368000 }]);
     assert.equal(revShort(4823000000), "4.82 B");
     assert.equal(revShort(512340000), "512.3 M");

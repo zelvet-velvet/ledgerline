@@ -66,7 +66,8 @@ export const paintChg = (e: HTMLElement, m: number) => {
     const o = CHGS.get(e);
     if (!o) return;
     const i = Math.min(m, o.c.t.length - 1);
-    o.f.set(o.c.t[i]);
+    // no number yet: the same six cards as "+0.57%", blank but the last, so the label beside them does not move when it comes
+    o.f.set(o.c.t[i] === "-" ? "\u00a0".repeat(5) + "-" : o.c.t[i]);
     e.toggleClass("is-hot", o.c.hot[i]);
     e.toggleClass("is-up", /^\+/.test(o.c.t[i]));   // market mode's marquee colours a rise (CSS scopes it there)
     e.toggleClass("is-ret", o.c.ret[i]);
