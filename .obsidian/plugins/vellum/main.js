@@ -107,12 +107,13 @@ var parseDoc = (source) => {
     if (sl) doc.safeLand = sl;
     frameOfDoc(v, doc);
     coloursOfDoc(v, doc);
+    if (v.build === true) doc.build = true;
     return { doc };
   } catch (e) {
     return { doc: empty, error: `The vellum JSON could not be read: ${e.message}` };
   }
 };
-var serialiseDoc = (d) => `{"id": ${JSON.stringify(d.id)}, "device": ${JSON.stringify(d.device)}, ` + (d.safe ? `"safe": ${JSON.stringify(d.safe)}, ` : "") + (d.safeLand ? `"safeLand": ${JSON.stringify(d.safeLand)}, ` : "") + (d.radius !== void 0 ? `"radius": ${d.radius}, ` : "") + (d.bar ? `"bar": ${JSON.stringify(d.bar)}, ` : "") + (d.colors ? `"colors": ${JSON.stringify(d.colors)}, ` : "") + (d.themes ? `"themes": ${JSON.stringify(d.themes)}, ` : "") + (d.theme ? `"theme": ${JSON.stringify(d.theme)}, ` : "") + `"pages": [
+var serialiseDoc = (d) => `{"id": ${JSON.stringify(d.id)}, "device": ${JSON.stringify(d.device)}, ` + (d.safe ? `"safe": ${JSON.stringify(d.safe)}, ` : "") + (d.safeLand ? `"safeLand": ${JSON.stringify(d.safeLand)}, ` : "") + (d.radius !== void 0 ? `"radius": ${d.radius}, ` : "") + (d.bar ? `"bar": ${JSON.stringify(d.bar)}, ` : "") + (d.colors ? `"colors": ${JSON.stringify(d.colors)}, ` : "") + (d.themes ? `"themes": ${JSON.stringify(d.themes)}, ` : "") + (d.theme ? `"theme": ${JSON.stringify(d.theme)}, ` : "") + (d.build ? `"build": true, ` : "") + `"pages": [
 ` + d.pages.map((p) => "  " + JSON.stringify(p)).join(",\n") + "\n]}";
 var paletteOf = (v) => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return void 0;
@@ -265,10 +266,10 @@ var UI_COLORS = [
   // M + drag: the area, frames, gaps and sizes
   { id: "mock", name: "Mock screens", group: "Signals", vars: ["--vlu-mock"], follow: "var(--color-orange, #ec7500)" },
   // a proposal's frame, tag and name, everywhere it shows
-  { id: "changed", name: "Changed screens", group: "Signals", vars: ["--vlu-changed"], follow: "var(--color-yellow, #e0ac00)" },
-  // a screen the agent changed, waiting for Keep or Undo
-  { id: "edited", name: "Edited screens", group: "Signals", vars: ["--vlu-edited"], follow: "var(--color-green, #08b94e)" }
-  // a screen the user edited since it was built, waiting for the agent
+  { id: "changed", name: "Agent", group: "Signals", vars: ["--vlu-changed"], follow: "var(--color-yellow, #e0ac00)" },
+  // the agent: a screen it changed (waiting for Keep or Undo), its rounds in History
+  { id: "edited", name: "Not built", group: "Signals", vars: ["--vlu-edited"], follow: "var(--color-green, #08b94e)" }
+  // you: a screen you edited since it was built (waiting for the agent), your rounds in History
 ];
 var EDITOR_THEMES = {
   Light: {
@@ -363,8 +364,7 @@ var applyLook = (t, s, o) => {
   if (o.sw) {
     const c = colorOf(t, o.stroke ?? "line"), w = px(o.sw), sd = o.sides || "trbl";
     if (["t", "r", "b", "l"].every((x) => sd.includes(x))) {
-      s.boxShadow = `inset 0 0 0 ${w} ${c}`;
-      s.setProperty("--vl-own", s.boxShadow);
+      s.setProperty("--vl-own", `inset 0 0 0 ${w} ${c}`);
       return;
     }
     const at = { t: `top / 100% ${w}`, b: `bottom / 100% ${w}`, l: `left / ${w} 100%`, r: `right / ${w} 100%` };
@@ -661,6 +661,7 @@ var FolderStore = class {
     if (sl) doc.safeLand = sl;
     frameOfDoc(meta, doc);
     coloursOfDoc(meta, doc);
+    if (meta.build === true) doc.build = true;
     return { doc, error: bad.length ? `Not read (fix the JSON): ${bad.join(", ")}` : void 0 };
   }
   // the change to a screen kept: its copy goes
@@ -725,6 +726,30 @@ var FolderStore = class {
     if (await v.read(m) !== text) await v.modify(m, text);
     this.ownUntil = Date.now() + 1500;
   }
+  // "Built into code" switched: only that field in _doc.json (the rest as it is). Off: the copies waiting in _edited/ go
+  // (to the trash): they are only a record of what to build. On: the record starts from the screens as they are now
+  async setBuild(doc, on) {
+    const v = this.app.vault, m = v.getAbstractFileByPath(`${this.dir}/${DOC}`);
+    if (!(m instanceof import_obsidian2.TFile)) return this.save(doc);
+    this.ownUntil = Date.now() + 2e3;
+    let meta = {};
+    try {
+      meta = JSON.parse(await v.read(m));
+    } catch {
+      meta = { id: doc.id, device: doc.device, order: doc.pages.map((p) => p.id) };
+    }
+    if (on) meta.build = true;
+    else delete meta.build;
+    const text = JSON.stringify(meta, null, 2) + "\n";
+    if (await v.read(m) !== text) await v.modify(m, text);
+    await this.built([...this.edits.keys()]);
+    this.ownUntil = Date.now() + 1500;
+  }
+  // when a copy was made: the agent's change (_before/) or your first edit since the last build (_edited/)
+  since(path) {
+    const f = this.app.vault.getAbstractFileByPath(path);
+    return f instanceof import_obsidian2.TFile ? f.stat.ctime : 0;
+  }
   async save(doc) {
     const v = this.app.vault;
     this.ownUntil = Date.now() + 2e3;
@@ -742,10 +767,10 @@ var FolderStore = class {
       const f = v.getAbstractFileByPath(path);
       if (f instanceof import_obsidian2.TFile) was.set(id, await v.read(f));
     }
-    const gone = (id) => this.edits.get(id) && this.built([id]);
+    const gone = (id) => this.edits.get(id) && this.built([id]), track = !!doc.build;
     for (const p of doc.pages) {
       const path = target.get(p.id), f = v.getAbstractFileByPath(path), text = pageText(p), old = was.get(p.id), e = this.edits.get(p.id);
-      if (old !== text && (old === void 0 || tidy(old) !== text)) {
+      if (track && old !== text && (old === void 0 || tidy(old) !== text)) {
         if (!e) await this.editCopy(p.id, path, p.name, old ?? JSON.stringify({ id: p.id, name: p.name, new: true }) + "\n", old === void 0 ? "new" : "edited");
         else if (e.kind !== "new" && tidy(e.text) === text) await gone(p.id);
         else {
@@ -761,7 +786,7 @@ var FolderStore = class {
       if (taken.has(path)) continue;
       const f = v.getAbstractFileByPath(path);
       const id = [...this.files].find(([, q]) => q === path)?.[0];
-      if (id && !doc.pages.some((p) => p.id === id)) {
+      if (track && id && !doc.pages.some((p) => p.id === id)) {
         const e = this.edits.get(id), old = was.get(id);
         if (e?.kind === "new") await gone(id);
         else if (!e && old !== void 0) await this.editCopy(id, path, parseDoc(`{"pages": [${old}]}`).doc.pages[0]?.name ?? id, old, "removed");
@@ -770,7 +795,7 @@ var FolderStore = class {
       if (f instanceof import_obsidian2.TFile) await this.app.fileManager.trashFile(f);
     }
     this.files = target;
-    const meta = JSON.stringify({ id: doc.id, device: doc.device, safe: doc.safe, safeLand: doc.safeLand, radius: doc.radius, bar: doc.bar, colors: doc.colors, themes: doc.themes, theme: doc.theme, order: doc.pages.map((p) => p.id) }, null, 2) + "\n";
+    const meta = JSON.stringify({ id: doc.id, device: doc.device, safe: doc.safe, safeLand: doc.safeLand, radius: doc.radius, bar: doc.bar, colors: doc.colors, themes: doc.themes, theme: doc.theme, build: doc.build || void 0, order: doc.pages.map((p) => p.id) }, null, 2) + "\n";
     const m = v.getAbstractFileByPath(`${this.dir}/${DOC}`);
     if (m instanceof import_obsidian2.TFile) {
       if (await v.read(m) !== meta) await v.modify(m, meta);
@@ -845,6 +870,51 @@ function describeEdit(was, now) {
   blocks(was.blocks, now.blocks, "", out);
   if (was.land || now.land) blocks(was.land, now.land, "landscape, ", out);
   marks(was.marks, now.marks, out);
+  return out;
+}
+var KIND = { x: "moved", y: "moved", dx: "moved", dy: "moved", g: "moved", w: "resized", h: "resized", fill: "colour", stroke: "colour", color: "colour", bg: "colour", sw: "outline", r: "corners", sides: "outline", v: "text", size: "font", wt: "font", font: "font", ls: "font", lh: "font", upper: "font", name: "renamed", name2: "renamed", src: "picture", fit: "picture", pos: "picture", op: "opacity", lock: "locked", bleed: "bleed" };
+var kinds = (a, b, skip, into) => {
+  for (const k of /* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])) if (!skip.includes(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k])) into.add(KIND[k] ?? "settings");
+};
+function itemKinds(was = [], now = [], into) {
+  const old = new Map(was.map((x, i) => [keyOf(x, i), x])), cur = new Map(now.map((x, i) => [keyOf(x, i), x]));
+  let add = 0, rem = 0;
+  for (const [k, it] of cur) {
+    const o = old.get(k);
+    if (!o) {
+      add++;
+      continue;
+    }
+    kinds(o, it, ["items", "id"], into);
+    if (o.items || it.items) itemKinds(o.items, it.items, into);
+  }
+  for (const k of old.keys()) if (!cur.has(k)) rem++;
+  if (add) into.add(add === 1 ? "an item added" : `${add} items added`);
+  if (rem) into.add(rem === 1 ? "an item removed" : `${rem} items removed`);
+}
+function summarise(was, now) {
+  const out = [], sc = /* @__PURE__ */ new Set();
+  kinds(was, now, ["blocks", "land", "marks", "id"], sc);
+  if (sc.size) out.push(`Screen: ${[...sc].join(", ")}`);
+  for (const [layout, a, b] of [["", was.blocks, now.blocks], ["Landscape, ", was.land, now.land]]) {
+    const old = new Map((a ?? []).map((x) => [x.id, x]));
+    for (const bl of b ?? []) {
+      const o = old.get(bl.id);
+      if (!o) {
+        out.push(`${layout}${bl.name}: added`);
+        continue;
+      }
+      const s = /* @__PURE__ */ new Set();
+      kinds(o, bl, ["items", "id"], s);
+      itemKinds(o.items, bl.items, s);
+      if (s.size) out.push(`${layout}${bl.name}: ${[...s].join(", ")}`);
+    }
+    for (const o of a ?? []) if (!(b ?? []).some((x) => x.id === o.id)) out.push(`${layout}${o.name}: removed`);
+  }
+  const mw = (was.marks ?? []).length, mn = (now.marks ?? []).length;
+  if (mn > mw) out.push(mn - mw === 1 ? "A note added" : `${mn - mw} notes added`);
+  else if (mn < mw) out.push(mw - mn === 1 ? "A note removed" : `${mw - mn} notes removed`);
+  else if (JSON.stringify(was.marks ?? []) !== JSON.stringify(now.marks ?? [])) out.push("Notes changed");
   return out;
 }
 
@@ -1256,7 +1326,7 @@ var setMeasure = (c) => {
 var ovlGrid = 0;
 var grid = () => Math.max(1, ovlGrid || snap.grid || 1);
 var ovls = /* @__PURE__ */ new Map();
-var EDIT_DEFAULT = { arrow: 1, hold: true, markSize: 11, labelSize: 11, noteW: 0, noteStack: true };
+var EDIT_DEFAULT = { arrow: 1, hold: true, markSize: 11, labelSize: 11, noteW: 0, noteStack: true, agentName: "", agentIcon: "bot", youIcon: "hammer" };
 var editCfg = { ...EDIT_DEFAULT };
 var setEdit = (c) => {
   editCfg = c;
@@ -1265,8 +1335,10 @@ var KEY_ACTIONS = [
   { id: "edit", name: "Edit", desc: "Frames and safe areas", icon: "pencil", key: "1" },
   { id: "show", name: "Show", desc: "The screen alone", icon: "play", key: "2" },
   { id: "map", name: "Map", desc: "Every screen as a tree", icon: "network", key: "3" },
-  { id: "screens", name: "Screens list", desc: "Open or close the list on the left", icon: "sidebar-left", key: "[" },
-  { id: "panel", name: "Settings panel", desc: "Open or close the panel on the right, in Edit", icon: "sidebar-right", key: "]" },
+  { id: "prev", name: "Previous screen", desc: "In Edit and Show, as the screens list goes", icon: "chevron-up", key: "T" },
+  { id: "next", name: "Next screen", desc: "In Edit and Show, as the screens list goes", icon: "chevron-down", key: "G" },
+  { id: "screens", name: "Screens list", desc: "Open or close the list on the left; [ too", icon: "sidebar-left", key: "Q" },
+  { id: "panel", name: "Settings panel", desc: "Open or close the panel on the right, in Edit; ] too", icon: "sidebar-right", key: "E" },
   { id: "save", name: "Save", desc: "Write the screens to their files", icon: "save", key: "Mod+S" },
   { id: "undo", name: "Undo", desc: "", icon: "undo-2", key: "Mod+Z" },
   { id: "redo", name: "Redo", desc: "Mod+Y too", icon: "redo-2", key: "Mod+Shift+Z" },
@@ -1276,17 +1348,19 @@ var KEY_ACTIONS = [
   { id: "group", name: "Group", desc: "The chosen items, in one block", icon: "group", key: "Mod+G" },
   { id: "ungroup", name: "Ungroup", desc: "A group's items back in the block", icon: "ungroup", key: "Mod+Shift+G" },
   { id: "measure", name: "Measure", desc: "Hold and drag an area: sizes and gaps; press again to clear", icon: "ruler", key: "M" },
+  { id: "history", name: "History", desc: "What the agent changed, and your edits not built yet", icon: "history", key: "Tab" },
   { id: "before", name: "Before the change", desc: "Hold: a screen the agent changed, as it was", icon: "history", key: "B" },
   { id: "fit", name: "Fit", desc: "Fit to the window; in the Map, Fit or Full", icon: "scan", key: "F" },
   { id: "note", name: "Note or area", desc: "Click: a note; drag: an area", icon: "message-square-plus", key: "N" },
   { id: "notes", name: "Show the notes", desc: "Or hide them", icon: "message-square", key: "Shift+N" },
-  { id: "overlay", name: "Show the overlay", desc: "Or hide it", icon: "grid-3x3", key: "Mod+'" },
+  { id: "overlay", name: "Show the overlay", desc: "Or hide it", icon: "layout-grid", key: "Mod+'" },
   { id: "bars", name: "Hide the bars", desc: "Or show them; in full screen, leaves it", icon: "panel-top", key: "Mod+." }
 ];
 var FIXED_KEYS = [
   ["Esc", "Let go, one level at a time; never closes the editor"],
   ["Delete", "Delete what is chosen"],
   ["Arrows", "Move what is chosen by 1; Shift: by the grid"],
+  ["W A S D", "As the arrows, everywhere they work (unless one is set as a key above)"],
   ["Alt+drag", "Measure, as the Measure key; Alt during a drag: no snapping"],
   ["\u2190 \u2192", "In Show: the previous or next screen"],
   ["Arrows, Enter", "In the Map: the screen beside, above or below (its row, the one it opens from, the first it opens); Enter opens it"],
@@ -1325,15 +1399,78 @@ var designOf = (s) => {
   for (const p of d.pages) delete p.marks;
   return JSON.stringify(d);
 };
+var remoteOf = (w) => {
+  try {
+    return w.require?.("electron").remote ?? null;
+  } catch {
+    return null;
+  }
+};
+var PLACE = "vellum:winAt";
+var keepPlace = (pop) => {
+  if (pop === window || import_obsidian3.Platform.isMobile) return;
+  let own = null;
+  try {
+    own = remoteOf(pop)?.getCurrentWindow() ?? null;
+  } catch {
+  }
+  if (!own) return;
+  const w = own;
+  let t = 0;
+  const save = () => {
+    window.clearTimeout(t);
+    t = window.setTimeout(() => {
+      try {
+        if (!w.isDestroyed()) setLocal(PLACE, JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() }));
+      } catch {
+      }
+    }, 400);
+  };
+  for (const ev of ["resize", "move", "maximize", "unmaximize"]) try {
+    w.on(ev, save);
+  } catch {
+  }
+};
+var placeOf = () => {
+  let p = null;
+  try {
+    p = JSON.parse(getLocal(PLACE) ?? "null");
+  } catch {
+    return null;
+  }
+  if (!p || !(p.width > 200 && p.height > 150)) return null;
+  return p;
+};
+var zoomOk;
+var zoomWorks = (doc) => {
+  if (zoomOk === void 0) {
+    const o = doc.body.createDiv({ cls: "vl-zoomtest" });
+    zoomOk = Math.round(o.getBoundingClientRect().width) === 200 && o.offsetWidth === 100;
+    o.remove();
+  }
+  return zoomOk;
+};
+var scaleTo = (el, k) => {
+  if (zoomWorks(el.doc)) el.setCssStyles({ zoom: String(k), transform: "" });
+  else el.setCssStyles({ transform: `scale(${k})`, zoom: "" });
+};
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 6e4);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 24 * 60) return `${Math.round(m / 60)} h ago`;
+  return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" });
+}
+var lineIcon = (l) => /colour/.test(l) ? "palette" : /moved/.test(l) ? "move" : /resized/.test(l) ? "scaling" : /text|font/.test(l) ? "type" : /added/.test(l) ? "plus" : /removed|Deleted/.test(l) ? "minus" : /note/i.test(l) ? "message-square" : /renamed/.test(l) ? "pencil" : /New screen/.test(l) ? "file-plus" : "pencil-line";
 var colourUses = (d, name, to, at) => {
   let n = 0;
-  const screens = /* @__PURE__ */ new Set(), kinds = {};
+  const screens = /* @__PURE__ */ new Set(), kinds2 = {};
   const hit = (o, keys, page, el) => {
     const r = o;
     for (const [k, kind, def] of keys) {
       if ((r[k] ?? def) !== name) continue;
       n++;
-      kinds[kind] = (kinds[kind] ?? 0) + 1;
+      kinds2[kind] = (kinds2[kind] ?? 0) + 1;
       if (page) {
         screens.add(page);
         if (el) at?.(page, el, k === "fill" && kind !== "Lines");
@@ -1354,7 +1491,7 @@ var colourUses = (d, name, to, at) => {
   for (const p of d.pages) {
     if ((bgOf(d.pages, p) ?? "paper") === name) {
       n++;
-      kinds.Screens = (kinds.Screens ?? 0) + 1;
+      kinds2.Screens = (kinds2.Screens ?? 0) + 1;
       screens.add(p.id);
       at?.(p.id, {}, true);
     }
@@ -1365,7 +1502,7 @@ var colourUses = (d, name, to, at) => {
     }
     for (const m of p.marks ?? []) hit(m, [["color", "Notes"]], p.id);
   }
-  return { n, screens: screens.size, kinds: COLOUR_KINDS.filter((k) => kinds[k]).map((k) => `${k} ${kinds[k]}`).join(" \xB7 ") };
+  return { n, screens: screens.size, kinds: COLOUR_KINDS.filter((k) => kinds2[k]).map((k) => `${k} ${kinds2[k]}`).join(" \xB7 ") };
 };
 var outerBoxes = (bs) => bs.filter((b) => !bs.some((a) => insideBox(b, a)));
 var shiftMarks = (gm, ox, oy) => gm.map((g) => {
@@ -1406,6 +1543,9 @@ var VellumWindow = class extends import_obsidian3.ItemView {
   constructor() {
     super(...arguments);
     this.key = "";
+    // its window keeps to the editor: a note or anything else opened there (a link, the quick switcher, a tab dragged in)
+    // goes to Obsidian's main window, as it was (scrolled where it was), and shows there; an empty new tab just closes
+    this.moving = false;
   }
   getViewType() {
     return VIEW;
@@ -1444,8 +1584,39 @@ var VellumWindow = class extends import_obsidian3.ItemView {
   }
   async onOpen() {
     this.registerEvent(this.app.workspace.on("layout-change", () => {
+      void this.alone();
       if (this.frame()) editors.get(this.key)?.drawBar();
     }));
+  }
+  async alone() {
+    const w = this.containerEl.win, ws = this.app.workspace;
+    if (w === window || import_obsidian3.Platform.isMobile || this.moving) return;
+    const others = [];
+    ws.iterateAllLeaves((l) => {
+      if (l !== this.leaf && l.view.containerEl.win === w) others.push(l);
+    });
+    if (!others.length) return;
+    this.moving = true;
+    try {
+      let last = null;
+      for (const l of others) {
+        const st = l.getViewState(), es = l.getEphemeralState();
+        if (st.type === "empty") {
+          l.detach();
+          continue;
+        }
+        const into = ws.getMostRecentLeaf(ws.rootSplit);
+        if (into) ws.setActiveLeaf(into, { focus: false });
+        const nl = into ? ws.getLeaf("tab") : ws.createLeafInParent(ws.rootSplit, 0);
+        if (nl.view.containerEl.win !== window) continue;
+        await nl.setViewState({ ...st, active: true }, es);
+        l.detach();
+        last = nl;
+      }
+      if (last) await ws.revealLeaf(last);
+    } finally {
+      this.moving = false;
+    }
   }
   // Vellum alone in its window: Obsidian's tab bar and the view's back / forward row are hidden and the editor's top bar
   // is the window's bar (it drags the window, with its own window buttons when Obsidian draws the frame). Another tab
@@ -1616,6 +1787,19 @@ var Editor = class {
     // ---- the app's colours window (from the button in the top bar): its themes, which one it opens in, and each colour
     // name's value in the theme on show (or in the app's one palette). Edits are the doc's (undo, Save); choosing a theme
     // to look at is not. Esc, the ✕ or a click outside closes it
+    // ---- History: one window for what waits on someone. From the agent: screens it changed (their copies in _before/),
+    // each kept or undone by you. Not built yet (an app built into code only): screens you changed since the agent last
+    // built the app (their copies in _edited/), copied for the agent, then marked built. Mocks: options to choose from.
+    // Each says when, and what changed (as the agent reads it)
+    // ---- History: what waits on someone, as rounds: the screens the agent changed at about the same time (yours to keep
+    // or undo), and the screens you changed since the app was last built (an app built into code: the agent's to build).
+    // Each round is one card: who, when, what changed in plain words (the same change on every screen said once), its
+    // screens, and its buttons for all of them; One by one opens each screen in the stage, its changed blocks ringed.
+    // A window of its own over the stage: dragged by its title bar, kept where it was put; Tab or Esc closes it
+    this.histOpen = false;
+    this.histWin = null;
+    this.histOff = null;
+    this.histStep = null;
     this.lookOpen = false;
     this.lookWin = null;
     this.lookOff = null;
@@ -1644,6 +1828,8 @@ var Editor = class {
     this.mapCache = null;
     this.mapRun = 0;
     this.mapAhead = 0;
+    // the Map built again on next show; its drawn screens are kept for the new one (getMap)
+    this.mapPrev = null;
     this.mapPick = (p) => {
       this.setView({ page: p.id });
       this.setMode("edit");
@@ -1655,6 +1841,10 @@ var Editor = class {
     this.ptr = null;
     // the pointer, last seen over the editor
     this.ptrDown = false;
+    // the arrow keys: a run of moves is one undo step. A press joins the run when the same thing is chosen, the last press
+    // was under a second ago and nothing else made a step since (a held key: one run). A run starts only from a press
+    // that made a step, so nothing is left out of undo
+    this.nudgeRun = null;
     this.keepTop = 0;
     // while dragging: only the numbers change (the panel stays as it is)
     this.liveText = /* @__PURE__ */ new Map();
@@ -1967,15 +2157,65 @@ var Editor = class {
     window.setTimeout(() => h.addClass("is-out"), 1800);
     window.setTimeout(() => h.remove(), 2200);
   }
-  undo() {
-    this.step(this.past, this.future, true);
+  undo(n = 1) {
+    for (let i = 0; i < n; i++) this.step(this.past, this.future, true, i === n - 1);
   }
-  redo() {
-    this.step(this.future, this.past, false);
+  redo(n = 1) {
+    for (let i = 0; i < n; i++) this.step(this.future, this.past, false, i === n - 1);
+  }
+  // Undo or Redo: a click takes one step; held (or a right-click), the list of its steps, newest first, each named for
+  // what it changed: a pick goes back (or forward) to it
+  histBtn(parent, redo) {
+    const list = redo ? this.future : this.past, name = redo ? "Redo" : "Undo";
+    let held = false, t = 0;
+    const x = this.btn(parent, redo ? "redo-2" : "undo-2", `${name} (${keyText(keyOf2(redo ? "redo" : "undo"))}); hold for the list`, () => {
+      if (held) held = false;
+      else if (redo) this.redo();
+      else this.undo();
+    }, !list.length);
+    const open = () => {
+      window.clearTimeout(t);
+      if (!list.length) return;
+      held = true;
+      const m = new import_obsidian3.Menu().setNoIcon(), MAX = 30;
+      const at = (i) => i === list.length ? this.snap() : list[i];
+      for (let k = 0; k < Math.min(MAX, list.length); k++) {
+        const i = list.length - 1 - k, s = list[i], other = at(i + 1), [a, b] = redo ? [other, s] : [s, other];
+        const label2 = stepName(parseSnap(a), parseSnap(b), s.startsWith(BACK), redo);
+        m.addItem((it) => it.setTitle(label2).onClick(() => {
+          if (redo) this.redo(k + 1);
+          else this.undo(k + 1);
+        }));
+      }
+      if (list.length > MAX) m.addItem((it) => it.setTitle(`${list.length - MAX} older`).setDisabled(true));
+      const out = (ev) => {
+        if (!ev.target?.closest(".menu")) m.hide();
+      };
+      x.doc.addEventListener("pointerdown", out, true);
+      m.onHide(() => x.doc.removeEventListener("pointerdown", out, true));
+      const r = x.getBoundingClientRect();
+      m.showAtPosition({ x: r.left, y: r.bottom + 4 }, x.doc);
+      const dom = m.dom;
+      const unlit = () => dom?.querySelectorAll(".menu-item.selected").forEach((e) => e.removeClass("selected"));
+      unlit();
+      dom?.addEventListener("mouseleave", unlit);
+    };
+    x.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      held = false;
+      window.clearTimeout(t);
+      t = window.setTimeout(open, 450);
+    });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) x.addEventListener(ev, () => window.clearTimeout(t));
+    x.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (!held) open();
+    });
+    return x;
   }
   // one step from `from` (pushed onto `to`): the design as it was; the marks and colours as they are now, except a
   // delete's step: undone, what it deleted comes back; redone, it is deleted again
-  step(from, to, undo) {
+  step(from, to, undo, show = true) {
     const s = from.pop();
     if (!s) return;
     const back = s.startsWith(BACK), d = JSON.parse(back ? s.slice(BACK.length) : s), cur = this.doc;
@@ -1996,14 +2236,18 @@ var Editor = class {
       else delete d.colors;
       if (Object.keys(themes).length) d.themes = themes;
       else delete d.themes;
+      if (cur.build) d.build = true;
+      else delete d.build;
       const theme = cur.theme ?? (back ? d.theme : void 0);
       if (theme) d.theme = theme;
       else delete d.theme;
     }
     this.doc = d;
-    this.fixSel();
-    this.draftPut();
-    this.draw();
+    if (show) {
+      this.fixSel();
+      this.draftPut();
+      this.draw();
+    }
   }
   save() {
     if (this.store) {
@@ -2011,7 +2255,7 @@ var Editor = class {
       st.save(out).then(() => {
         this.saved = text2;
         if (this.beforeKey() !== ek) {
-          this.mapCache = null;
+          this.dropMap();
           this.draw();
         }
         this.draftPut();
@@ -2055,7 +2299,7 @@ var Editor = class {
     const was = this.beforeKey(), { doc } = await this.store.load(), text = serialiseDoc(doc);
     if (text === this.saved) {
       if (this.beforeKey() !== was) {
-        this.mapCache = null;
+        this.dropMap();
         this.drawCard();
         if (this.root?.isConnected) this.draw();
       }
@@ -2084,15 +2328,15 @@ var Editor = class {
   }
   // ---- the user's edits waiting to be built: a screen edited since it was built has its copy in _edited/ (the store reads them)
   edited(p) {
-    return !!this.store?.edits.has(p.id);
+    return !!this.doc.build && !!this.store?.edits.has(p.id);
   }
   edits() {
-    return [...this.store?.edits.entries() ?? []].map(([id, e]) => ({ id, ...e }));
+    return this.doc.build ? [...this.store?.edits.entries() ?? []].map(([id, e]) => ({ id, ...e })) : [];
   }
   // what changed: each screen edited since it was built (its copy against the screen now), facts only: what to do with
   // them is the user's to say, and the agent guide's
-  copyEdits(at) {
-    const st = this.store, l = this.edits();
+  copyEdits(at, only) {
+    const st = this.store, l = this.edits().filter((e) => !only || only.includes(e.id));
     if (!st || !l.length) return;
     const file = (path) => path ?? "";
     const parts = l.map((e) => {
@@ -2112,7 +2356,7 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
   async markBuilt(ids) {
     if (!this.store) return;
     await this.store.built(ids);
-    this.mapCache = null;
+    this.dropMap();
     this.draw();
     this.hint(ids.length > 1 ? `${ids.length} screens marked as built` : "Marked as built");
   }
@@ -2125,9 +2369,9 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
   async keepChange(ids) {
     if (!this.store) return;
     for (const id of ids) await this.store.keep(id);
-    this.mapCache = null;
+    this.dropMap();
     this.draw();
-    this.hint(ids.length > 1 ? `Kept ${ids.length} changes` : "Change kept");
+    this.hint(ids.length > 1 ? `Accepted ${ids.length} changes` : "Accepted");
   }
   // undone: the copy goes back as the screen's file and the folder is read again. Not over unsaved work here: that
   // would be offered back with the agent's version in it
@@ -2138,10 +2382,10 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
       return;
     }
     await this.store.restore(p.id);
-    this.mapCache = null;
+    this.dropMap();
     await this.outside();
     this.draw();
-    this.hint(`${p.name}: back as it was`);
+    this.hint(`${p.name}: reverted`);
   }
   // the review button: the next changed screen after the one open, opened in Edit
   nextChange() {
@@ -2295,7 +2539,7 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     const phone = scr.parentElement;
     phone.querySelector(":scope > .vl-marks")?.remove();
     const layer = phone.createDiv({ cls: "vl-marks" });
-    Object.assign(layer.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform });
+    Object.assign(layer.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform, zoom: scr.style.zoom });
     for (const m of this.marksOf(p)) {
       const on = this.sel?.mark === m.id;
       const el = layer.createDiv({ cls: `vl-mark is-${m.kind}` + (on ? " is-on" : ""), attr: { "data-mark": m.id } });
@@ -2735,14 +2979,54 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
       raise(w.contentEl.win);
       return;
     }
-    const leaf = this.plugin.app.workspace.openPopoutLeaf({ size: { width: 1280, height: 880 } });
-    void leaf.setViewState({ type: VIEW, active: true, state: { key } }).then(() => {
-      const ew = leaf.view.containerEl.win.electronWindow;
+    const sc = window.screen, SW = sc.availWidth || 1280, SH = sc.availHeight || 880;
+    const first = { x: Math.round((sc.availLeft ?? 0) + SW * 0.1), y: Math.round((sc.availTop ?? 0) + SH * 0.1), width: Math.round(SW * 0.8), height: Math.round(SH * 0.8), max: false };
+    const kept = placeOf() ?? first, w0 = Math.min(kept.width, SW), h0 = Math.min(kept.height, SH);
+    const at = { x: Math.round((sc.availLeft ?? 0) + (SW - w0) / 2), y: Math.round((sc.availTop ?? 0) + (SH - h0) / 2), width: w0, height: h0, max: kept.max }, max = at.max;
+    const leaf = this.plugin.app.workspace.openPopoutLeaf({ size: max ? { width: SW, height: SH } : { width: at.width, height: at.height } });
+    const win = leaf.getContainer().win;
+    const ew = win !== window ? win.electronWindow : void 0;
+    const op = (o) => {
       try {
-        ew?.maximize?.();
+        ew?.setOpacity?.(o);
       } catch {
       }
-    });
+    };
+    op(0);
+    try {
+      if (max) ew?.maximize?.();
+      else ew?.setBounds?.({ x: at.x, y: at.y, width: at.width, height: at.height });
+    } catch {
+    }
+    let shown = false;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      window.clearTimeout(late);
+      let k = 0;
+      const step = () => {
+        k++;
+        op(Math.min(1, k / 8));
+        if (k < 8) window.setTimeout(step, 20);
+      };
+      step();
+    };
+    const late = window.setTimeout(show, 2e3);
+    const settle = () => {
+      let w02 = -1, h02 = -1, same = 0, n = 0;
+      const tick = () => {
+        if (shown) return;
+        const ok = !max || !ew?.isMaximized || ew.isMaximized();
+        if (ok && win.innerWidth === w02 && win.innerHeight === h02) same++;
+        else same = 0;
+        w02 = win.innerWidth;
+        h02 = win.innerHeight;
+        if (same >= 3 || ++n > 90) win.requestAnimationFrame(() => win.requestAnimationFrame(show));
+        else win.requestAnimationFrame(tick);
+      };
+      win.requestAnimationFrame(tick);
+    };
+    void leaf.setViewState({ type: VIEW, active: true, state: { key } }).then(settle, show);
   }
   mount(container) {
     this.escOff?.();
@@ -2752,6 +3036,7 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     if (pop) container.empty();
     const R = this.root = container.createDiv({ cls: "vl vl-ws" + (import_obsidian3.Platform.isMobile ? " is-phone" : "") + (pop ? " is-pop" : ""), attr: { tabindex: "-1" } });
     this.paint(R);
+    if (pop) keepPlace(R.win);
     let inside = true;
     const onDown = (e) => {
       if (!R.isConnected) return R.win.removeEventListener("pointerdown", onDown, true);
@@ -2837,11 +3122,14 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     for (const t of ["mousedown", "mouseup", "auxclick"]) R.addEventListener(t, back, true);
     {
       let raf = 0;
-      new ResizeObserver(() => {
+      new R.win.ResizeObserver(() => {
         if (!R.isConnected) return;
         window.cancelAnimationFrame(raf);
         raf = window.requestAnimationFrame(() => {
-          if ((this.v.fit || this.v.map && this.v.mapFit !== false) && this.pending === null) this.drawPages();
+          if ((this.v.fit || this.v.map && this.v.mapFit !== false) && this.pending === null) {
+            this.drawPages();
+            if (this.v.fit) this.centreSoon();
+          }
         });
       }).observe(R);
     }
@@ -2858,10 +3146,19 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     this.drawCard();
   }
   // its own tab or window closes with it (an empty one would be left on a phone too); over the app, it only goes
+  // its window: gone at once (see-through first, so it isn't seen emptying)
   closeWs() {
     const w = windows.get(this.draftKey());
-    if (w && this.root && w.contentEl.contains(this.root)) w.leaf.detach();
-    else this.unmount();
+    if (!w || !this.root || !w.contentEl.contains(this.root)) {
+      this.unmount();
+      return;
+    }
+    const win = w.contentEl.win;
+    if (win !== window) try {
+      win.electronWindow?.setOpacity?.(0);
+    } catch {
+    }
+    w.leaf.detach();
   }
   draw() {
     const R = this.root;
@@ -2883,6 +3180,16 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     });
     const mid = body.createDiv({ cls: "vl-mid" });
     this.wall = mid.createDiv({ cls: "vl-stage" });
+    {
+      let sraf = 0;
+      this.wall.addEventListener("scroll", () => {
+        if (!sraf) sraf = this.wall.win.requestAnimationFrame(() => {
+          sraf = 0;
+          const sc = this.wall.querySelector(".vl-page .vl-screen");
+          if (sc && !this.v.map && !zoomWorks(sc.doc)) crisp(sc, this.v.zoom);
+        });
+      }, { passive: true });
+    }
     let wf = 1, wat = { x: 0, y: 0 }, wraf = 0;
     this.wall.addEventListener("wheel", (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -2946,6 +3253,7 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     this.side = import_obsidian3.Platform.isMobile ? R : body;
     this.drawPanel();
     this.drawPages();
+    if (this.histOpen) this.drawHistory();
     if (was && was.key === this.camKey()) {
       this.wall.scrollLeft = was.l;
       this.wall.scrollTop = was.t;
@@ -2957,16 +3265,17 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
   // screen already); back in Edit it comes back as it was
   setMode(m) {
     const wasEdit = !this.v.show && !this.v.map;
+    const was = this.v.map ? "map" : this.v.show ? "show" : "edit";
     if (m !== "edit" && wasEdit && !import_obsidian3.Platform.isMobile) this.setView({ railShow: this.v.rail, rail: false });
     if (m === "edit" && !wasEdit && this.v.railShow !== void 0) this.setView({ rail: this.v.railShow, railShow: void 0 });
     const toMap = m === "map" && !this.v.map;
     this.setView({ show: m === "show", map: m === "map" });
     if (m !== "edit") this.sel = null;
     if (toMap) this.setView({ mapFit: true });
-    const toEdit = m === "edit" && !wasEdit;
-    if (toEdit) this.setView({ fit: true });
+    const fitted = m !== "map" && m !== was;
+    if (fitted) this.setView({ fit: true });
     this.draw();
-    if (toEdit) this.centreSoon();
+    if (fitted) this.centreSoon();
   }
   // Fit in the Map: the chosen screen's row as tall as the window allows, its
   // link above and its name under it, some room round it, then centred where the tree lets it (its edges stop the scroll)
@@ -3009,18 +3318,28 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     return Math.min(MAPMAX * this.mapRef(), Math.max(2, tw));
   }
   mapToCurrent() {
-    const w = this.wall, t0 = w?.querySelector(".vl-thumb.is-on .vl-tphone");
-    if (!w || !t0) return;
-    const PILL = 64, LINK = 20, NAME = 46, ROOM = 24;
-    const want = w.clientHeight - PILL - LINK - NAME - 2 * ROOM, h0 = t0.getBoundingClientRect().height;
+    const w = this.wall;
+    if (!w || !this.mapSpan()) return;
+    const PILL = 64, ROOM = 24, want = w.clientHeight - PILL - 2 * ROOM;
     this.setView({ mapFit: false });
-    if (h0 > 0 && want > 40 && Math.abs(want - h0) > 1) {
-      this.setView({ mapTW: this.mapClamp(Math.floor(this.mapW() * (want / h0) * 10) / 10) });
+    for (let i = 0; i < 3; i++) {
+      const sp = this.mapSpan();
+      if (!sp || sp.h <= 0 || want <= 40 || Math.abs(want - sp.h) <= 1) break;
+      this.setView({ mapTW: this.mapClamp(Math.floor(this.mapW() * (want / sp.h) * 10) / 10) });
       if (this.mapLay) this.mapLay(this.mapW());
       else this.drawPages();
     }
     this.drawZoom();
     this.mapCentre();
+  }
+  // the chosen screen's row on the monitor: from its link label (the way to it, over it) to its name under it
+  mapSpan() {
+    const w = this.wall, t = w?.querySelector(".vl-thumb.is-on"), ph = t?.querySelector(".vl-tphone");
+    if (!w || !t || !ph) return null;
+    const r = ph.getBoundingClientRect(), nm = t.querySelector(".vl-tname")?.getBoundingClientRect();
+    const id = this.current()?.id, lk = id ? w.querySelector(`.vl-maplink[data-page="${id}"]`)?.getBoundingClientRect() : void 0;
+    const top = Math.min(r.top, lk && lk.height ? lk.top : r.top), bottom = Math.max(r.bottom, nm && nm.height ? nm.bottom : r.bottom);
+    return { top, bottom, h: bottom - top };
   }
   // the chosen screen in the middle of the window, clear of the pill; the map gets half a window of room on every side,
   // so a screen in the top row or at an edge comes to the middle too (Full takes it away)
@@ -3029,9 +3348,9 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     if (!t) return;
     const m = w.querySelector(".vl-map");
     if (m) m.style.padding = `${Math.round(w.clientHeight / 2)}px ${Math.round(w.clientWidth / 2)}px`;
-    const PILL = 64, r = t.getBoundingClientRect(), s = w.getBoundingClientRect();
+    const PILL = 64, r = t.getBoundingClientRect(), s = w.getBoundingClientRect(), sp = this.mapSpan() ?? { top: r.top, h: r.height };
     w.scrollLeft += r.left + r.width / 2 - (s.left + s.width / 2);
-    w.scrollTop += r.top + r.height / 2 - (s.top + (s.height - PILL) / 2);
+    w.scrollTop += sp.top + sp.h / 2 - (s.top + (s.height - PILL) / 2);
   }
   // full screen: the editor alone on the monitor; Esc (with nothing chosen) or the button leaves, and the sides come back
   // as they were
@@ -3045,13 +3364,17 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     const off2 = () => {
       if (this.full()) return;
       d.removeEventListener("fullscreenchange", off2);
-      this.setView({ rail, panel });
-      if (this.root === R) this.draw();
+      this.setView({ rail, panel, ...this.v.map ? {} : { fit: true } });
+      if (this.root === R) {
+        this.draw();
+        this.centreSoon();
+      }
     };
     R.requestFullscreen().then(() => {
       d.addEventListener("fullscreenchange", off2);
       this.setView({ rail: false, panel: false, fit: true });
       this.draw();
+      this.centreSoon();
     }, () => new import_obsidian3.Notice("Vellum: full screen is not available here"));
   }
   // the bars hidden: by the button, or in full screen in Show (the screen alone); Edit and Map keep their tools
@@ -3067,9 +3390,10 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     if (!on) this.setView({ bars: false, sides: { rail, panel, fit, zoom }, fit: true, ...import_obsidian3.Platform.isMobile ? {} : { rail: false, panel: false } });
     else {
       const sd = this.v.sides;
-      this.setView({ bars: true, sides: void 0, ...sd ?? {} });
+      this.setView({ bars: true, sides: void 0, ...sd ?? {}, fit: true });
     }
     this.draw();
+    this.centreSoon();
   }
   camKey() {
     const v = this.v;
@@ -3170,12 +3494,12 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
       }
     }
     const r = b.createDiv({ cls: "vl-tr" });
-    const nch = this.changes().length;
-    if (nch) {
-      const rv = r.createEl("button", { cls: "vl-review", attr: { "aria-label": "Open the next changed screen: keep or undo it in its panel" } });
-      (0, import_obsidian3.setIcon)(rv.createSpan(), "git-compare");
-      rv.createSpan({ cls: "vl-rvt", text: `${nch} ${nch === 1 ? "change" : "changes"} to review` });
-      rv.addEventListener("click", () => this.nextChange());
+    {
+      const nch = this.changes().length, ned = this.edits().length;
+      const hb = r.createEl("button", { cls: "vl-review vl-histbtn" + (nch ? "" : ned ? " is-edited" : " is-quiet") + (this.histOpen ? " is-on" : ""), attr: { "aria-label": `History: what the agent changed, and your edits not built yet (${keyText(keyOf2("history"))})` } });
+      (0, import_obsidian3.setIcon)(hb.createSpan(), "history");
+      if (nch || ned) hb.createSpan({ cls: "vl-rvt", text: nch ? `${nch} from the agent` : `${ned} not built` });
+      hb.addEventListener("click", () => this.openHistory(!this.histOpen));
     }
     const mocks = this.doc.pages.filter((p) => p.mock);
     if (mocks.length) {
@@ -3183,13 +3507,6 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
       (0, import_obsidian3.setIcon)(mb.createSpan(), "git-fork");
       mb.createSpan({ cls: "vl-rvt", text: `${mocks.length} ${mocks.length === 1 ? "mock" : "mocks"} to choose` });
       mb.addEventListener("click", () => this.nextOf(mocks));
-    }
-    const ned = this.edits().length;
-    if (ned) {
-      const eb = r.createEl("button", { cls: "vl-review is-edited", attr: { "aria-label": "Your edits since the screens were last built: copy what changed, screen by screen" } });
-      (0, import_obsidian3.setIcon)(eb.createSpan(), "hammer");
-      eb.createSpan({ cls: "vl-rvt", text: `${ned} ${ned === 1 ? "edit" : "edits"} to build` });
-      eb.addEventListener("click", () => this.copyEdits(eb));
     }
     this.btn(r, "settings", "Vellum settings (colours, fonts, snapping)", () => {
       const set = this.plugin.app.setting;
@@ -3207,8 +3524,8 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
     const cb = this.btn(r, "palette", this.themeName() ? `This app's colours and themes (${this.pickedTheme() === "auto" ? "Auto \xB7 " : ""}${this.themeName()})` : "This app's colours and themes", () => this.openLooks(!this.lookOpen));
     cb.addClass("vl-themebtn");
     cb.toggleClass("is-on", this.lookOpen);
-    this.btn(r, "undo-2", `Undo (${keyText(keyOf2("undo"))})`, () => this.undo(), !this.past.length);
-    this.btn(r, "redo-2", `Redo (${keyText(keyOf2("redo"))})`, () => this.redo(), !this.future.length);
+    this.histBtn(r, false);
+    this.histBtn(r, true);
     const sv = r.createEl("button", { cls: "vl-save is-savebtn" + (this.dirty ? " is-dirty" : ""), attr: { "aria-label": `Save into the note (${keyText(keyOf2("save"))})` } });
     (0, import_obsidian3.setIcon)(sv.createSpan(), this.dirty ? "save" : "check");
     sv.appendText(this.dirty ? "Save" : "Saved");
@@ -3278,10 +3595,11 @@ ${lines.length ? lines.join("\n") : "- no change to the design"}`;
       if (!x.querySelector("svg")) x.setText(label2);
       x.addEventListener("click", () => {
         if (this.land === land) return;
-        this.setView({ land });
+        this.setView({ land, ...this.v.map ? {} : { fit: true } });
         this.sel = null;
         this.thumbs.clear();
         this.draw();
+        this.centreSoon();
       });
     }
     const editing = !this.v.map && !this.v.show;
@@ -3372,7 +3690,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       if (this.full()) this.btn(pill, "minimize", `Leave full screen (${keyText(keyOf2("bars"))} or Esc)`, () => {
         void this.root?.doc.exitFullscreen();
       }).addClass("is-on");
-      else this.btn(pill, "maximize", `Full screen: the editor alone on the monitor (${keyText(keyOf2("bars"))} leaves)`, () => this.fullOn());
+      else this.btn(pill, "maximize", `Full screen: the editor alone on the monitor (${keyText(keyOf2("full"))}; ${keyText(keyOf2("full"))} or ${keyText(keyOf2("bars"))} leaves)`, () => this.fullOn());
     }
     z.querySelectorAll("[aria-label]").forEach((e) => e.setAttr("data-tooltip-position", "top"));
   }
@@ -3641,6 +3959,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
     return el;
   }
   // a side opened again comes back at its default width (a width dragged by hand lasts until the side is folded)
+  // a side folded or opened: Edit and Show fit the screen to the room it leaves
   flipRail() {
     const open = !this.v.rail;
     if (open) {
@@ -3650,7 +3969,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       }
     }
     this.setView({ rail: open });
-    this.draw();
+    this.refitSides();
   }
   flipPanel() {
     const open = this.v.panel === false;
@@ -3661,7 +3980,13 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       }
     }
     this.setView({ panel: open });
+    this.refitSides();
+  }
+  refitSides() {
+    const fitted = !this.v.map;
+    if (fitted) this.setView({ fit: true });
     this.draw();
+    if (fitted) this.centreSoon();
   }
   // the settings panel's toggle: dimmed and not clickable in Show and the Map, which have no settings panel
   panelBtn(parent) {
@@ -3707,14 +4032,16 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
           const z = size2(t, cur2?.id);
           return z.w <= rw && z.h <= rh;
         };
-        let lo2 = 2, hi = 200;
-        if (fits(hi)) lo2 = hi;
-        else for (let i = 0; i < 24; i++) {
-          const mid = (lo2 + hi) / 2;
-          if (fits(mid)) lo2 = mid;
-          else hi = mid;
+        if (rw > 40 && rh > 40) {
+          let lo2 = 2, hi = 200;
+          if (fits(hi)) lo2 = hi;
+          else for (let i = 0; i < 24; i++) {
+            const mid = (lo2 + hi) / 2;
+            if (fits(mid)) lo2 = mid;
+            else hi = mid;
+          }
+          this.setView({ mapTW: this.mapClamp(Math.floor(lo2 * 10) / 10) });
         }
-        this.setView({ mapTW: this.mapClamp(Math.floor(lo2 * 10) / 10) });
       }
       lay(this.mapW());
       this.mapLay = lay;
@@ -3748,6 +4075,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       this.wall.scrollTop += this.roomShift.y;
       this.roomShift = null;
     }
+    this.ringChanged();
   }
   // the app switcher at the top of the screens list: every folder in the vault with a _doc.json (one folder per app),
   // shown when there are two or more. Each keeps its own device, last screen and unsaved edits
@@ -3811,6 +4139,375 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
   // the theme asked for: the switch's, else the file's, else the first ("auto" as it is)
   pickedTheme() {
     return this.v.look ?? this.doc.theme ?? "";
+  }
+  // One by one: the round's screens, the one open
+  openHistory(on) {
+    this.histOpen = on;
+    if (!on) this.histStep = null;
+    if (on) {
+      this.openDevice(false);
+      if (this.lookOpen) this.openLooks(false);
+    }
+    this.drawHistory(on);
+    this.drawBar();
+    this.ringChanged();
+  }
+  // the rounds: changes made within 10 minutes of each other, newest first
+  histRounds() {
+    const st = this.store;
+    if (!st) return [];
+    const group = (who, l) => {
+      const out = [];
+      for (const x of l.sort((a, b) => a.at - b.at)) {
+        const last = out[out.length - 1];
+        if (last && x.at - last.at < 10 * 6e4) {
+          last.ids.push(x.id);
+          last.at = x.at;
+        } else out.push({ who, at: x.at, ids: [x.id] });
+      }
+      return out;
+    };
+    const ag = group("agent", this.changes().map((p) => ({ id: p.id, at: st.since(st.befores.get(p.id).path) })));
+    const yo = group("you", this.edits().map((e) => ({ id: e.id, at: st.since(e.path) })));
+    return [...ag, ...yo].sort((a, b) => b.at - a.at);
+  }
+  // a screen's change in plain words: the agent's against its copy from before, yours against its copy from the last build
+  histLines(who, id) {
+    const st = this.store, p = this.doc.pages.find((q) => q.id === id);
+    if (!st) return [];
+    if (who === "agent") {
+      const b = st.befores.get(id);
+      return b && p ? summarise(b.page, p) : [];
+    }
+    const e = st.edits.get(id);
+    if (!e) return [];
+    if (e.kind === "new") return ["New screen"];
+    if (e.kind === "removed") return ["Deleted"];
+    const was = parseDoc(`{"pages": [${e.text}]}`).doc.pages[0];
+    return was && p ? summarise(was, p) : [];
+  }
+  histName(id) {
+    return this.doc.pages.find((q) => q.id === id)?.name ?? this.store?.edits.get(id)?.name ?? id;
+  }
+  // the blocks a screen's change touched, ringed in the stage while One by one shows it
+  ringChanged() {
+    this.wall?.querySelectorAll(".vl-block.is-chg").forEach((e) => e.removeClass("is-chg", "is-you"));
+    const h = this.histStep, st = this.store;
+    if (!h || !st || !this.histOpen) return;
+    const id = h.ids[h.i], p = this.doc.pages.find((q) => q.id === id);
+    if (!p || this.current()?.id !== id) return;
+    const was = h.who === "agent" ? st.befores.get(id)?.page : (() => {
+      const e = st.edits.get(id);
+      return e?.kind === "edited" ? parseDoc(`{"pages": [${e.text}]}`).doc.pages[0] : void 0;
+    })();
+    if (!was) return;
+    const old = new Map([...was.blocks, ...was.land ?? []].map((b) => [b.id, JSON.stringify(b)]));
+    for (const b of [...p.blocks, ...p.land ?? []]) if (old.get(b.id) !== JSON.stringify(b)) this.wall?.querySelectorAll(`.vl-screen .vl-block[data-block="${b.id}"]`).forEach((e) => e.addClass("is-chg", ...h.who === "you" ? ["is-you"] : []));
+  }
+  // who: the agent's icon, or Not built's; a Lucide name or a picture in the vault (never an address on the web: Vellum makes no requests)
+  whoIcon(el, k) {
+    const v = (k === "agent" ? editCfg.agentIcon : editCfg.youIcon).trim(), def = k === "agent" ? "bot" : "hammer";
+    if (/\.(svg|png|jpe?g|webp|gif)$/i.test(v) && !/^[a-z]+:/i.test(v)) {
+      el.addClass("is-pic");
+      el.createEl("img", { attr: { src: pictureUrl(v), alt: "" } });
+      return;
+    }
+    (0, import_obsidian3.setIcon)(el, v || def);
+    if (!el.querySelector("svg")) (0, import_obsidian3.setIcon)(el, def);
+  }
+  whoName() {
+    return editCfg.agentName.trim() || "The agent";
+  }
+  drawHistory(focus = false) {
+    const R = this.root, keep = this.histWin?.querySelector(".vl-devwinb")?.scrollTop ?? 0;
+    this.histWin?.remove();
+    this.histWin = null;
+    this.histOff?.();
+    this.histOff = null;
+    if (!R?.isConnected || !this.histOpen || !this.store) return;
+    const st = this.store, rounds = this.histRounds();
+    if (this.histStep && !this.histStep.ids.some((id) => this.histStep.who === "agent" ? st.befores.has(id) : st.edits.has(id))) this.histStep = null;
+    const w = this.histWin = R.createDiv({ cls: "vl-devwin vl-histwin" + (import_obsidian3.Platform.isMobile ? " is-sheet" : ""), attr: { tabindex: "-1", role: "dialog", "aria-label": "History" } });
+    const head = w.createDiv({ cls: "vl-histh" });
+    head.createSpan({ text: "History" });
+    this.btn(head, "x", `Close (${keyText(keyOf2("history"))} or Esc)`, () => this.openHistory(false)).addClass("vl-close");
+    const body = w.createDiv({ cls: "vl-devwinb vl-histb" });
+    const go = (id) => {
+      const p = this.page(id);
+      if (!p) return;
+      if (this.v.map || this.v.show) this.setMode("edit");
+      this.openPage(p);
+    };
+    const change = (el, line, k, where = "") => {
+      const r = el.createDiv({ cls: "vl-hch is-" + k });
+      (0, import_obsidian3.setIcon)(r.createSpan({ cls: "vl-hci" }), lineIcon(line));
+      const i = line.lastIndexOf(": "), t = r.createSpan({ cls: "vl-hct" });
+      const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+      if (i > 0) {
+        t.appendText(cap(line.slice(0, i)) + " ");
+        t.createSpan({ cls: "vl-hck", text: line.slice(i + 2) });
+      } else t.appendText(cap(line));
+      if (where) r.createSpan({ cls: "vl-hcw", text: where });
+    };
+    const step = this.histStep;
+    if (step) {
+      const id = step.ids[step.i], k = step.who, p = this.page(id);
+      const top = body.createDiv({ cls: "vl-hstep" });
+      this.btn(top, "chevron-up", keyOf2("prev") ? `Previous (${keyText(keyOf2("prev"))})` : "Previous", () => {
+        step.i = (step.i - 1 + step.ids.length) % step.ids.length;
+        go(step.ids[step.i]);
+        this.drawHistory();
+      }, step.ids.length < 2);
+      top.createSpan({ cls: "vl-hbig", text: this.histName(id) });
+      top.createSpan({ cls: "vl-hcount", text: `${step.i + 1} of ${step.ids.length}` });
+      this.btn(top, "chevron-down", keyOf2("next") ? `Next (${keyText(keyOf2("next"))})` : "Next", () => {
+        step.i = (step.i + 1) % step.ids.length;
+        go(step.ids[step.i]);
+        this.drawHistory();
+      }, step.ids.length < 2);
+      const lines = this.histLines(k, id);
+      for (const l of lines.length ? lines : ["No change to the design"]) change(body, l, k);
+      const done = () => {
+        step.ids.splice(step.i, 1);
+        if (!step.ids.length) this.histStep = null;
+        else {
+          step.i %= step.ids.length;
+          go(step.ids[step.i]);
+        }
+        this.drawHistory();
+      };
+      const acts = body.createDiv({ cls: "vl-histacts" });
+      const a1 = acts.createEl("button", { cls: "mod-cta" });
+      (0, import_obsidian3.setIcon)(a1.createSpan(), k === "agent" ? "check" : "clipboard-copy");
+      a1.appendText(k === "agent" ? "Accept" : "Copy for the agent");
+      const a2 = acts.createEl("button");
+      (0, import_obsidian3.setIcon)(a2.createSpan(), k === "agent" ? "undo-2" : "check");
+      a2.appendText(k === "agent" ? "Revert" : "Built");
+      if (k === "agent") {
+        a1.addEventListener("click", () => {
+          void this.keepChange([id]).then(done);
+        });
+        a2.addEventListener("click", () => {
+          if (p) void this.undoChange(p).then(() => {
+            if (!this.store?.befores.has(id)) done();
+          });
+        });
+      } else {
+        a1.addEventListener("click", () => this.copyEdits(a1, [id]));
+        a2.addEventListener("click", () => {
+          void this.markBuilt([id]).then(done);
+        });
+      }
+      const tip = body.createDiv({ cls: "vl-htip" });
+      tip.appendText("Changed blocks are outlined.");
+      if (k === "agent") {
+        tip.appendText(" Hold ");
+        tip.createEl("kbd", { text: keyText(keyOf2("before")) });
+        tip.appendText(" to see the old version.");
+      }
+      body.createDiv({ cls: "vl-hprog" }).createDiv().setCssStyles({ width: `${Math.round((step.i + 1) / step.ids.length * 100)}%` });
+      const back = body.createEl("button", { cls: "vl-hlink", text: "\u2039 Back to all" });
+      back.addEventListener("click", () => {
+        this.histStep = null;
+        this.drawHistory();
+        this.ringChanged();
+      });
+    } else {
+      for (const rd of rounds) {
+        const k = rd.who, n = rd.ids.length, sec = body.createDiv({ cls: "vl-hround" });
+        const lead = sec.createDiv({ cls: "vl-hlead" });
+        this.whoIcon(lead.createSpan({ cls: "vl-hav is-" + k }), k);
+        const lt = lead.createDiv();
+        lt.createDiv({ cls: "vl-hlt", text: k === "agent" ? `${this.whoName()} changed ${n === 1 ? this.histName(rd.ids[0]) : `${n} screens`}` : `${n === 1 ? this.histName(rd.ids[0]) : `${n} screens`} not built yet` });
+        lt.createDiv({ cls: "vl-hls", text: k === "agent" ? `${ago(rd.at)} \xB7 waiting for you` : `changed since the last build \xB7 ${ago(rd.at)}` });
+        const per = new Map(rd.ids.map((id) => [id, this.histLines(k, id)]));
+        const by = /* @__PURE__ */ new Map();
+        for (const [id, ls] of per) for (const l of ls) by.set(l, [...by.get(l) ?? [], id]);
+        sec.createDiv({ cls: "vl-hcap", text: "What changed" });
+        const rows = [...by].sort((a, b) => b[1].length - a[1].length);
+        const MAX = 6;
+        for (const [l, ids2] of rows.slice(0, MAX)) {
+          const where = n === 1 ? "" : ids2.length === n ? `all ${n} screens` : ids2.length <= 2 ? ids2.map((x) => this.histName(x)).join(", ") : `${ids2.length} screens`;
+          change(sec, l, k, where);
+        }
+        if (rows.length > MAX) sec.createDiv({ cls: "vl-hmore", text: `and ${rows.length - MAX} more changes` });
+        if (!rows.length) change(sec, "No change to the design", k);
+        const acts = sec.createDiv({ cls: "vl-histacts" });
+        const a1 = acts.createEl("button", { cls: "mod-cta" });
+        (0, import_obsidian3.setIcon)(a1.createSpan(), k === "agent" ? "check" : "clipboard-copy");
+        a1.appendText(k === "agent" ? n > 1 ? `Accept all ${n}` : "Accept" : "Copy for the agent");
+        const a2 = acts.createEl("button", { cls: "vl-hquiet" });
+        (0, import_obsidian3.setIcon)(a2.createSpan(), k === "agent" ? "undo-2" : "check");
+        a2.appendText(k === "agent" ? n > 1 ? "Revert all" : "Revert" : n > 1 ? "All built" : "Built");
+        if (k === "agent") {
+          (0, import_obsidian3.setTooltip)(a1, "Keep the agent's version of these screens", { placement: "top" });
+          (0, import_obsidian3.setTooltip)(a2, "Put these screens back as they were before the agent changed them", { placement: "top" });
+          a1.addEventListener("click", () => {
+            void this.keepChange(rd.ids);
+          });
+          a2.addEventListener("click", () => {
+            void this.undoChanges(rd.ids);
+          });
+        } else {
+          (0, import_obsidian3.setTooltip)(a1, 'Copy what changed, to paste to the agent with "build it"', { placement: "top" });
+          (0, import_obsidian3.setTooltip)(a2, "The agent has built them: stop tracking these edits", { placement: "top" });
+          a1.addEventListener("click", () => this.copyEdits(a1, rd.ids));
+          a2.addEventListener("click", () => {
+            void this.markBuilt(rd.ids);
+          });
+        }
+        const ids = rd.ids.filter((id) => this.page(id));
+        if (ids.length) {
+          const one = sec.createEl("button", { cls: "vl-hlink" });
+          (0, import_obsidian3.setIcon)(one.createSpan(), "list-checks");
+          one.appendText(ids.length > 1 ? "Review screen by screen" : "Open it");
+          one.addEventListener("click", () => {
+            this.histStep = { who: k, ids, i: 0 };
+            go(ids[0]);
+            this.drawHistory();
+          });
+        }
+      }
+      const mk = this.doc.pages.filter((p) => p.mock);
+      if (mk.length) {
+        const sec = body.createDiv({ cls: "vl-hround" });
+        const lead = sec.createDiv({ cls: "vl-hlead" });
+        (0, import_obsidian3.setIcon)(lead.createSpan({ cls: "vl-hav is-mock" }), "git-fork");
+        const lt = lead.createDiv();
+        lt.createDiv({ cls: "vl-hlt", text: `${mk.length} ${mk.length === 1 ? "mock" : "mocks"} to choose from` });
+        lt.createDiv({ cls: "vl-hls", text: "Tell the agent which to keep" });
+        for (const p of mk) {
+          const b = sec.createEl("button", { cls: "vl-hlink is-screen", text: p.name });
+          b.addEventListener("click", () => go(p.id));
+        }
+      }
+      if (!rounds.length && !mk.length) {
+        const none = body.createDiv({ cls: "vl-histnone" });
+        (0, import_obsidian3.setIcon)(none.createSpan(), "circle-check");
+        none.createDiv({ text: "Nothing waiting. When the agent changes screens, they show here to accept or revert." });
+      }
+    }
+    const ft = w.createDiv({ cls: "vl-hfoot" });
+    const lb = ft.createSpan({ text: "Track my edits for the agent to build" });
+    (0, import_obsidian3.setTooltip)(lb, "On once the agent builds the app from these screens: from then on, every screen that changes waits here until the agent builds it. Switching it on or off starts the record again.", { placement: "top" });
+    new import_obsidian3.ToggleComponent(ft).setValue(!!this.doc.build).onChange((on) => {
+      void this.setBuild(on);
+    });
+    const old = st.edits.size;
+    if (!this.doc.build && old) {
+      const o = w.createDiv({ cls: "vl-hold", text: `${old} earlier ${old === 1 ? "edit is" : "edits are"} no longer tracked.` });
+      o.createEl("button", { cls: "vl-hlink is-inline", text: "Clear" }).addEventListener("click", () => {
+        void st.built([...st.edits.keys()]).then(() => {
+          this.drawHistory();
+          this.hint("Cleared");
+        });
+      });
+    }
+    body.scrollTop = keep;
+    const rr = R.getBoundingClientRect();
+    if (!import_obsidian3.Platform.isMobile) {
+      let at = null;
+      try {
+        at = JSON.parse(getLocal("vellum:histAt") ?? "null");
+      } catch {
+      }
+      const W = 340, top = (this.bar?.getBoundingClientRect().bottom ?? rr.top + 48) - rr.top + 8;
+      const place2 = (x, y) => {
+        const ww = w.offsetWidth || W, cx = Math.max(8, Math.min(rr.width - ww - 8, x)), cy = Math.max(8, Math.min(rr.height - 120, y));
+        w.setCssStyles({ left: `${cx}px`, top: `${cy}px`, maxHeight: `${Math.max(200, rr.height - cy - 8)}px`, maxWidth: `${rr.width - cx - 8}px` });
+        return { x: cx, y: cy };
+      };
+      let size2 = null;
+      try {
+        size2 = JSON.parse(getLocal("vellum:histSize") ?? "null");
+      } catch {
+      }
+      if (size2) w.setCssStyles({ width: `${Math.min(size2.w, rr.width - 16)}px`, height: `${size2.h}px` });
+      place2(at?.x ?? rr.width - (size2?.w ?? W) - 16, at?.y ?? top);
+      let t = 0;
+      const ro = new w.win.ResizeObserver(() => {
+        window.clearTimeout(t);
+        t = window.setTimeout(() => {
+          if (!w.isConnected || !w.style.height && !w.style.width) return;
+          try {
+            setLocal("vellum:histSize", JSON.stringify({ w: w.offsetWidth, h: w.offsetHeight }));
+          } catch {
+          }
+        }, 300);
+      });
+      ro.observe(w);
+      this.histOff = () => ro.disconnect();
+      head.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest("button")) return;
+        e.preventDefault();
+        const x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(w.style.left), t0 = parseFloat(w.style.top);
+        head.setPointerCapture(e.pointerId);
+        w.addClass("is-moving");
+        let last = { x: l0, y: t0 };
+        const mv = (m) => {
+          last = place2(l0 + m.clientX - x0, t0 + m.clientY - y0);
+        };
+        const up = () => {
+          head.removeEventListener("pointermove", mv);
+          head.removeEventListener("pointerup", up);
+          head.removeEventListener("pointercancel", up);
+          w.removeClass("is-moving");
+          try {
+            setLocal("vellum:histAt", JSON.stringify(last));
+          } catch {
+          }
+        };
+        head.addEventListener("pointermove", mv);
+        head.addEventListener("pointerup", up);
+        head.addEventListener("pointercancel", up);
+      });
+      head.addEventListener("dblclick", (e) => {
+        if (e.target.closest("button")) return;
+        try {
+          setLocal("vellum:histAt", null);
+          setLocal("vellum:histSize", null);
+        } catch {
+        }
+        this.drawHistory();
+      });
+    }
+    w.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" || e.key === "Tab" && keyOf2("history") === "Tab") {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openHistory(false);
+      }
+    });
+    if (focus) w.focus({ preventScroll: true });
+  }
+  // Undo all: each screen back as it was, then the folder read once. Not over unsaved work (as one Undo)
+  async undoChanges(ids) {
+    if (!this.store) return;
+    if (this.dirty) {
+      this.hint("Save or undo your own edits first", void 0, false);
+      return;
+    }
+    for (const id of ids) await this.store.restore(id);
+    this.dropMap();
+    await this.outside();
+    this.draw();
+    this.hint(ids.length > 1 ? `${ids.length} screens reverted` : "Reverted");
+  }
+  // the switch in History: written to _doc.json at once (no Save), as the Colours window's Save does
+  async setBuild(on) {
+    if (!this.store) return;
+    await this.store.setBuild(this.doc, on);
+    const sv = JSON.parse(this.saved);
+    for (const d of [this.doc, sv]) {
+      if (on) d.build = true;
+      else delete d.build;
+    }
+    this.saved = serialiseDoc(sv);
+    this.draftPut();
+    this.dropMap();
+    this.draw();
+    this.drawHistory();
+    this.hint(on ? "Built into code: your edits are tracked from now" : "Not built into code: edits are no longer tracked");
   }
   openLooks(on) {
     if (!on) this.colourSpot(null);
@@ -4325,7 +5022,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       const t = w.createDiv({ cls: "vl-ptext" });
       const pn = t.createDiv({ cls: "vl-pn", text: p.name + (p.mock ? " \xB7 mock" : "") });
       if (this.changed(p)) pn.createSpan({ cls: "vl-chtag", text: "changed" });
-      if (this.edited(p)) pn.createSpan({ cls: "vl-chtag is-edited", text: "edited" });
+      if (this.edited(p)) pn.createSpan({ cls: "vl-chtag is-edited", text: "not built" });
       if (p.link && !depth) t.createDiv({ cls: "vl-pl", text: p.link });
       w.addEventListener("click", () => this.openPage(p));
       const add = this.btn(w, "plus", `Add a screen opened from ${p.name}`, () => this.addPage(p));
@@ -4765,7 +5462,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       if (!par || !pos.has(par.id)) continue;
       const path = m.doc.createElementNS(NS, "path");
       svg.appendChild(path);
-      links.push({ par, p, path, label: p.link ? box.createDiv({ cls: "vl-maplink", text: p.link }) : void 0 });
+      links.push({ par, p, path, label: p.link ? box.createDiv({ cls: "vl-maplink" + (this.changed(p) || this.edited(p) || p.mock ? " is-tagged" : ""), text: p.link, attr: { "data-page": p.id } }) : void 0 });
     }
     const thumbs = [];
     for (const p of pages) {
@@ -4777,8 +5474,8 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       t.createDiv({ cls: "vl-tname", text: p.name });
       if (this.changed(p) || this.edited(p) || p.mock) {
         const tg = t.createDiv({ cls: "vl-ttags" });
-        if (this.changed(p)) tg.createDiv({ cls: "vl-ttag is-changed", text: "Changed" });
-        if (this.edited(p)) tg.createDiv({ cls: "vl-ttag is-edited", text: "Edited" });
+        if (this.changed(p)) tg.createDiv({ cls: "vl-ttag is-changed", text: "From the agent" });
+        if (this.edited(p)) tg.createDiv({ cls: "vl-ttag is-edited", text: "Not built" });
         if (p.mock) tg.createDiv({ cls: "vl-ttag", text: "Mock" });
       }
       t.addEventListener("click", () => pick(p));
@@ -4787,7 +5484,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       if (!lazy) this.fillThumb(th);
       thumbs.push(th);
     }
-    const REF = 144, TINY = 6.5;
+    const REF = 144, TINY = 6.5, NAMEMAX = 1.6;
     const natural = (TW2) => {
       const slotW2 = TW2 + GAP, rowH2 = Math.max(...pages.map((p) => dims(p, TW2).h)) + LABEL + GAP;
       return { slotW: slotW2, rowH: rowH2, W: x * slotW2, H: (depthMax + 1) * rowH2 - GAP + 4 };
@@ -4806,14 +5503,12 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       const q = pos.get(p.id);
       return { cx: q.x * slotW + slotW / 2, top: q.y * rowH, h: dims(p, REF).h };
     };
-    for (const { par, p, path, label: label2 } of links) {
-      const a = at(par), b = at(p);
-      const y0 = a.top + a.h + LABEL - 4, midY = y0 + 8;
-      path.setAttribute("d", `M${a.cx} ${y0} V${midY} H${b.cx} V${b.top - 2}`);
+    for (const { p, label: label2 } of links) {
+      const b = at(p);
       if (label2) {
         label2.style.left = `${b.cx}px`;
         label2.style.maxWidth = `${slotW}px`;
-        label2.style.top = `${b.top - 6}px`;
+        label2.style.top = `${b.top}px`;
       }
     }
     thumbs.forEach(({ t, ph, scr }, i) => {
@@ -4829,14 +5524,26 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       scr.style.setProperty("--vl-iz", String(1 / d.k));
     });
     box.style.setProperty("--vl-ls", String(editCfg.labelSize));
+    let zoomT = 0;
+    const names = new Map(thumbs.map((th) => [th.id, th.t.querySelector(".vl-tname")]));
     const lay = (TW0) => {
       const k = TW0 / REF;
+      box.addClass("is-zooming");
+      box.win.clearTimeout(zoomT);
+      zoomT = box.win.setTimeout(() => box.removeClass("is-zooming"), 200);
       box.style.transform = `scale(${k})`;
       box.style.setProperty("--vl-mk", String(1 / Math.max(1, k)));
+      box.style.setProperty("--vl-nk", String(Math.min(1, NAMEMAX / k)));
       sizer.style.width = `${W * k}px`;
       sizer.style.height = `${H * k}px`;
-      sizer.style.marginTop = `${Math.max(0, editCfg.labelSize * 1.5 + 4 * k + 6 - 32)}px`;
+      sizer.style.marginTop = `${Math.max(0, editCfg.labelSize * 1.5 + 4 * Math.min(k, NAMEMAX) + 6 - 32)}px`;
       box.toggleClass("is-tiny", 11 * k < TINY);
+      const nk = Math.min(1, NAMEMAX / k);
+      for (const { par, p, path } of links) {
+        const a = at(par), b = at(p), nm = names.get(par.id);
+        const y0 = a.top + a.h + (9 + (nm?.offsetHeight || 30) + 6) * nk, midY = y0 + 8 * nk;
+        path.setAttribute("d", `M${a.cx} ${y0} V${midY} H${b.cx} V${b.top - 2}`);
+      }
     };
     lay(TW);
     return { slots: x, rows: depthMax + 1, lay, size: size2, thumbs };
@@ -4856,6 +5563,10 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
     for (const b of list) this.drawBlock(th.scr, p, b, true);
     this.sel = keep;
     return true;
+  }
+  dropMap() {
+    if (this.mapCache) this.mapPrev = this.mapCache;
+    this.mapCache = null;
   }
   // an arrow in the Map: ← / → the screen beside it in its row (across branches), ↑ the one it opens from, ↓ the first
   // it opens. Chosen, not opened; the view follows it: in the middle, as the Fit button puts it (Full: fitted to its
@@ -4888,7 +5599,21 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
     if (c && c.skey === skey && c.theme === this.theme) return c;
     const el = this.wall.createDiv({ cls: "vl-stagemap" });
     el.detach();
-    return this.mapCache = { el, skey, theme: this.theme, ...this.drawMap(el, this.mapW(), this.mapPick, true) };
+    const made = { el, skey, theme: this.theme, ...this.drawMap(el, this.mapW(), this.mapPick, true) };
+    const prev = c ?? this.mapPrev;
+    this.mapPrev = null;
+    if (prev && prev.theme === this.theme) {
+      const old = new Map(prev.thumbs.map((th) => [th.id, th]));
+      for (const th of made.thumbs) {
+        const o = old.get(th.id);
+        if (!o?.key) continue;
+        th.scr.append(...Array.from(o.scr.childNodes));
+        th.key = o.key;
+        th.scr.style.background = o.scr.style.background;
+        th.ph.style.background = o.ph.style.background;
+      }
+    }
+    return this.mapCache = made;
   }
   // brings the Map's thumbnails up to date, nearest to the current screen first: on show, ~8 ms a frame; ahead (idle),
   // only while the editor has nothing else to do. A newer call, or a new Map, stops it
@@ -4901,17 +5626,18 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       return Math.hypot(pa.x - p0.x, pa.y - p0.y) - Math.hypot(pb.x - p0.x, pb.y - p0.y);
     });
     let i = 0;
-    const step = (dl) => {
+    const step = (dl, ms = 8) => {
       if (run !== this.mapRun || this.mapCache !== c || !this.wall?.isConnected) return;
       const t0 = win.performance.now();
-      while (i < list.length && (dl ? dl.timeRemaining() > 2 : win.performance.now() - t0 < 8)) this.fillThumb(list[i++]);
+      while (i < list.length && (dl ? dl.timeRemaining() > 2 : win.performance.now() - t0 < ms)) this.fillThumb(list[i++]);
       if (i < list.length) next();
     };
     const next = () => {
       if (idle) win.requestIdleCallback(step, { timeout: 3e3 });
       else win.requestAnimationFrame(() => step());
     };
-    next();
+    if (idle) next();
+    else step(void 0, 60);
   }
   // after a redraw in Edit or Show, once things are quiet: the Map built (or brought up to date) out of sight
   mapLater() {
@@ -4923,7 +5649,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
   drawPage(p) {
     const dev = framed(deviceOf(p.device ?? this.doc.device), this.doc.radius), { W, H, safe } = this.screen(p), z = this.v.zoom, show = this.v.show;
     const fig = this.wall.createDiv({ cls: "vl-page" + (p.mock ? " is-mock" : "") + (this.sel?.page === p.id ? " is-sel" : "") });
-    fig.createDiv({ cls: "vl-pname", text: p.name + (p.mock ? "  \xB7 mock" : "") + (this.holdBefore && this.store?.befores.has(p.id) ? "  \xB7 before the change" : this.changed(p) ? "  \xB7 changed" : "") + (this.edited(p) ? "  \xB7 edited" : "") });
+    fig.createDiv({ cls: "vl-pname", text: p.name + (p.mock ? "  \xB7 mock" : "") + (this.holdBefore && this.store?.befores.has(p.id) ? "  \xB7 before the change" : this.changed(p) ? "  \xB7 from the agent" : "") + (this.edited(p) ? "  \xB7 not built" : "") });
     if (this.changed(p)) fig.addClass("is-changed");
     if (this.edited(p)) fig.addClass("is-edited");
     if (this.holdBefore && this.store?.befores.has(p.id)) fig.addClass("is-before");
@@ -4940,9 +5666,15 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       scr.style.background = colorOf(this.theme, bg);
       phone.style.background = scr.style.background;
     }
-    Object.assign(scr.style, { width: `${W}px`, height: `${H}px`, transform: `scale(${z})`, borderRadius: `${dev.radius}px` });
+    Object.assign(scr.style, { width: `${W}px`, height: `${H}px`, borderRadius: `${dev.radius}px` });
+    scaleTo(scr, z);
     scr.style.setProperty("--vl-iz", String(1 / z));
     scr.style.setProperty("--vl-ls", String(editCfg.labelSize));
+    {
+      const dpr = phone.win.devicePixelRatio || 1, dp = (v) => `${Math.max(1, Math.round(v * dpr)) / dpr}px`;
+      phone.setCssProps({ "--vl-z": String(z), "--vl-f1": dp(1), "--vl-f2": dp(2), "--vl-fdp": dp(4), "--vl-fdl": dp(7) });
+    }
+    scr.win.requestAnimationFrame(() => crisp(scr, z, !zoomWorks(scr.doc)));
     const bar = this.doc.bar ?? {}, style = bar.style ?? barOf(dev), barH = this.doc.safe?.top ?? dev.top;
     if (!this.land && style === "android" && barH) {
       const sb = scr.createDiv({ cls: "vl-status is-android" });
@@ -5128,8 +5860,12 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
   }
   showGo(step) {
     const o = this.order(), i = o.findIndex((x) => x.id === this.current()?.id), n = o[i + step];
-    if (n) this.openPage(n);
+    if (n) {
+      this.setView({ fit: true });
+      this.openPage(n);
+    }
   }
+  // fitted: screens can differ in size
   // the screen's name, the way to it, its note and the screens it opens: in a card under the screen's name in the top bar
   showInfo(box, p) {
     const o = this.order(), i = o.findIndex((x) => x.id === p.id);
@@ -5248,7 +5984,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
     const out = blocks2.filter((el) => px2(el, "left") < 0 || px2(el, "top") < 0 || px2(el, "left") + px2(el, "width") > W || px2(el, "top") + px2(el, "height") > H || itemsOut(el));
     if (!out.length) return;
     const g = createDiv({ cls: "vl-spill" });
-    Object.assign(g.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform });
+    Object.assign(g.style, { width: scr.style.width, height: scr.style.height, transform: scr.style.transform, zoom: scr.style.zoom });
     g.style.setProperty("--vl-iz", scr.style.getPropertyValue("--vl-iz"));
     for (const el of out) {
       const c = g.appendChild(el.cloneNode(true)), L = px2(el, "left"), T = px2(el, "top");
@@ -6375,6 +7111,8 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
     const typing = e.target.closest("input, textarea, select, [contenteditable]");
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), c = comboOf(e), is = (id) => c !== "" && c === keyOf2(id);
     const editing = !this.v.show && !this.v.map;
+    const wasd = { w: "ArrowUp", a: "ArrowLeft", s: "ArrowDown", d: "ArrowRight" }[k];
+    const key = wasd && !mod && !e.altKey && !KEY_ACTIONS.some((a) => keyOf2(a.id) === c) ? wasd : e.key;
     if (is("save")) {
       this.save();
       return true;
@@ -6404,11 +7142,16 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       if (m === "map" !== !!this.v.map || m === "show" !== (!!this.v.show && !this.v.map)) this.setMode(m);
       return true;
     }
-    if (is("screens")) {
+    if ((is("prev") || is("next")) && !this.v.map) {
+      this.showGo(is("prev") ? -1 : 1);
+      return true;
+    }
+    const free = (k2) => c === k2 && !KEY_ACTIONS.some((a) => keyOf2(a.id) === c);
+    if (is("screens") || free("[")) {
       this.flipRail();
       return true;
     }
-    if (is("panel") && editing && !import_obsidian3.Platform.isMobile) {
+    if ((is("panel") || free("]")) && editing && !import_obsidian3.Platform.isMobile) {
       this.flipPanel();
       return true;
     }
@@ -6449,6 +7192,10 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       this.fitKey();
       return true;
     }
+    if (is("history") && this.store) {
+      this.openHistory(!this.histOpen);
+      return true;
+    }
     if (e.key === "Escape" && this.marking) {
       this.marking = false;
       this.drawPages();
@@ -6466,6 +7213,10 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       this.openLooks(false);
       return true;
     }
+    if (e.key === "Escape" && this.histOpen) {
+      this.openHistory(false);
+      return true;
+    }
     if (is("ungroup") && editing) {
       this.ungroup();
       return true;
@@ -6474,22 +7225,28 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       this.groupSel();
       return true;
     }
-    if (this.v.map && !mod && (e.key.startsWith("Arrow") || e.key === "Enter")) {
+    if (this.v.map && !mod && (key.startsWith("Arrow") || key === "Enter")) {
       const cur = this.current();
-      if (e.key === "Enter") {
+      if (key === "Enter") {
         if (cur) this.mapPick(cur);
-      } else if (!e.shiftKey && cur) this.mapStep(cur, e.key);
+      } else if (!e.shiftKey && cur) this.mapStep(cur, key);
       return true;
     }
-    if (this.v.show && !this.v.map && !mod && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "PageUp" || e.key === "PageDown")) {
-      this.showGo(e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 1);
+    if (this.v.show && !this.v.map && !mod && (key === "ArrowLeft" || key === "ArrowRight" || key === "PageUp" || key === "PageDown")) {
+      this.showGo(key === "ArrowLeft" || key === "PageUp" ? -1 : 1);
       return true;
     }
-    if (is("bars") && this.full()) {
+    if (is("full") || import_obsidian3.Platform.isMacOS && e.ctrlKey && e.metaKey && !e.altKey && !e.shiftKey && k === "f") {
+      if (this.full()) void this.root?.doc.exitFullscreen();
+      else this.fullOn();
+      return true;
+    }
+    const bars = is("bars") || c === "Mod+." && !KEY_ACTIONS.some((a) => keyOf2(a.id) === c);
+    if (bars && this.full()) {
       void this.root?.doc.exitFullscreen();
       return true;
     }
-    if (is("bars")) {
+    if (bars) {
       this.setBars(this.v.bars === false);
       return true;
     }
@@ -6525,7 +7282,7 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
       this.remove();
       return true;
     }
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     if (d && this.mark()) {
       const m = this.mark(), st = e.shiftKey ? grid() : 1;
       this.edit(() => {
@@ -6546,6 +7303,12 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
   }
   nudge(dx, dy) {
     const f = this.item(), b = this.block(), many = this.many, mi = this.manyItems;
+    const key = JSON.stringify([this.sel, many.map((g) => g.id), mi.map((x) => x.it.id)]), now = Date.now(), run = this.nudgeRun;
+    const join = !!run && run.key === key && now - run.at < 1e3 && this.past.length === run.past;
+    const step = join ? "none" : "design", before = this.past.length;
+    const after = () => {
+      this.nudgeRun = join && run ? { ...run, at: now } : this.past.length > before ? { key, at: now, past: this.past.length } : null;
+    };
     if (mi.length) {
       this.edit(() => {
         for (const { it } of mi) {
@@ -6553,7 +7316,8 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
           if (it.w !== "fill") it.dx = (it.dx ?? 0) + (ax > 0 ? -dx : dx);
           if (it.h !== "fill") it.dy = (it.dy ?? 0) + (ay > 0 ? -dy : dy);
         }
-      }, false);
+      }, false, step);
+      after();
       return;
     }
     if (many.length) {
@@ -6565,7 +7329,8 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
           g.y += dy;
           if (keep) clampTo(g, R, false);
         }
-      }, false);
+      }, false, step);
+      after();
       return;
     }
     this.edit(() => {
@@ -6579,7 +7344,8 @@ ${keyText(keyOf2("overlay"))} shows / hides`);
         b.y += dy;
         if (keep) clampTo(b, R, false);
       }
-    });
+    }, true, step);
+    after();
   }
   duplicate() {
     const f = this.item(), b = this.block(), p = this.page(), many = this.many, mi = this.manyItems, mk = this.mark();
@@ -7783,17 +8549,17 @@ What I want changed:
   // blocks (the main part, with the way to add one); its marks fold at the foot
   pagePanel(body, p) {
     if (this.changed(p)) {
-      const c = this.section(body, "Changed");
-      c.createDiv({ cls: "vl-frameinfo", text: `Changed by the agent. Hold ${keyText(keyOf2("before"))} to see it as it was.` });
+      const c = this.section(body, "From the agent");
+      c.createDiv({ cls: "vl-frameinfo", text: `The agent changed this screen: accept the change or revert it. Hold ${keyText(keyOf2("before"))} to see the old version.` });
       const n = this.changes().length;
       this.actions(c, [
-        ["check", "Keep", () => {
+        ["check", "Accept", () => {
           void this.keepChange([p.id]);
         }],
-        ["undo-2", "Undo the change", () => {
+        ["undo-2", "Revert", () => {
           void this.undoChange(p);
         }],
-        ...n > 1 ? [["check-check", `Keep all ${n}`, () => {
+        ...n > 1 ? [["check-check", `Accept all ${n}`, () => {
           void this.keepChange(this.changes().map((q) => q.id));
         }]] : []
       ]);
@@ -7805,9 +8571,9 @@ What I want changed:
       c.createDiv({ cls: "vl-frameinfo", text: `${n > 1 ? `One of ${n} options` : "An option"}${par2 ? ` for ${par2.name}` : ""}. Tell the agent which one to keep: it becomes the real screen, the others go.` });
     }
     if (this.edited(p)) {
-      const c = this.section(body, "Edited");
+      const c = this.section(body, "Not built yet");
       const k = this.store?.edits.get(p.id)?.kind;
-      c.createDiv({ cls: "vl-frameinfo", text: k === "new" ? "New since the app was last built. The agent builds it, then the mark goes." : "You changed it since it was last built. The agent builds the difference, then the mark goes." });
+      c.createDiv({ cls: "vl-frameinfo", text: k === "new" ? "New since the app was last built. Copy the changes for the agent; once it is built, mark it built." : "You changed it since the app was last built. Copy the changes for the agent; once it is built, mark it built." });
       const n = this.edits().length;
       const cp = [];
       this.actions(c, [
@@ -8908,7 +9674,7 @@ What I want changed:
       const [cx, cy] = axes(it.g);
       for (const g of GRAVITIES) {
         const [ax, ay] = axes(g);
-        const d = pv.createEl("button", { cls: "vl-adot" + (g === (it.g ?? "tl") ? " is-on" : ""), attr: { "aria-label": `Hold on to the ${{ tl: "top left", t: "top", tr: "top right", l: "left", c: "middle", r: "right", bl: "bottom left", b: "bottom", br: "bottom right" }[g]}${grp ? " of the group" : ""}` } });
+        const d = pv.createEl("button", { cls: "vl-adot" + (g === (it.g ?? "tl") ? " is-on" : ""), attr: { "aria-label": `Anchor to the ${{ tl: "top left", t: "top", tr: "top right", l: "left", c: "middle", r: "right", bl: "bottom left", b: "bottom", br: "bottom right" }[g]}${grp ? " of the group" : ""}` } });
         Object.assign(d.style, { left: `${(ax + 1) * 50}%`, top: `${(ay + 1) * 50}%` });
         d.addEventListener("click", () => this.edit(() => {
           if (ib) {
@@ -8923,6 +9689,7 @@ What I want changed:
         const svg = pv.createSvg("svg", { cls: "vl-aline", attr: { width: fw * k, height: fh * k } });
         svg.createSvg("line", { attr: { x1: px2 * fw * k, y1: py * fh * k, x2: (ib.L + px2 * ib.W) * k, y2: (ib.T + py * ib.H) * k } });
       }
+      if (!grp) s.createDiv({ cls: "vl-apvcap", text: `In ${b.name || "the block"}, ${fw} \xD7 ${fh}` });
       const nums = s.createDiv({ cls: "vl-nums is-four" });
       if (it.w !== "fill") this.num(nums, cx < 0 ? "\u2190 X" : cx > 0 ? "X \u2192" : "X \u2194", () => it.dx ?? 0, (v) => {
         it.dx = v;
@@ -9120,10 +9887,79 @@ function registerVellum(plugin, host = {}) {
     touched(old);
   }));
 }
+var parseSnap = (s) => JSON.parse(s.startsWith(BACK) ? s.slice(BACK.length) : s);
+function stepName(a, b, back, redo) {
+  if (back) {
+    const n = (d) => d.pages.reduce((t, p2) => t + (p2.marks?.length ?? 0), 0);
+    const what = n(b) < n(a) ? "a note" : Object.keys(b.themes ?? {}).length < Object.keys(a.themes ?? {}).length ? "a theme" : "a colour";
+    return `${redo ? "Delete" : "Bring back"} ${what}`;
+  }
+  const pa = new Map(a.pages.map((p2) => [p2.id, p2])), pb = new Map(b.pages.map((p2) => [p2.id, p2]));
+  const added = b.pages.filter((p2) => !pa.has(p2.id)), gone = a.pages.filter((p2) => !pb.has(p2.id));
+  if (added.length) return added.length === 1 ? `New screen ${added[0].name}` : `${added.length} new screens`;
+  if (gone.length) return gone.length === 1 ? `Delete screen ${gone[0].name}` : `Delete ${gone.length} screens`;
+  const changed = b.pages.filter((p2) => JSON.stringify(p2) !== JSON.stringify(pa.get(p2.id)));
+  if (!changed.length) return a.pages.map((p2) => p2.id).join() !== b.pages.map((p2) => p2.id).join() ? "Screens reordered" : "App settings";
+  if (changed.length > 1) return `${changed.length} screens changed`;
+  const q = changed[0], p = pa.get(q.id);
+  if (p.name !== q.name) return `Rename ${p.name} to ${q.name}`;
+  const all = (pg) => new Map([...pg.blocks, ...pg.land ?? []].map((x) => [x.id, x]));
+  const ba = all(p), bb = all(q), on = (t) => `${q.name}: ${t}`;
+  const bAdd = [...bb.values()].filter((x) => !ba.has(x.id)), bGone = [...ba.values()].filter((x) => !bb.has(x.id));
+  const bCh = [...bb.values()].filter((x) => ba.has(x.id) && JSON.stringify(x) !== JSON.stringify(ba.get(x.id)));
+  if (bAdd.length) return on(bAdd.length === 1 ? `new ${bAdd[0].name}` : `${bAdd.length} new blocks`);
+  if (bGone.length) return on(bGone.length === 1 ? `delete ${bGone[0].name}` : `delete ${bGone.length} blocks`);
+  if (bCh.length > 1) return on(`${bCh.length} blocks changed`);
+  if (bCh.length === 1) {
+    const y = bCh[0], x = ba.get(y.id), rest = (k) => JSON.stringify({ ...k, x: 0, y: 0, w: 0, h: 0 });
+    if (rest(x) === rest(y)) return on(`${x.w !== y.w || x.h !== y.h ? "resize" : "move"} ${y.name}`);
+    if (x.name !== y.name) return on(`rename ${x.name} to ${y.name}`);
+    return on(`edit ${y.name}`);
+  }
+  return on("screen settings");
+}
+function crisp(scr, z, move = true) {
+  if (!scr.isConnected || z <= 0) return;
+  const dpr = scr.win.devicePixelRatio || 1, u = z * dpr;
+  const dev = (v) => Math.max(1, Math.round(v * u)) / u;
+  const own = (el) => /inset 0 0 0 [\d.]+px/.test(el.style.getPropertyValue("--vl-own")) || !!el.style.borderWidth;
+  for (const sel of move ? [".vl-block", ".vl-it"] : [".vl-it"]) {
+    const els = [...scr.querySelectorAll(sel)].filter((el) => !el.closest(".vl-past"));
+    for (const el of els) el.setCssStyles({ translate: "" });
+    const plan = els.map((el) => {
+      const r = el.getBoundingClientRect(), w = r.width / z, h = r.height / z, thinW = w <= 1.5, thinH = h <= 1.5;
+      return { el, r, w, h, thinW, thinH, out: move && sel === ".vl-block" || own(el) };
+    }).filter((x) => x.r.width > 0 && x.r.height > 0 && (x.thinW || x.thinH || x.out));
+    for (const { el, w, h, thinW, thinH, out } of plan) {
+      if ((thinW || out) && el.style.width.endsWith("px")) el.setCssStyles({ width: `${dev(w)}px` });
+      if ((thinH || out) && el.style.height.endsWith("px")) el.setCssStyles({ height: `${dev(h)}px` });
+    }
+    const at = plan.map((x) => x.el.getBoundingClientRect());
+    for (const [i, { el, out }] of plan.entries()) {
+      const r = at[i];
+      const dx = (Math.round(r.left * dpr) - r.left * dpr) / u, dy = (Math.round(r.top * dpr) - r.top * dpr) / u;
+      if (move) el.setCssStyles({ translate: `${dx}px ${dy}px` });
+      if (!out) continue;
+      const o = el.style.getPropertyValue("--vl-own"), m = /inset 0 0 0 ([\d.]+)px/.exec(o);
+      if (m) el.style.setProperty("--vl-own", o.replace(m[0], `inset 0 0 0 ${dev(parseFloat(m[1]))}px`));
+      const bw = parseFloat(el.style.borderWidth);
+      if (bw > 0) el.setCssStyles({ borderWidth: `${dev(bw)}px` });
+    }
+  }
+}
 
 // src/news.ts
 var import_obsidian4 = require("obsidian");
 var NEWS = [
+  {
+    version: "0.14.0",
+    items: [
+      ["history", "History", "Press Tab: each round of the agent's changes on one card, in plain words, and your edits not built into the app yet."],
+      ["undo-2", "Undo to any step", "Hold Undo or Redo for the list of steps, each named for what it changed. A run of arrow-key moves is one step."],
+      ["keyboard", "Keys for the left hand", "Q E fold the sides, T G switch screens, W A S D move like the arrows, ` hides the bars, Ctrl+Alt+F goes full screen."],
+      ["git-fork", "A calmer Map", "Names and labels stay readable at any zoom, tags sit on the screen's ring, and the Map no longer blinks when it redraws."]
+    ]
+  },
   {
     version: "0.13.0",
     items: [
@@ -9218,7 +10054,7 @@ var NewsModal = class extends import_obsidian4.Modal {
 
 // src/guide.ts
 var import_obsidian5 = require("obsidian");
-var GUIDE = '# Vellum: a guide for coding agents\n\nYou are helping someone design an app\'s screens with **Vellum**, an Obsidian plugin. The screens are JSON files in their\nvault; they edit them on a phone frame in Obsidian, you read and write the same files. Field by field, the format is in\nthe Field reference at the end of this file.\n\n## The workflow\nDesign and code meet in the same files, and changes go both ways. Each way leaves a copy of the screen as it was, so\nVellum can show what changed and nothing is lost:\n\n| | Your change to a screen | The user\'s edit to a screen |\n| :--- | :--- | :--- |\n| **Who** | You write the screen\'s file | The user changes it in Vellum and saves |\n| **The copy** | You copy the screen to `_before/` first (section 3) | Vellum copies it to `_edited/` by itself |\n| **Vellum shows** | **Changed**, "N changes to review" | **Edited**, "N edits to build" |\n| **Then** | The user keeps it (the copy goes) or undoes it (the copy comes back) | You build it in the code and delete the copy (section 8) |\n\nSo "change the screen" is your change, reviewed by the user; "build my edits" is theirs, built by you. One round goes\nlike this:\n\n1. **Frame first.** Find or make the app\'s folder (section 1), set its device and colours in `_doc.json` (section 2).\n2. **Draft the screens.** One JSON file per screen, one item per part (section 5), each block named. Link them with\n   `parent` and `link` so the Map shows the flow. Tell the user which files you wrote and where.\n3. **The user looks and edits.** In Vellum they drag and restyle in **Edit**, tap through in **Show**, see every screen\n   as a tree in the **Map**. They change things by hand, leave **marks** (notes) on the screen, or press **Copy\n   reference** on a block and paste it to you with what to change.\n4. **You answer.** Read the files again first: the user may have moved things since. Change only what a reference or a\n   mark points at. Options are mock sub screens (section 3); a change to a real screen waits for review (`_before/`,\n   section 3). Answer marks with marks of your own (section 6).\n5. **The user keeps or undoes** each change in the Map, keeps one option, and you delete the other options.\n6. **Build from the screens** (section 8) once the user says a screen is ready, or when they ask you to build their\n   edits: every screen they changed since the last build has a copy in `_edited/` (section 8, Edits to build). Ask\n   before building a screen that still has open marks, mock options, or a change waiting for review (`_before/`).\n7. **Keep them in step.** When the built app changes, change its screens too, so the next round starts from what is\n   real.\n\nRead a screen\'s file again before each change, never from memory of an earlier turn. If the user has the editor open,\nVellum reloads what you write; their unsaved edits are kept.\n\n## 1. Set up the folder\nEvery app is its own folder, inside one **Vellum folder** that holds this guide:\n\n```text\nVellum/\n\u251C\u2500 VELLUM.md              this guide: one copy for every app\n\u251C\u2500 Remote/                an app: the phone app\n\u2502  \u251C\u2500 _doc.json           its device, corner, bar, safe areas; "order": the screens\' ids in order\n\u2502  \u251C\u2500 Home.json           one JSON file per screen\n\u2502  \u2514\u2500 Settings.json\n\u2514\u2500 Console/               another app: the desktop companion\n   \u251C\u2500 _doc.json           "device": "custom-1280x800-window"\n   \u2514\u2500 Main window.json\n```\n\n- The Vellum folder is `Vellum/` at the vault\'s root unless the user already has one (in a code repo it may be\n  `Docs/Design/` or the like): look for `VELLUM.md`, or for folders with a `_doc.json`.\n- **Each app is a subfolder beside `VELLUM.md`**, even when there is only one app. Never put screens right in the Vellum\n  folder. Name each app\'s folder as the user calls the app: the editor\'s top bar shows that name and switches between\n  the apps.\n- Starting from nothing: make the Vellum folder, put this guide in it as `VELLUM.md` (the user can also run **Vellum: Add\n  the agent guide**), then the app\'s folder with its `_doc.json` (section 2) and its screens.\n- **Tell the user where it is.** Vellum\'s ribbon button opens the app in **Settings \u2192 Vellum \u2192 Screens folder**; if that\n  folder has no screens, Vellum offers the folders that do. The command **Vellum: Open screens from another folder** picks one.\n- To show an app\'s screens in a note, add a code block `vellum` with the line `src: Vellum/Remote`.\n\n### Rules of the folders\n- Each app has its **own frame**: set up each `_doc.json` on its own (section 2). A phone app and a desktop window never\n  share one folder.\n- A folder in the Vellum folder is an app only when it has a `_doc.json`. Pictures shared by the apps can go in a\n  folder of their own beside them (e.g. `Vellum/Images/`); Vellum leaves it alone.\n- Vellum reads only the files right in an app\'s folder: subfolders are not screens. Don\'t nest one app inside another; keep\n  anything else (notes, exports, images) out of an app\'s folder or in a subfolder of it. Any other `.json` file in the\n  folder is read as a screen and reported as broken.\n- A screen links only to screens of its own app: `parent` and `inherit` take the id of a screen in the same folder.\n  Screen ids are unique within an app; the same id may be used in another app.\n- A new screen goes in `order` in `_doc.json` where it belongs in the flow; a screen missing from `order` is listed last.\n\n## 2. Set up the frame, before the first screen\nEvery screen is drawn on the app\'s frame: its size, corner, status bar and safe areas. Set them in `_doc.json` to match\nthe real app, before drawing anything; blocks are placed inside the safe areas, so a wrong frame moves every screen.\nAsk the user which device or window size they target if you can\'t tell; if you can\'t ask now, pick the likeliest,\nsay which in your reply, and leave an `orange` mark asking. Each device\'s size and safe areas are in **Devices** at the\nend of this file: place blocks inside them.\n\n| The app | In `_doc.json` |\n| :--- | :--- |\n| An iPhone app | `"device": "iphone-16"` (or `iphone-16-pro`, `iphone-16-pro-max`, `iphone-air`, `iphone-14`, `iphone-se`\u2026): its own corner, notch or island and safe areas. Nothing else needed |\n| An Android app | `"device": "pixel-8"` (or `galaxy-s24`, `galaxy-s25-ultra`), and `"bar": {"style": "android"}` |\n| A desktop window, a panel | `"device": "custom-1280x800-window"` (its size in points): square, no bar, no safe areas |\n| A web page | `"device": "custom-1440x900-web"`: the same, for a browser\'s page |\n| A tablet | `"device": "custom-820x1180-tablet"`: an 18 pt corner, an iOS bar, 24 / 20 safe areas |\n\n- A custom size says what it is with its end: `-window`, `-web`, `-tablet`, or nothing for a phone (`custom-400x860`: a\n  40 pt corner, an iOS bar, 44 / 24 safe areas). Set `radius`, `bar` or `safe` only to differ from that.\n- `safeLand` is the same for landscape, if the app turns.\n- A window\'s own title bar, a browser\'s address bar or a tab bar are **blocks** on the screen, not the device\'s bar.\n\n**The app\'s colours.** Screens use colour names (`paper text dim line tile loud accent`), which follow Settings \u2192 Vellum.\nGive an app its own colours in `_doc.json` when it has a palette of its own (a dark desktop window beside a light phone\napp), or looks that must be checked side by side: light and dark, high contrast, a brand. Set it up with the frame,\nbefore the first screen:\n\n1. Ask which looks the real app has (or read its theme files): only one, light and dark, or more.\n2. One look: put its colours in `colors`. Several: one palette per look in `themes`, named as the app names them\n   (`light`, `dark`, `high contrast`, `brand-blue`\u2026; any name but `auto`).\n3. Give every palette all seven names, so no screen falls back to the user\'s own theme by accident. A colour the app\n   needs beyond those (a brand colour, a chart colour) gets a name of its own, in every palette.\n4. Set `theme` to the look the app opens in, or `"auto"` when it has a `light` and a `dark` and follows the system.\n   Without `theme` the app opens in the user\'s Obsidian colours (the editor\'s **Obsidian** theme).\n5. On the screens, use only the names (`"fill": "tile"`, `"color": "brand"`), never the hex values: then every theme\n   draws every screen.\n\n```json\n"themes": {\n  "dark":  {"paper": "#0F1113", "text": "#E6E8EB", "dim": "#9AA3AD", "line": "#2A2F36", "tile": "#181B1F", "loud": "#E5534B", "accent": "#5B8DEF"},\n  "light": {"paper": "#FFFFFF", "text": "#1B1F24", "dim": "#5F6B78", "line": "#D8DDE3", "tile": "#F3F5F7", "loud": "#C9372C", "accent": "#2F6FEB"}\n},\n"theme": "auto"\n```\n\n- `colors` and `themes` can go together: `colors` holds what every theme shares, a theme\'s colours go over it. Names\n  left out come from Settings \u2192 Vellum.\n- The user changes these in Settings \u2192 Vellum \u2192 Screen colours (with the app chosen) or in the editor\'s Colours window\n  (the palette button in its top bar), and switches between themes there; switching does not change the file. Read\n  `_doc.json` again before you build: the colours may have changed.\n- When you build, each theme is one of the app\'s colour sets (light, dark\u2026), and each name is a colour token in it.\n- Settings \u2192 Vellum \u2192 **Editor theme** colours only the editor around the screens (its panels, the stage). It is never\n  the app\'s look: don\'t read it, and don\'t build from it.\n\n## 3. When the user wants options: mocks, not an artifact\nFor "show me a few ways this could look", make the options **in Vellum**, not as an HTML page or image: they land on the\nphone frame, next to the real screens, in the same format you will build from.\n- Write two or three sub screens: `"parent": "<the screen\'s id>"`, `"mock": true`, names like `Home \xB7 option A`, ids\n  like `home-option-a`, each file named after its screen (`Home \xB7 option A.json`). Put them in `order` right after the\n  screen. No `link` is needed: they are options for that screen, not a way to it.\n- Each is a whole screen. The user compares them in the editor and the **Map**, keeps one, and you delete the rest.\n- **The one kept becomes the real screen**: copy the screen to `_before/` (a change, as below), put the option\'s blocks\n  in it (the screen keeps its own `id`, `name`, `parent`, `link`; no `mock`), then delete every option\'s file and take\n  them out of `order`. The user reviews it as any change.\n\n### A change to a screen that exists: it waits for review\nFor "change it", change the real screen, and leave its old version where Vellum can show it:\n- Before you change a screen, copy its file to `_before/<the same file name>` in the app folder, unless a copy is\n  already there (that copy is the version the user last approved; keep it). Then edit the screen in place.\n- Every change of yours to a screen goes through this, whatever the reason: the user\'s request, a fix you make on your\n  own, both at once. One copy covers them all; say in your reply what changed, so the user knows what Keep accepts.\n- Never keep the old version in a temporary folder or anywhere else: Vellum can\'t see it, and the next session won\'t\n  know it is there.\n- Vellum marks the screen **Changed**; the user holds **B** to see it as it was, then keeps the change (the copy goes)\n  or undoes it (the copy is put back). Don\'t write a copy again for a screen whose copy is gone until your next change.\n- Don\'t edit or delete files in `_before/` yourself, and never treat them as screens.\n- Options stay mock sub screens, as above.\n\n## 4. What a screen can hold\nA screen file, whole (the file is named after the screen: `Home.json`):\n\n```json\n{"id": "home", "name": "Home", "note": "What this screen is for.", "marks": [], "blocks": [\n  {"id": "header", "name": "Header", "kind": "nav", "x": 0, "y": 59, "w": 393, "h": 56, "items": [{"id": "title", "type": "text", "v": "Home", "size": 28, "wt": 700, "font": "display", "g": "l", "dx": 20}, {"id": "settings", "type": "icon", "name": "settings", "g": "r", "dx": 20}]},\n  {"id": "balance-card", "name": "Balance card", "kind": "card", "x": 16, "y": 127, "w": 361, "h": 120, "fill": "tile", "r": 16, "items": [{"id": "label", "type": "text", "v": "Balance", "size": 13, "color": "dim", "g": "tl", "dx": 16, "dy": 16}, {"id": "amount", "type": "text", "v": "$4,210", "size": 34, "wt": 700, "g": "bl", "dx": 16, "dy": 16}, {"id": "divider", "type": "line", "w": 329, "h": 1, "fill": "line", "g": "b", "dy": 0}, {"id": "send", "type": "text", "v": "Send", "size": 15, "color": "paper", "fill": "accent", "r": 10, "pad": 10, "g": "br", "dx": 16, "dy": 16}]}\n]}\n```\n\n- **Every screen, block and item has an `id`**: a screen without one isn\'t loaded; `order` in `_doc.json` lists the\n  screens\' `id`s; references and marks point at block and item ids. Unique within the screen, readable, never changed.\n- **An item\'s kind is its `type`**: `text rect ellipse line img icon row col group`.\n- **A block\'s `kind`** is one of `hero` (a summary or a big number), `nav` (a title or navigation bar), `card`, `list`,\n  `tiles` (a grid), `action` (inputs and buttons), `float` (floating over the rest). Another value shows as `hero`.\n- **A `line` is a thin box**: `w` long and `h: 1` across (or `w: 1`, `h` long down), its colour in `fill`. `h: 0` draws\n  nothing.\n- **A text lines up by its anchor**: `g` `t c b` centre it, `tr r br` set it right; there is no other alignment field.\n  Give it a `w` (or `"fill"`) to centre it across a width. On a centred anchor `dx` moves it from the middle (negative:\n  left); on `l` / `r` anchors it is the distance in from that side, as `dy` is for `t` / `b`.\n- **Marks** are in screen points, anywhere on the screen.\n\n| Want | Use |\n| :--- | :--- |\n| A card, a bar, a list | A **block**: a box at `x y w h` (points) with a `kind` and its own look: `fill stroke sw r`, `sides` |\n| Words, numbers, a chip or button | A `text` item; its own box (`fill stroke r pad`) makes a chip, tile or button |\n| Shapes and dividers | `rect`, `ellipse`, `line` |\n| Icons | `icon` with a [Lucide](https://lucide.dev/icons) name (`"name": "wallet"`); or an emoji in a `text` |\n| Pictures | `img` with `src`: an `https://` address or a vault path; `fit`, `r` |\n| A flow: a list of rows, chips, a label beside its value | `row` / `col` with `gap pad main cross` (spacing done for you) |\n| Several items moved as one | `group`: each item in it can still be chosen and dragged |\n| The same header on many screens | A frame: the parent screen\'s blocks, `"inherit": true` on the child |\n| How you get to a screen | `parent` and `link` (e.g. `"tap a row"`): the Map and Show draw it |\n| The phone | `_doc.json`: `device`, `safe` areas, `radius` (0: square), `bar` (iOS, Android, none): see section 2 |\n| Light and dark, or an app\'s own colours | `_doc.json`: `themes`, `theme`, `colors`: see section 2 |\n| Landscape | `land`: the landscape layout of the same screen |\n\nItems sit in their block by an anchor `g` (`tl t tr l c r bl b br`) and an inward offset `dx dy`; sizes are a number,\n`"hug"` or `"fill"`. Colours are theme names (`paper text dim line tile loud accent`, and any the app\'s `_doc.json`\nadds) so the screen follows the app\'s or the user\'s theme; fonts are `ui display mono`.\n\n**The anchor is what the item stays attached to** when the block or the item changes size (the editor\'s Place panel\nshows it as the point the item holds on to). Choose it by intent, not by where the item happens to be: a value, a\nchevron or a switch at the right edge takes `r` (or `tr` / `br`), a centred title `t` or `c`, a button at the bottom\n`b`. Then a longer text or a wider card keeps it in place. When you build from a screen, the anchor is the alignment\n(SwiftUI `alignment`, Compose `Alignment`, CSS `justify-self` / `align-self`), and `dx dy` are the padding inward from\nthat edge or corner, not coordinates. An item the user moved to the far side while its anchor stayed `tl` is still\nmeant to sit where it is drawn: ask, or set the anchor that matches before you build.\n\n**A `"fill"` size ignores the anchor on that side**: the item stretches across the block (or its group), and `dx`\n(for `w`) or `dy` (for `h`) is the margin kept at both ends, as the Place panel\'s **Margin** shows it. A divider across\na card with 16 pt each side is `"w": "fill", "dx": 16`; a full-width bar is `"w": "fill"` with no `dx`.\n\n## 5. One item per part: draw it the way the user will edit it\nThe user changes your screens by hand: they choose an item, drag it, restyle it, or press **Copy reference** on it and\nask you to change that one thing. They can only do that to a part that is **its own item**. So:\n- **Each label, value, icon, button, chip and divider is its own item.** A label and its value are two texts, not one\n  text with a line break. A button is a `text` with its own box, not a `rect` with a `text` on top.\n- **A card or a component is a block of items**, never one `img`, one `rect` or one long `text` standing in for it. A\n  list is a block with one item (or one `row`) per entry, not one text with a line per entry.\n- **Name every block** as the user would say it (`Balance card`, `Tab bar`, `Sort chips`): references and the editor\n  show the name, and `Block 3` tells nobody anything. Use stable, readable `id`s (`balance-card`).\n- Place a card\'s contents as items right in the block (`g` with `dx dy`): the user drags only a block\'s own items, so\n  anything inside a `row` or `col` can\'t be moved by hand. Keep `row` / `col` for real flows, and never put one inside\n  another. Items that belong together go in a `group`: each stays its own item.\n- Frames are a block\'s own look or a text\'s own box, not a `rect` drawn underneath.\n\n## 6. Talking to the user\n- **References**: the user may paste `[Vellum/Remote/Home.json \u203A Card (card-1)]`: the file, the block (and item) they\n  mean, by name and `(id)`. Change only that. If the id isn\'t in the file, match the name, and say so.\n- **Marks** are notes on the screen, never part of the design: read the user\'s (`marks` on a page), and answer with your\n  own, `"by": "agent"`: a `note` pinned at `x y`, an `area` (`w h`), a guide `line`.\n- A mark\'s `color` tells the user what it is at a glance: `yellow` (the default) a remark, `red` a problem or something\n  broken, `orange` a question for the user, `green` done or agreed, `blue` how it works or what to build, `purple` an\n  idea or an option, `gray` an aside. Keep one meaning per colour on a screen.\n- A note\'s bubble is as wide as its text unless you set `w`; keep notes short and give long ones a `w` (around 160\u2013220).\n- A note\'s bubble sits on its pin\'s right unless it has `tx ty`: the point, in points from the pin, the bubble hangs\n  from, centred on it, on its `side` (`left`, `right`, `above`, `below`): `"tx": -12, "ty": 0, "side": "left"`. Keep the\n  pin on what the note is about; near the screen\'s right edge, or over the thing you mean, move the text instead.\n- A page\'s `note` says what the screen is for. Keep it current.\n\n## 7. Rules\n- Keep `id`s stable: the user\'s references and marks point at them.\n- Keep each file\'s layout: the screen\'s own fields (`id name note parent link mock marks`\u2026) on the first line, then\n  one block per line, as in the example in section 4.\n- A block wholly outside the screen is a **draft** the user parked there: leave it, don\'t build it.\n- `"lock": true` on a block or an item means the user locked it so clicks on the screen go through it (a background, a\n  picture under the content). Keep it, and lock a full-screen background or backdrop you draw yourself.\n- The user may have the editor open. Write the files; Vellum reloads them and never overwrites unsaved edits.\n\n## 8. Build the app from the screens\n- **Sizes are points** (iOS points, Android dp, CSS px at 1\xD7) on the device in `_doc.json`. A block\'s `x y` count from\n  the screen\'s top left, and blocks keep out of the safe areas unless `bleed`: build with the platform\'s safe-area\n  insets (a block at `y` = `safe.top` sits right under the inset), not fixed offsets.\n- **A block is a component or a section** (its name is a good type name: `BalanceCard`, `TabBar`); its `kind` says\n  what sort (`hero nav card list tiles action float`, section 4). Its items are the component\'s parts.\n- **Anchors are alignment**, `dx dy` padding from that edge (section 4). `"hug"` is wrap-content, `"fill"` fills the\n  block. A `row` / `col` is a stack (`HStack`, `Row`, flex) with its `gap pad main cross`.\n- **Colours and fonts are tokens**: the names in `_doc.json`\'s `themes` / `colors` and `ui display mono`. Make them the\n  app\'s theme, then use the names, never the hex values, so light and dark both work. `ui` is the body text, `display`\n  the headings and big numbers, `mono` figures that line up; use the app\'s own fonts for them (ask if it has none).\n- **Layout is the intent, not the coordinates**: blocks one under another are a stack, the gaps between them its\n  spacing; a `float` block is an overlay. Use absolute positions only where the design is really free-placed.\n- **Icons** are Lucide names: use the app\'s icon set if it has Lucide, else the platform\'s closest (SF Symbols, Material\n  Symbols) and keep the meaning.\n- **A `nav` block or a tab bar** is the platform\'s own bar when the app uses one: the block says what it holds and where\n  it sits.\n- **`parent` and `link` are navigation**: a child screen opens from its parent, the `link` says how (a tap on a row,\n  a tab).\n- `mock` screens, drafts (blocks outside the screen), marks, `_before/` and `_edited/` copies are never built.\n- When the code can\'t do something a screen shows, or needs a choice the screen leaves open, leave a `blue` or\n  `orange` mark on the screen saying so, rather than guessing.\n\n### Edits to build: what the user changed since the last build\nWhen the user saves a change to a screen in Vellum, Vellum copies the screen as it was into `_edited/<its file name>`\n(once: later saves keep that first copy). Vellum marks it **Edited** and offers "N edits to build". When asked to build\nthe user\'s edits (or "read my Vellum edits"):\n- The user may paste what Vellum copied (**Copy the changes**): each screen\'s path and kind (edited, new, deleted), then\n  its changes block by block, `field: old \u2192 new`. Build from it; read the screen\'s file for anything shortened with "\u2026".\n  The copies in `_edited/` still go once built.\n- Each `.json` in the app\'s `_edited/` is one screen to build; its `id` says which. Three kinds:\n  - a copy of the screen: it was **edited**. Compare it with the screen\'s file now and build only the difference (moved,\n    resized, restyled, added or removed blocks and items, text). The copy is the state the code matches.\n  - `{"id", "name", "new": true}`: a **new** screen, made since. Build all of it.\n  - a copy whose `id` no screen has now: the screen was **deleted**. Take it out of the app too, or ask.\n- Once a screen is built, delete its copy (only that file). Vellum clears the mark. Leave a copy you didn\'t build, and\n  say why.\n- Never edit a copy, and never treat one as a screen. Your own changes to screens still go through `_before/`.\n\n## 9. Before you finish\nCheck each screen you wrote:\n- `_doc.json` has the frame for this app (section 2).\n- Every block has a name the user would say.\n- No text holds two things (a label and its value, a list of entries); no `img` or `rect` stands in for a component.\n- No `row` or `col` inside another.\n- Your marks have a `color` that says what they are, and `"by": "agent"`.\n\n## Devices\n\n| `device` | Phone | Screen (points) | Corner | Safe areas top / bottom |\n| :--- | :--- | :--- | :--- | :--- |\n| `iphone-air` | iPhone Air | 420 \xD7 912 | 62 | 68 / 34 |\n| `iphone-16-pro` | iPhone 16 Pro / 17 / 17 Pro | 402 \xD7 874 | 62 | 62 / 34 |\n| `iphone-16-pro-max` | iPhone 16 Pro Max / 17 Pro Max | 440 \xD7 956 | 62 | 62 / 34 |\n| `iphone-16` | iPhone 16 | 393 \xD7 852 | 55 | 59 / 34 |\n| `iphone-14` | iPhone 13 / 14 | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-pro-max` | iPhone 12 Pro Max | 428 \xD7 926 | 53 | 47 / 34 |\n| `iphone-12` | iPhone 12 / 12 Pro | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-mini` | iPhone 12 mini | 375 \xD7 812 | 44 | 50 / 34 |\n| `iphone-se` | iPhone SE | 375 \xD7 667 | 0 | 20 / 0 |\n| `pixel-8` | Pixel 8 | 412 \xD7 915 | 40 | 32 / 24 |\n| `galaxy-s24` | Galaxy S24 / S25 | 360 \xD7 780 | 36 | 32 / 24 |\n| `galaxy-s25-ultra` | Galaxy S25 Ultra | 412 \xD7 891 | 24 | 32 / 24 |\n\nA custom size `custom-<w>x<h>`: a phone has a 40 pt corner and 44 / 24 safe areas; `-tablet` an 18 pt corner and 24 / 20; `-window` and `-web` none. Set `safe` in `_doc.json` to differ.\n\n## Field reference\n\n| Level | Fields |\n| :--- | :--- |\n| **Doc** | `device` (a phone\'s id, or a custom size `custom-<w>x<h>`, ending `-tablet`, `-window` or `-web` for those: a window and a web page are square, with no bar and no safe areas); `safe`, `safeLand` (`top bottom left right`, each optional); `radius` (the screen\'s corner, `0` for a square screen; else the device\'s); `bar` (the status bar: `style` `ios`, `android` or `none`, `fill`, `ink`, `time`; as high as `safe.top` when that is set); `colors` (this app\'s colours by name, over the settings); `themes` (named palettes over those, `light`, `dark`\u2026) and `theme` (the one it opens in, or `auto`: as Obsidian is light or dark; none: your Obsidian colours) |\n| **Page** | `id` (unique in the app, never changed; `order` in `_doc.json` lists these), `name`, `note`, `parent`, `link` (how you get there), `inherit` (`true`: the parent is its frame), `device`, `bg`, `mock`, `blocks`, `land` (the landscape layout), `marks` |\n| **Block** | `id` (unique in the screen, never changed), `name`, `kind` (`hero nav card list tiles action float`), `note`, `x y w h` (screen points), `bleed` (`true`: may go into the safe areas; a block wholly outside the screen is a **draft**, kept beside it in the editor and not built), its own look: `fill stroke sw r` and `sides` (the outline on some sides only: `"b"`, `"tb"`\u2026), `lock` (`true`: drawn, but a click on the screen goes through it; chosen from the Blocks list), `items` |\n| **Any item** | `id` (unique in the screen, never changed), `type` (`text rect ellipse line img icon row col group`), `g` (anchor: `tl t tr l c r bl b br`), `dx dy`, `w h` (a number, `"hug"` or `"fill"`; with `"fill"`, `dx` / `dy` is the margin at both ends and the anchor does not count on that side), `op`, `note`, `lock` (as on a block) |\n| `text` | `v size wt font color ls lh upper`, and a box of its own: `fill stroke sw r pad` (a chip, a tile, a button; with a set `h` the text sits in its middle) |\n| `rect` `ellipse` `line` | `fill stroke sw r` (`r`: one radius, or four: `[tl, tr, br, bl]`); a `line` is a thin box, `h: 1` (or `w: 1`), coloured by `fill` |\n| `img` | `src` (`https://\u2026` or a vault path), `fit` (`cover` \xB7 `contain` \xB7 `fill`), `pos` (CSS object-position), `r` |\n| `icon` | `name` (Lucide), `color size sw` |\n| `row` `col` | `items gap pad main cross`, `fill stroke sw r` |\n| `group` | `items`, each placed in the group\'s `w h` box by its own `g dx dy`; moved as one |\n| **Mark** | A note on the screen for you and the agent, never part of the design: `id`, `kind` (`note`: a pin \xB7 `area`: a box `w h` with a `guide` in it if wanted, `thirds phi spiral diag center` \xB7 `line`: `axis` `"x"` down or `"y"` across), `x y`, `text`, `color`, `size` (its text\'s size, 11 if not set), `w` on a note (its bubble\'s width, else as wide as its text), `tx ty side` on a note (its text box apart from the pin: `tx ty` the point, in points from the pin, it hangs from, centred on it, on its `side` `left right above below`: `-12 0 left`, `12 0 right`, `0 -14 above`, `0 14 below`; no side: the larger of `tx ty` says; none of them: on the pin\'s right, its top at the pin), `land`, `by` (`"agent"`) |\n\n**Frames.** A page with `"inherit": true` draws its parent\'s blocks under its own. An own block with the same `id` replaces the parent\'s one; the page stores only its own blocks.\n\n**Colours and fonts.** Items use theme names (`paper text dim line tile loud accent`; `ui display mono`), set in Settings \u2192 Vellum, or any CSS value. An app can have its own colours and themes (light, dark, or any name) in its `_doc.json`. Set them in Settings \u2192 Vellum \u2192 Screen colours with the app chosen, or in the editor\'s Colours window (the palette button in its top bar), which also switches between them to check every screen. The editor\'s own panels follow your Obsidian theme, or a theme of their own in Settings \u2192 Vellum \u2192 Editor theme: Light and Dark to start (Ledgerline\'s colours, as in the pictures here), and any you add or copy. The editor theme never changes a screen.\n';
+var GUIDE = '# Vellum: a guide for coding agents\n\nYou are helping someone design an app\'s screens with **Vellum**, an Obsidian plugin. The screens are JSON files in their\nvault; they edit them on a phone frame in Obsidian, you read and write the same files. Field by field, the format is in\nthe Field reference at the end of this file.\n\n## The workflow\nDesign and code meet in the same files, and changes go both ways. Each way leaves a copy of the screen as it was, so\nVellum can show what changed and nothing is lost:\n\n| | Your change to a screen | The user\'s edit to a screen |\n| :--- | :--- | :--- |\n| **Who** | You write the screen\'s file | The user changes it in Vellum and saves |\n| **The copy** | You copy the screen to `_before/` first (section 3) | Vellum copies it to `_edited/` by itself, only when `_doc.json` has `"build": true` |\n| **Vellum shows** | **From the agent**, in its History window | **Not built**, in its History window |\n| **Then** | The user accepts it (the copy goes) or reverts it (the copy comes back) | You build it in the code and delete the copy (section 8) |\n\nSo "change the screen" is your change, reviewed by the user; "build my edits" is theirs, built by you. One round goes\nlike this:\n\n1. **Frame first.** Find or make the app\'s folder (section 1), set its device and colours in `_doc.json` (section 2).\n2. **Draft the screens.** One JSON file per screen, one item per part (section 5), each block named. Link them with\n   `parent` and `link` so the Map shows the flow. Tell the user which files you wrote and where.\n3. **The user looks and edits.** In Vellum they drag and restyle in **Edit**, tap through in **Show**, see every screen\n   as a tree in the **Map**. They change things by hand, leave **marks** (notes) on the screen, or press **Copy\n   reference** on a block and paste it to you with what to change.\n4. **You answer.** Read the files again first: the user may have moved things since. Change only what a reference or a\n   mark points at. Options are mock sub screens (section 3); a change to a real screen waits for review (`_before/`,\n   section 3). Answer marks with marks of your own (section 6).\n5. **The user keeps or undoes** each change in the Map, keeps one option, and you delete the other options.\n6. **Build from the screens** (section 8) once the user says a screen is ready, or when they ask you to build their\n   edits: in an app built into code (`"build": true` in `_doc.json`, which the user switches in Vellum\'s History\n   window), every screen they changed since the last build has a copy in `_edited/` (section 8, Edits to build). Ask\n   before building a screen that still has open marks, mock options, or a change waiting for review (`_before/`).\n7. **Keep them in step.** When the built app changes, change its screens too, so the next round starts from what is\n   real.\n\nRead a screen\'s file again before each change, never from memory of an earlier turn. If the user has the editor open,\nVellum reloads what you write; their unsaved edits are kept.\n\n## 1. Set up the folder\nEvery app is its own folder, inside one **Vellum folder** that holds this guide:\n\n```text\nVellum/\n\u251C\u2500 VELLUM.md              this guide: one copy for every app\n\u251C\u2500 Remote/                an app: the phone app\n\u2502  \u251C\u2500 _doc.json           its device, corner, bar, safe areas; "order": the screens\' ids in order\n\u2502  \u251C\u2500 Home.json           one JSON file per screen\n\u2502  \u2514\u2500 Settings.json\n\u2514\u2500 Console/               another app: the desktop companion\n   \u251C\u2500 _doc.json           "device": "custom-1280x800-window"\n   \u2514\u2500 Main window.json\n```\n\n- The Vellum folder is `Vellum/` at the vault\'s root unless the user already has one (in a code repo it may be\n  `Docs/Design/` or the like): look for `VELLUM.md`, or for folders with a `_doc.json`.\n- **Each app is a subfolder beside `VELLUM.md`**, even when there is only one app. Never put screens right in the Vellum\n  folder. Name each app\'s folder as the user calls the app: the editor\'s top bar shows that name and switches between\n  the apps.\n- Starting from nothing: make the Vellum folder, put this guide in it as `VELLUM.md` (the user can also run **Vellum: Add\n  the agent guide**), then the app\'s folder with its `_doc.json` (section 2) and its screens.\n- **Tell the user where it is.** Vellum\'s ribbon button opens the app in **Settings \u2192 Vellum \u2192 Screens folder**; if that\n  folder has no screens, Vellum offers the folders that do. The command **Vellum: Open screens from another folder** picks one.\n- To show an app\'s screens in a note, add a code block `vellum` with the line `src: Vellum/Remote`.\n\n### Rules of the folders\n- Each app has its **own frame**: set up each `_doc.json` on its own (section 2). A phone app and a desktop window never\n  share one folder.\n- A folder in the Vellum folder is an app only when it has a `_doc.json`. Pictures shared by the apps can go in a\n  folder of their own beside them (e.g. `Vellum/Images/`); Vellum leaves it alone.\n- Vellum reads only the files right in an app\'s folder: subfolders are not screens. Don\'t nest one app inside another; keep\n  anything else (notes, exports, images) out of an app\'s folder or in a subfolder of it. Any other `.json` file in the\n  folder is read as a screen and reported as broken.\n- A screen links only to screens of its own app: `parent` and `inherit` take the id of a screen in the same folder.\n  Screen ids are unique within an app; the same id may be used in another app.\n- A new screen goes in `order` in `_doc.json` where it belongs in the flow; a screen missing from `order` is listed last.\n\n## 2. Set up the frame, before the first screen\nEvery screen is drawn on the app\'s frame: its size, corner, status bar and safe areas. Set them in `_doc.json` to match\nthe real app, before drawing anything; blocks are placed inside the safe areas, so a wrong frame moves every screen.\nAsk the user which device or window size they target if you can\'t tell; if you can\'t ask now, pick the likeliest,\nsay which in your reply, and leave an `orange` mark asking. Each device\'s size and safe areas are in **Devices** at the\nend of this file: place blocks inside them.\n\n| The app | In `_doc.json` |\n| :--- | :--- |\n| An iPhone app | `"device": "iphone-16"` (or `iphone-16-pro`, `iphone-16-pro-max`, `iphone-air`, `iphone-14`, `iphone-se`\u2026): its own corner, notch or island and safe areas. Nothing else needed |\n| An Android app | `"device": "pixel-8"` (or `galaxy-s24`, `galaxy-s25-ultra`), and `"bar": {"style": "android"}` |\n| A desktop window, a panel | `"device": "custom-1280x800-window"` (its size in points): square, no bar, no safe areas |\n| A web page | `"device": "custom-1440x900-web"`: the same, for a browser\'s page |\n| A tablet | `"device": "custom-820x1180-tablet"`: an 18 pt corner, an iOS bar, 24 / 20 safe areas |\n\n- A custom size says what it is with its end: `-window`, `-web`, `-tablet`, or nothing for a phone (`custom-400x860`: a\n  40 pt corner, an iOS bar, 44 / 24 safe areas). Set `radius`, `bar` or `safe` only to differ from that.\n- `safeLand` is the same for landscape, if the app turns.\n- A window\'s own title bar, a browser\'s address bar or a tab bar are **blocks** on the screen, not the device\'s bar.\n\n**The app\'s colours.** Screens use colour names (`paper text dim line tile loud accent`), which follow Settings \u2192 Vellum.\nGive an app its own colours in `_doc.json` when it has a palette of its own (a dark desktop window beside a light phone\napp), or looks that must be checked side by side: light and dark, high contrast, a brand. Set it up with the frame,\nbefore the first screen:\n\n1. Ask which looks the real app has (or read its theme files): only one, light and dark, or more.\n2. One look: put its colours in `colors`. Several: one palette per look in `themes`, named as the app names them\n   (`light`, `dark`, `high contrast`, `brand-blue`\u2026; any name but `auto`).\n3. Give every palette all seven names, so no screen falls back to the user\'s own theme by accident. A colour the app\n   needs beyond those (a brand colour, a chart colour) gets a name of its own, in every palette.\n4. Set `theme` to the look the app opens in, or `"auto"` when it has a `light` and a `dark` and follows the system.\n   Without `theme` the app opens in the user\'s Obsidian colours (the editor\'s **Obsidian** theme).\n5. On the screens, use only the names (`"fill": "tile"`, `"color": "brand"`), never the hex values: then every theme\n   draws every screen.\n\n```json\n"themes": {\n  "dark":  {"paper": "#0F1113", "text": "#E6E8EB", "dim": "#9AA3AD", "line": "#2A2F36", "tile": "#181B1F", "loud": "#E5534B", "accent": "#5B8DEF"},\n  "light": {"paper": "#FFFFFF", "text": "#1B1F24", "dim": "#5F6B78", "line": "#D8DDE3", "tile": "#F3F5F7", "loud": "#C9372C", "accent": "#2F6FEB"}\n},\n"theme": "auto"\n```\n\n- `colors` and `themes` can go together: `colors` holds what every theme shares, a theme\'s colours go over it. Names\n  left out come from Settings \u2192 Vellum.\n- The user changes these in Settings \u2192 Vellum \u2192 Screen colours (with the app chosen) or in the editor\'s Colours window\n  (the palette button in its top bar), and switches between themes there; switching does not change the file. Read\n  `_doc.json` again before you build: the colours may have changed.\n- When you build, each theme is one of the app\'s colour sets (light, dark\u2026), and each name is a colour token in it.\n- Settings \u2192 Vellum \u2192 **Editor theme** colours only the editor around the screens (its panels, the stage). It is never\n  the app\'s look: don\'t read it, and don\'t build from it.\n\n## 3. When the user wants options: mocks, not an artifact\nFor "show me a few ways this could look", make the options **in Vellum**, not as an HTML page or image: they land on the\nphone frame, next to the real screens, in the same format you will build from.\n- Write two or three sub screens: `"parent": "<the screen\'s id>"`, `"mock": true`, names like `Home \xB7 option A`, ids\n  like `home-option-a`, each file named after its screen (`Home \xB7 option A.json`). Put them in `order` right after the\n  screen. No `link` is needed: they are options for that screen, not a way to it.\n- Each is a whole screen. The user compares them in the editor and the **Map**, keeps one, and you delete the rest.\n- **The one kept becomes the real screen**: copy the screen to `_before/` (a change, as below), put the option\'s blocks\n  in it (the screen keeps its own `id`, `name`, `parent`, `link`; no `mock`), then delete every option\'s file and take\n  them out of `order`. The user reviews it as any change.\n\n### A change to a screen that exists: it waits for review\nFor "change it", change the real screen, and leave its old version where Vellum can show it:\n- Before you change a screen, copy its file to `_before/<the same file name>` in the app folder, unless a copy is\n  already there (that copy is the version the user last approved; keep it). Then edit the screen in place.\n- Every change of yours to a screen goes through this, whatever the reason: the user\'s request, a fix you make on your\n  own, both at once. One copy covers them all; say in your reply what changed, so the user knows what Accept takes.\n- Never keep the old version in a temporary folder or anywhere else: Vellum can\'t see it, and the next session won\'t\n  know it is there.\n- Vellum marks the screen **From the agent**; the user holds **B** to see it as it was, then accepts the change (the copy goes)\n  or reverts it (the copy is put back). Don\'t write a copy again for a screen whose copy is gone until your next change.\n- Don\'t edit or delete files in `_before/` yourself, and never treat them as screens.\n- Options stay mock sub screens, as above.\n\n## 4. What a screen can hold\nA screen file, whole (the file is named after the screen: `Home.json`):\n\n```json\n{"id": "home", "name": "Home", "note": "What this screen is for.", "marks": [], "blocks": [\n  {"id": "header", "name": "Header", "kind": "nav", "x": 0, "y": 59, "w": 393, "h": 56, "items": [{"id": "title", "type": "text", "v": "Home", "size": 28, "wt": 700, "font": "display", "g": "l", "dx": 20}, {"id": "settings", "type": "icon", "name": "settings", "g": "r", "dx": 20}]},\n  {"id": "balance-card", "name": "Balance card", "kind": "card", "x": 16, "y": 127, "w": 361, "h": 120, "fill": "tile", "r": 16, "items": [{"id": "label", "type": "text", "v": "Balance", "size": 13, "color": "dim", "g": "tl", "dx": 16, "dy": 16}, {"id": "amount", "type": "text", "v": "$4,210", "size": 34, "wt": 700, "g": "bl", "dx": 16, "dy": 16}, {"id": "divider", "type": "line", "w": 329, "h": 1, "fill": "line", "g": "b", "dy": 0}, {"id": "send", "type": "text", "v": "Send", "size": 15, "color": "paper", "fill": "accent", "r": 10, "pad": 10, "g": "br", "dx": 16, "dy": 16}]}\n]}\n```\n\n- **Every screen, block and item has an `id`**: a screen without one isn\'t loaded; `order` in `_doc.json` lists the\n  screens\' `id`s; references and marks point at block and item ids. Unique within the screen, readable, never changed.\n- **An item\'s kind is its `type`**: `text rect ellipse line img icon row col group`.\n- **A block\'s `kind`** is one of `hero` (a summary or a big number), `nav` (a title or navigation bar), `card`, `list`,\n  `tiles` (a grid), `action` (inputs and buttons), `float` (floating over the rest). Another value shows as `hero`.\n- **A `line` is a thin box**: `w` long and `h: 1` across (or `w: 1`, `h` long down), its colour in `fill`. `h: 0` draws\n  nothing.\n- **A text lines up by its anchor**: `g` `t c b` centre it, `tr r br` set it right; there is no other alignment field.\n  Give it a `w` (or `"fill"`) to centre it across a width. On a centred anchor `dx` moves it from the middle (negative:\n  left); on `l` / `r` anchors it is the distance in from that side, as `dy` is for `t` / `b`.\n- **Marks** are in screen points, anywhere on the screen.\n\n| Want | Use |\n| :--- | :--- |\n| A card, a bar, a list | A **block**: a box at `x y w h` (points) with a `kind` and its own look: `fill stroke sw r`, `sides` |\n| Words, numbers, a chip or button | A `text` item; its own box (`fill stroke r pad`) makes a chip, tile or button |\n| Shapes and dividers | `rect`, `ellipse`, `line` |\n| Icons | `icon` with a [Lucide](https://lucide.dev/icons) name (`"name": "wallet"`); or an emoji in a `text` |\n| Pictures | `img` with `src`: an `https://` address or a vault path; `fit`, `r` |\n| A flow: a list of rows, chips, a label beside its value | `row` / `col` with `gap pad main cross` (spacing done for you) |\n| Several items moved as one | `group`: each item in it can still be chosen and dragged |\n| The same header on many screens | A frame: the parent screen\'s blocks, `"inherit": true` on the child |\n| How you get to a screen | `parent` and `link` (e.g. `"tap a row"`): the Map and Show draw it |\n| The phone | `_doc.json`: `device`, `safe` areas, `radius` (0: square), `bar` (iOS, Android, none): see section 2 |\n| Light and dark, or an app\'s own colours | `_doc.json`: `themes`, `theme`, `colors`: see section 2 |\n| Landscape | `land`: the landscape layout of the same screen |\n\nItems sit in their block by an anchor `g` (`tl t tr l c r bl b br`) and an inward offset `dx dy`; sizes are a number,\n`"hug"` or `"fill"`. Colours are theme names (`paper text dim line tile loud accent`, and any the app\'s `_doc.json`\nadds) so the screen follows the app\'s or the user\'s theme; fonts are `ui display mono`.\n\n**The anchor is what the item stays attached to** when the block or the item changes size (the editor\'s Place panel\nshows it as the dot the item is anchored to). Choose it by intent, not by where the item happens to be: a value, a\nchevron or a switch at the right edge takes `r` (or `tr` / `br`), a centred title `t` or `c`, a button at the bottom\n`b`. Then a longer text or a wider card keeps it in place. When you build from a screen, the anchor is the alignment\n(SwiftUI `alignment`, Compose `Alignment`, CSS `justify-self` / `align-self`), and `dx dy` are the padding inward from\nthat edge or corner, not coordinates. An item the user moved to the far side while its anchor stayed `tl` is still\nmeant to sit where it is drawn: ask, or set the anchor that matches before you build.\n\n**A `"fill"` size ignores the anchor on that side**: the item stretches across the block (or its group), and `dx`\n(for `w`) or `dy` (for `h`) is the margin kept at both ends, as the Place panel\'s **Margin** shows it. A divider across\na card with 16 pt each side is `"w": "fill", "dx": 16`; a full-width bar is `"w": "fill"` with no `dx`.\n\n## 5. One item per part: draw it the way the user will edit it\nThe user changes your screens by hand: they choose an item, drag it, restyle it, or press **Copy reference** on it and\nask you to change that one thing. They can only do that to a part that is **its own item**. So:\n- **Each label, value, icon, button, chip and divider is its own item.** A label and its value are two texts, not one\n  text with a line break. A button is a `text` with its own box, not a `rect` with a `text` on top.\n- **A card or a component is a block of items**, never one `img`, one `rect` or one long `text` standing in for it. A\n  list is a block with one item (or one `row`) per entry, not one text with a line per entry.\n- **Name every block** as the user would say it (`Balance card`, `Tab bar`, `Sort chips`): references and the editor\n  show the name, and `Block 3` tells nobody anything. Use stable, readable `id`s (`balance-card`).\n- **Each part is the item of its kind**, so the user edits it with the right controls: a dot or a ring is an\n  `ellipse` (`w h`, `fill`), not a `\u25CF` in a text; a symbol is an `icon`, not an emoji or a letter; a divider is a `line`.\n  A character standing in for a shape sits where its font puts it (low in its line), is hard to click and has no size\n  or colour of a shape.\n- **Group a card by its sections** as the user sees them: a header, a hand-off, a list of facts, each a `group` placed\n  in the block (`st-head`, `st-hand`, `st-facts`), and a button the block\'s own item. The user moves a section as one,\n  or clicks into it and moves one part; ungrouped, twenty loose items in a card are hard to choose and to keep in line.\n  Do it from the start: don\'t wait to be asked.\n- **Centre and line up with a layout, never by eye.** Whatever must stay centred or in line goes in a `row` / `col`\n  with `main` and `cross`, so it stays so when a size, a word or a font changes, and the user adjusts it with the same\n  two fields instead of nudging offsets:\n  - an icon in a tile or badge: a `row` with the tile\'s look (`fill stroke r`), a fixed `w h`, `main` and `cross`\n    `center`, the `icon` in it;\n  - a button with an icon and a word: a `row` with the button\'s look, `main: center`, `cross: center`, `gap`;\n  - a status chip (a dot and a word), an arrow between two words, a label with its value: a `row` with\n    `cross: center` (`w: "fill"` on the part that takes the room, so the values line up at the right);\n  - a column of such lines: one `row` each, the same `h`, inside their section\'s `group`.\n  A row\'s parts are chosen by clicking into it; the row moves as one. Never put a row inside a row: a nested flow is\n  hard to choose into and to adjust.\n- **Same parts, same build**: the three cards of a step, every row of a list, every chip: the same items, sizes, `gap`\n  and offsets, so they line up across the screen, and a change the user makes to one can be made to all.\n- Frames are a block\'s own look, a text\'s own box or a row\'s own look, not a `rect` drawn underneath.\n\n## 6. Talking to the user\n- **References**: the user may paste `[Vellum/Remote/Home.json \u203A Card (card-1)]`: the file, the block (and item) they\n  mean, by name and `(id)`. Change only that. If the id isn\'t in the file, match the name, and say so.\n- **Marks** are notes on the screen, never part of the design: read the user\'s (`marks` on a page), and answer with your\n  own, `"by": "agent"`: a `note` pinned at `x y`, an `area` (`w h`), a guide `line`.\n- A mark\'s `color` tells the user what it is at a glance: `yellow` (the default) a remark, `red` a problem or something\n  broken, `orange` a question for the user, `green` done or agreed, `blue` how it works or what to build, `purple` an\n  idea or an option, `gray` an aside. Keep one meaning per colour on a screen.\n- A note\'s bubble is as wide as its text unless you set `w`; keep notes short and give long ones a `w` (around 160\u2013220).\n- A note\'s bubble sits on its pin\'s right unless it has `tx ty`: the point, in points from the pin, the bubble hangs\n  from, centred on it, on its `side` (`left`, `right`, `above`, `below`): `"tx": -12, "ty": 0, "side": "left"`. Keep the\n  pin on what the note is about; near the screen\'s right edge, or over the thing you mean, move the text instead.\n- A page\'s `note` says what the screen is for. Keep it current.\n\n## 7. Rules\n- Keep `id`s stable: the user\'s references and marks point at them.\n- Keep each file\'s layout: the screen\'s own fields (`id name note parent link mock marks`\u2026) on the first line, then\n  one block per line, as in the example in section 4.\n- A block wholly outside the screen is a **draft** the user parked there: leave it, don\'t build it.\n- `"lock": true` on a block or an item means the user locked it so clicks on the screen go through it (a background, a\n  picture under the content). Keep it, and lock a full-screen background or backdrop you draw yourself.\n- The user may have the editor open. Write the files; Vellum reloads them and never overwrites unsaved edits.\n\n## 8. Build the app from the screens\n- **Sizes are points** (iOS points, Android dp, CSS px at 1\xD7) on the device in `_doc.json`. A block\'s `x y` count from\n  the screen\'s top left, and blocks keep out of the safe areas unless `bleed`: build with the platform\'s safe-area\n  insets (a block at `y` = `safe.top` sits right under the inset), not fixed offsets.\n- **A block is a component or a section** (its name is a good type name: `BalanceCard`, `TabBar`); its `kind` says\n  what sort (`hero nav card list tiles action float`, section 4). Its items are the component\'s parts.\n- **Anchors are alignment**, `dx dy` padding from that edge (section 4). `"hug"` is wrap-content, `"fill"` fills the\n  block. A `row` / `col` is a stack (`HStack`, `Row`, flex) with its `gap pad main cross`.\n- **Colours and fonts are tokens**: the names in `_doc.json`\'s `themes` / `colors` and `ui display mono`. Make them the\n  app\'s theme, then use the names, never the hex values, so light and dark both work. `ui` is the body text, `display`\n  the headings and big numbers, `mono` figures that line up; use the app\'s own fonts for them (ask if it has none).\n- **Layout is the intent, not the coordinates**: blocks one under another are a stack, the gaps between them its\n  spacing; a `float` block is an overlay. Use absolute positions only where the design is really free-placed.\n- **Icons** are Lucide names: use the app\'s icon set if it has Lucide, else the platform\'s closest (SF Symbols, Material\n  Symbols) and keep the meaning.\n- **A `nav` block or a tab bar** is the platform\'s own bar when the app uses one: the block says what it holds and where\n  it sits.\n- **`parent` and `link` are navigation**: a child screen opens from its parent, the `link` says how (a tap on a row,\n  a tab).\n- `mock` screens, drafts (blocks outside the screen), marks, `_before/` and `_edited/` copies are never built.\n- When the code can\'t do something a screen shows, or needs a choice the screen leaves open, leave a `blue` or\n  `orange` mark on the screen saying so, rather than guessing.\n\n### Edits to build: what the user changed since the last build\nOnly in an app built into code: `"build": true` in its `_doc.json`. The user switches it in Vellum\'s History window\n(**Built into code**); don\'t set it yourself. Without it, Vellum keeps no copies and nothing waits to be built.\n\nWhen the user saves a change to a screen in Vellum, Vellum copies the screen as it was into `_edited/<its file name>`\n(once: later saves keep that first copy). Vellum lists it as **Not built** in its History window. When asked to build\nthe user\'s edits (or "read my Vellum edits"):\n- The user may paste what Vellum copied (**Copy the changes**): each screen\'s path and kind (edited, new, deleted), then\n  its changes block by block, `field: old \u2192 new`. Build from it; read the screen\'s file for anything shortened with "\u2026".\n  The copies in `_edited/` still go once built.\n- Each `.json` in the app\'s `_edited/` is one screen to build; its `id` says which. Three kinds:\n  - a copy of the screen: it was **edited**. Compare it with the screen\'s file now and build only the difference (moved,\n    resized, restyled, added or removed blocks and items, text). The copy is the state the code matches.\n  - `{"id", "name", "new": true}`: a **new** screen, made since. Build all of it.\n  - a copy whose `id` no screen has now: the screen was **deleted**. Take it out of the app too, or ask.\n- Once a screen is built, delete its copy (only that file). Vellum clears the mark. Leave a copy you didn\'t build, and\n  say why.\n- Never edit a copy, and never treat one as a screen. Your own changes to screens still go through `_before/`.\n\n## 9. Before you finish\nCheck each screen you wrote:\n- `_doc.json` has the frame for this app (section 2).\n- Every block has a name the user would say.\n- No text holds two things (a label and its value, a list of entries); no `img` or `rect` stands in for a component.\n- No `row` or `col` inside another.\n- No shape drawn as a character (`\u25CF`, `\u2022`, `\u2192`): an `ellipse`, `line` or `icon` instead.\n- A card\'s parts in `group`s by section; whatever must stay centred or in line (an icon in a tile, a button, a chip,\n  a label and its value) in a `row` with `main` / `cross`, not placed by offsets.\n- Your marks have a `color` that says what they are, and `"by": "agent"`.\n\n## Devices\n\n| `device` | Phone | Screen (points) | Corner | Safe areas top / bottom |\n| :--- | :--- | :--- | :--- | :--- |\n| `iphone-air` | iPhone Air | 420 \xD7 912 | 62 | 68 / 34 |\n| `iphone-16-pro` | iPhone 16 Pro / 17 / 17 Pro | 402 \xD7 874 | 62 | 62 / 34 |\n| `iphone-16-pro-max` | iPhone 16 Pro Max / 17 Pro Max | 440 \xD7 956 | 62 | 62 / 34 |\n| `iphone-16` | iPhone 16 | 393 \xD7 852 | 55 | 59 / 34 |\n| `iphone-14` | iPhone 13 / 14 | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-pro-max` | iPhone 12 Pro Max | 428 \xD7 926 | 53 | 47 / 34 |\n| `iphone-12` | iPhone 12 / 12 Pro | 390 \xD7 844 | 47 | 47 / 34 |\n| `iphone-12-mini` | iPhone 12 mini | 375 \xD7 812 | 44 | 50 / 34 |\n| `iphone-se` | iPhone SE | 375 \xD7 667 | 0 | 20 / 0 |\n| `pixel-8` | Pixel 8 | 412 \xD7 915 | 40 | 32 / 24 |\n| `galaxy-s24` | Galaxy S24 / S25 | 360 \xD7 780 | 36 | 32 / 24 |\n| `galaxy-s25-ultra` | Galaxy S25 Ultra | 412 \xD7 891 | 24 | 32 / 24 |\n\nA custom size `custom-<w>x<h>`: a phone has a 40 pt corner and 44 / 24 safe areas; `-tablet` an 18 pt corner and 24 / 20; `-window` and `-web` none. Set `safe` in `_doc.json` to differ.\n\n## Field reference\n\n| Level | Fields |\n| :--- | :--- |\n| **Doc** | `device` (a phone\'s id, or a custom size `custom-<w>x<h>`, ending `-tablet`, `-window` or `-web` for those: a window and a web page are square, with no bar and no safe areas); `safe`, `safeLand` (`top bottom left right`, each optional); `radius` (the screen\'s corner, `0` for a square screen; else the device\'s); `bar` (the status bar: `style` `ios`, `android` or `none`, `fill`, `ink`, `time`; as high as `safe.top` when that is set); `colors` (this app\'s colours by name, over the settings); `themes` (named palettes over those, `light`, `dark`\u2026) and `theme` (the one it opens in, or `auto`: as Obsidian is light or dark; none: your Obsidian colours); `build` (`true`: the app is built into code, so your edits are kept in `_edited/` for the agent; set in History) |\n| **Page** | `id` (unique in the app, never changed; `order` in `_doc.json` lists these), `name`, `note`, `parent`, `link` (how you get there), `inherit` (`true`: the parent is its frame), `device`, `bg`, `mock`, `blocks`, `land` (the landscape layout), `marks` |\n| **Block** | `id` (unique in the screen, never changed), `name`, `kind` (`hero nav card list tiles action float`), `note`, `x y w h` (screen points), `bleed` (`true`: may go into the safe areas; a block wholly outside the screen is a **draft**, kept beside it in the editor and not built), its own look: `fill stroke sw r` and `sides` (the outline on some sides only: `"b"`, `"tb"`\u2026), `lock` (`true`: drawn, but a click on the screen goes through it; chosen from the Blocks list), `items` |\n| **Any item** | `id` (unique in the screen, never changed), `type` (`text rect ellipse line img icon row col group`), `g` (anchor: `tl t tr l c r bl b br`), `dx dy`, `w h` (a number, `"hug"` or `"fill"`; with `"fill"`, `dx` / `dy` is the margin at both ends and the anchor does not count on that side), `op`, `note`, `lock` (as on a block) |\n| `text` | `v size wt font color ls lh upper`, and a box of its own: `fill stroke sw r pad` (a chip, a tile, a button; with a set `h` the text sits in its middle) |\n| `rect` `ellipse` `line` | `fill stroke sw r` (`r`: one radius, or four: `[tl, tr, br, bl]`); a `line` is a thin box, `h: 1` (or `w: 1`), coloured by `fill` |\n| `img` | `src` (`https://\u2026` or a vault path), `fit` (`cover` \xB7 `contain` \xB7 `fill`), `pos` (CSS object-position), `r` |\n| `icon` | `name` (Lucide), `color size sw` |\n| `row` `col` | `items gap pad main cross`, `fill stroke sw r` |\n| `group` | `items`, each placed in the group\'s `w h` box by its own `g dx dy`; moved as one |\n| **Mark** | A note on the screen for you and the agent, never part of the design: `id`, `kind` (`note`: a pin \xB7 `area`: a box `w h` with a `guide` in it if wanted, `thirds phi spiral diag center` \xB7 `line`: `axis` `"x"` down or `"y"` across), `x y`, `text`, `color`, `size` (its text\'s size, 11 if not set), `w` on a note (its bubble\'s width, else as wide as its text), `tx ty side` on a note (its text box apart from the pin: `tx ty` the point, in points from the pin, it hangs from, centred on it, on its `side` `left right above below`: `-12 0 left`, `12 0 right`, `0 -14 above`, `0 14 below`; no side: the larger of `tx ty` says; none of them: on the pin\'s right, its top at the pin), `land`, `by` (`"agent"`) |\n\n**Frames.** A page with `"inherit": true` draws its parent\'s blocks under its own. An own block with the same `id` replaces the parent\'s one; the page stores only its own blocks.\n\n**Colours and fonts.** Items use theme names (`paper text dim line tile loud accent`; `ui display mono`), set in Settings \u2192 Vellum, or any CSS value. An app can have its own colours and themes (light, dark, or any name) in its `_doc.json`. Set them in Settings \u2192 Vellum \u2192 Screen colours with the app chosen, or in the editor\'s Colours window (the palette button in its top bar), which also switches between them to check every screen. The editor\'s own panels follow your Obsidian theme, or a theme of their own in Settings \u2192 Vellum \u2192 Editor theme: Light and Dark to start (Ledgerline\'s colours, as in the pictures here), and any you add or copy. The editor theme never changes a screen.\n';
 var GUIDE_FILE = "VELLUM.md";
 var SKILL_PATH = ".claude/skills/vellum/SKILL.md";
 var stamp = (version) => `<!-- Written by Vellum ${version}. Vellum writes it again on each update and from the command "Add the agent guide"; edits here are lost. -->
@@ -10432,7 +11268,7 @@ var VellumSettings = class extends import_obsidian6.PluginSettingTab {
             refreshLook();
           }
         }, { cls: "is-num", type: "number" });
-        this.input(this.row(eg, "Label size", "Block names, sizes, Map tags, in px.", "tag", "In pixels on the monitor: the name tag over a block and the size label under it at any zoom; the Mock, Changed and Edited tags in the Map when zoomed in (zoomed out, they shrink with the screens; the screens' names zoom with them)."), String(ed.labelSize), (v) => {
+        this.input(this.row(eg, "Label size", "Block names, sizes, Map tags, in px.", "tag", "In pixels on the monitor: the name tag over a block and the size label under it at any zoom; the Mock, From the agent and Not built tags in the Map when zoomed in (zoomed out, they shrink with the screens; the screens' names zoom with them)."), String(ed.labelSize), (v) => {
           const n = Math.round(Number(v));
           if (n >= 8 && n <= 24) {
             ed.labelSize = n;
@@ -10453,6 +11289,30 @@ var VellumSettings = class extends import_obsidian6.PluginSettingTab {
           this.save();
           refreshLook();
         });
+        this.input(this.row(eg, "Agent name", "What History calls it.", "bot", 'Claude, Codex, Gemini\u2026 Empty: "The agent".'), ed.agentName, (v) => {
+          ed.agentName = v.trim();
+          this.save();
+        }, { cls: "is-short", placeholder: "The agent" });
+        for (const [k, name, desc, def] of [["agentIcon", "Agent icon", "Its changes, in History.", "bot"], ["youIcon", "Not built icon", "Screens to build, in History.", "hammer"]]) {
+          const row = this.row(eg, name, desc, "image", "A Lucide icon name (lucide.dev: bot, sparkles, user\u2026), or a picture in this vault (an .svg or .png path, such as a logo you keep there). Its colour: Editor theme \u2192 Agent or Not built.");
+          const pv = row.createSpan({ cls: "vls-iconpv" });
+          const show = () => {
+            pv.empty();
+            const v = ed[k] || def;
+            if (/\.(svg|png|jpe?g|webp|gif)$/i.test(v) && !/^[a-z]+:/i.test(v)) {
+              pv.createEl("img", { attr: { src: pictureUrl(v), alt: "" } });
+              return;
+            }
+            (0, import_obsidian6.setIcon)(pv, v);
+            if (!pv.querySelector("svg")) pv.setText("?");
+          };
+          this.input(row, ed[k], (v) => {
+            ed[k] = v.trim() || def;
+            this.save();
+            show();
+          }, { cls: "is-short", placeholder: def });
+          show();
+        }
         new import_obsidian6.ToggleComponent(this.row(eg, "Hold and drag", "Hold a number, drag to change.", "hand", "Hold a number box, then drag up or down. A click types the value.")).setValue(ed.hold).onChange((v) => {
           ed.hold = v;
           this.save();

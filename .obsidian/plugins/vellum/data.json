@@ -88,11 +88,14 @@
     "markSize": 11,
     "labelSize": 11,
     "noteW": 0,
-    "noteStack": true
+    "noteStack": true,
+    "agentName": "",
+    "agentIcon": "bot",
+    "youIcon": "hammer"
   },
   "keys": {},
   "news": true,
-  "seen": "0.13.2",
+  "seen": "0.14.0",
   "themeKeys": [
     "panels",
     "side",
