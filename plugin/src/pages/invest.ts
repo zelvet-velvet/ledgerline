@@ -6,6 +6,7 @@ import { FILES, FM } from "../data/store";
 import { num, parseNum, shortDate, today } from "../format";
 import { t } from "../i18n";
 import { page } from "../ui";
+import { onScreen } from "../ui/morph";
 import { openSearch } from "../ui/search";
 import { brokersPage, flowCodes, flowsPage } from "./flows";
 import { confirmSheet, Field, FormSheet, numText } from "../ui/sheet";
@@ -268,6 +269,7 @@ export const investPage: PageDef = {
         // the search reads the newest page context (xs, set on every render): it stays open through live redraws
         // pick (+ TRADE): the ticker goes to the rules check instead
         const search = (from: HTMLElement, pick?: (tk: string) => void, ask?: string) => {
+            from = onScreen(from);   // a page kept on screen by a live redraw in place (ui/morph.ts) stands in for the one built
             const src = ctx.plugin.search, held = () => xs.P.positions.filter((p) => p.shares > 0).map((p) => p.ticker);
             openSearch(from, src, {
                 mine: (q) => {

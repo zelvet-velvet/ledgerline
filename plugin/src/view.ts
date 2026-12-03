@@ -9,6 +9,7 @@ import type { TabId } from "./settings";
 import { h, icon, skeleton, titleText } from "./ui";
 import { calm, hasSprite, sprite } from "./ui/pixel";
 import { dock, liveTick } from "./ui/c";
+import { morph } from "./ui/morph";
 
 export const VIEW_TYPE = "ledgerline";
 
@@ -339,7 +340,7 @@ export class LedgerView extends ItemView {
         if (!/^invest\/(root|holdings|watch)$/.test(k)) { if (k.startsWith("invest")) this.cache.forEach((e) => { e.stale = true; }); return; }
         this.cache.forEach((e) => { e.stale = true; });
         liveTick(opening === undefined);
-        void this.render(k).finally(() => {
+        void this.render(k, true).finally(() => {
             liveTick(false);
             if (opening && this.key() === k) this.scrollEl.querySelectorAll(".zl-board").forEach((b) => b.dispatchEvent(new Event("zl-replay")));
         });
@@ -353,7 +354,8 @@ export class LedgerView extends ItemView {
         this.draw();
     }
 
-    private async render(key: string): Promise<void> {
+    // live: a price redraw (no note changed): the page on screen may be patched in place (mount)
+    private async render(key: string, live = false): Promise<void> {
         const [tab, ...rest] = key.split("/") as [TabId, ...string[]];
         const frame = this.router.stack(tab).find((f) => f.key === rest.join("/")) ?? { key: "root", title: "" };
         const mine = (this.tokens.get(key) ?? 0) + 1;
@@ -375,10 +377,10 @@ export class LedgerView extends ItemView {
         const old = this.cache.get(key);
         const entry: Entry = { out, scroll: old?.scroll ?? 0, stale: false };
         this.cache.set(key, entry);
-        if (this.key() === key) this.mount(key, entry, false);
+        if (this.key() === key) this.mount(key, entry, false, live);
     }
 
-    private mount(key: string, e: Entry, restoreScroll: boolean): void {
+    private mount(key: string, e: Entry, restoreScroll: boolean, live = false): void {
         const prev = this.cache.get(this.shown);
         if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
         this.scrollSaved = false;
@@ -398,8 +400,20 @@ export class LedgerView extends ItemView {
         // the page's key on its element: the open search bar (ui/search.ts) tells a redraw of the same page from a new page
         e.out.el.dataset.page = key;
         e.out.el.toggleClass("zl-invest", this.router.tab === "invest");   // Invest pages: market mode's up / down colours
-        this.scrollEl.replaceChildren(e.out.el);
-        this.animateIn(e.out.el);
+        // a live price on Holdings or Watchlist (#19): the page on screen takes the new numbers in place, the scroller keeps its
+        // content (swapping the page threw a long list back to the top on the phone); a page of another shape is swapped
+        const cur = this.scrollEl.firstElementChild;
+        if (same && live && !restoreScroll && /^invest\/(holdings|watch)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+            // the page's own classes set after it was mounted (is-short) are not the new page's: leave them out of the match
+            const short = cur.hasClass("is-short");
+            cur.removeClass("is-short");
+            if (morph(cur, e.out.el)) e.out = { ...e.out, el: cur };
+            else { cur.toggleClass("is-short", short); this.plugin.debug.note(`live ${key}: swapped (shape changed)`); }
+        }
+        if (this.scrollEl.firstElementChild !== e.out.el) {
+            this.scrollEl.replaceChildren(e.out.el);
+            this.animateIn(e.out.el);
+        }
         this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
         this.appEl.toggleClass("is-still", !!e.out.still);
         this.shown = key;
