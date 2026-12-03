@@ -1793,6 +1793,10 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-app .zl-fig:is(.zl-hrow, .zl-qrow).is-limit-down::before { background: var(--zl-down); }
 .zl-app .zl-fig.is-limit-up :is(.zl-hrow-p, .zl-qrow-v) { color: var(--zl-up); }
 .zl-app .zl-fig.is-limit-down :is(.zl-hrow-p, .zl-qrow-v) { color: var(--zl-down); }
+/* the ticker's notes (#25, Vellum "Ticker notes" mock C): the batch plan's bars under its strip, one per batch, filled when bought */
+.zl-pn-bars { display: flex; gap: 6px; margin-top: 8px; }
+.zl-pn-bars i { flex: 1 1 0; height: 6px; background: var(--zl-dim); }
+.zl-pn-bars i.is-on { background: var(--zl-text); }
 
 /* ==== Obsidian in Ledgerline's look (Settings › Obsidian in Ledgerline's look, body.zl-skin; owner, 2026-11-04: the settings
    window looked nothing like the plugin). Only variables are set (no layout rules): Obsidian's own, Minimal's, and the vault's

@@ -3150,6 +3150,25 @@ var en = {
   iWhyNote: "What you think",
   iThought: "Add thought",
   iJournal: "Journal",
+  // the ticker's notes page (#25): thesis, batch plan, journal
+  nTitle: "Notes",
+  nJournal: "Journal \xB7 {n}",
+  nAll: "All",
+  pnHead: "Batch plan",
+  pnBatch: "Batch {n}",
+  pnCap: "Cap",
+  pnBought: "bought {p}",
+  pnAway: "{p} away",
+  pnNotYet: "not yet",
+  pnUnder: "now under",
+  pnOver: "now over",
+  pnSet: "Set a batch plan",
+  pnTitle: "Batch plan",
+  pnPrice: "Batch {n} price",
+  pnNote: "The price to buy this batch at. Your buy number {n} fills it.",
+  pnCapL: "Cap",
+  pnCapNote: "The highest price you would buy at. Leave empty for none.",
+  pnAll: "{n}/{n} bought",
   iJournalNone: "nothing written yet",
   iOpenNote: "Open the note",
   iRules: "Rules",
@@ -9774,6 +9793,24 @@ var sectorLine = (x, parent, tk) => {
   });
 };
 
+// src/calc/plan.ts
+var readPlan = (fm) => {
+  const x = fm?.plan;
+  if (!x || typeof x !== "object") return null;
+  const list5 = (Array.isArray(x.batches) ? x.batches : []).map((v) => toP(v)).filter((p) => p > 0);
+  const cap3 = toP(x.cap);
+  return list5.length || cap3 > 0 ? { batches: list5, cap: cap3 > 0 ? cap3 : null } : null;
+};
+var planFm = (p) => ({ batches: p.batches.map((v) => v / 100), ...p.cap ? { cap: p.cap / 100 } : {} });
+var planState = (plan, buys, last) => {
+  const rows = plan.batches.map((at, i) => {
+    const b = buys[i];
+    return { n: i + 1, at, bought: b ? { p: b.p, date: b.date } : null, away: !b && last && last > 0 ? (at - last) / last * 100 : null };
+  });
+  const bought = rows.filter((r) => r.bought).length;
+  return { rows, bought, next: rows.find((r) => !r.bought) ?? null, over: plan.cap && last ? last > plan.cap : null };
+};
+
 // src/pages/invest-thesis.ts
 var import_obsidian15 = require("obsidian");
 var BENCH = "0050";
@@ -9963,7 +10000,7 @@ var buyCheck = (x, tk, go) => {
   const note = h(c, "div", "zl-field-note");
   const paint = () => {
     const th = thesisOf(x, tk);
-    const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
+    const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, batches: readPlan(store.fm(journalPath(tk)))?.batches.length || void 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
     meta.setText(t("bcMet", { n: R.met, of: R.rows.length }));
     box.empty();
     for (const r of R.rows) {
@@ -10008,6 +10045,78 @@ var buyCheck = (x, tk, go) => {
     go({ type: "BUY", price: limit ? limit / 100 : void 0 });
   });
   m.open();
+};
+
+// src/pages/invest-notes.ts
+var planOf = (x, tk) => readPlan(x.ctx.plugin.store.fm(journalPath(tk)));
+var planPrice = (p) => (p / 100).toLocaleString(void 0, { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+var buysOf = (x, tk) => (x.P.positions.find((q) => q.ticker === tk)?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index).map((tr) => ({ p: tr.p, date: tr.date }));
+var lastOf2 = (x, tk) => {
+  const v = x.ctx.plugin.prices.price(tk);
+  return v ? toP(v) : null;
+};
+var planNow = (x, tk) => {
+  const plan = planOf(x, tk);
+  return plan ? { plan, s: planState(plan, buysOf(x, tk), lastOf2(x, tk)) } : null;
+};
+var editBatchPlan = (x, tk) => {
+  const now = planOf(x, tk), store = x.ctx.plugin.store;
+  const at = (i) => now?.batches[i] ? now.batches[i] / 100 : "";
+  new FormSheet(x.ctx.app, {
+    title: t("pnTitle"),
+    subtitle: tk,
+    submitText: t("save"),
+    fields: [
+      ...[0, 1, 2].map((i) => ({ key: `b${i}`, label: t("pnPrice", { n: i + 1 }), type: "number", dec: 2, value: at(i), required: i === 0, note: () => t("pnNote", { n: i + 1 }) })),
+      { key: "cap", label: t("pnCapL"), type: "number", dec: 2, value: now?.cap ? now.cap / 100 : "", note: () => t("pnCapNote") }
+    ],
+    onSubmit: async (v) => {
+      const batches = [v.b0, v.b1, v.b2].map((s2) => Math.round(parseNum(s2) * 100)).filter((p) => p > 0);
+      const cap3 = Math.round(parseNum(v.cap) * 100);
+      await store.update(journalPath(tk), (f) => {
+        f.ticker = tk;
+        f.plan = planFm({ batches, cap: cap3 > 0 ? cap3 : null });
+      });
+    }
+  }).open();
+};
+var notesPage = (x, tk) => {
+  const { ctx } = x;
+  const el2 = page(t("nTitle"));
+  el2.addClass("zl-c-stack");
+  thesisCard(x, el2, tk);
+  const pg = h(el2, "div", "zl-c-group zl-tstrip zl-pn");
+  sec(pg, t("pnHead").toUpperCase(), () => editBatchPlan(x, tk), t("thEdit").toUpperCase());
+  const now = planNow(x, tk);
+  if (!now || !now.plan.batches.length) {
+    figures(pg, [{ icon: "plus", k: t("pnSet").toUpperCase(), v: "", onTap: () => editBatchPlan(x, tk) }]);
+  } else {
+    const { plan, s: s2 } = now, edit = () => editBatchPlan(x, tk);
+    tileGrid(pg, [
+      ...s2.rows.map((r) => ({
+        k: t("pnBatch", { n: r.n }),
+        v: planPrice(r.at),
+        dim: !r.bought && r !== s2.next,
+        onTap: edit,
+        s: r.bought ? t("pnBought", { p: planPrice(r.bought.p) }) : r.away !== null ? t("pnAway", { p: pctS(r.away) }) : t("pnNotYet")
+      })),
+      ...plan.cap ? [{ k: t("pnCap"), v: planPrice(plan.cap), hot: s2.over === true, onTap: edit, s: s2.over === null ? "" : t(s2.over ? "pnOver" : "pnUnder") }] : []
+    ]);
+    const bars2 = h(pg, "div", "zl-pn-bars");
+    s2.rows.forEach((r) => h(bars2, "i", r.bought ? "is-on" : ""));
+  }
+  const js = [...x.journal(tk)].sort((a, b) => b.date.localeCompare(a.date) || b.index - a.index);
+  const jg = h(el2, "div", "zl-c-group zl-pn-jr");
+  sec(jg, t("nJournal", { n: js.length }).toUpperCase(), () => ctx.push({ key: "journal:" + tk, title: t("iJournal") }), t("nAll").toUpperCase());
+  figures(jg, js.length ? js.slice(0, 4).map((j) => ({ icon: j.trade ? "invest" : "list", k: j.date ? shortDate(j.date).toUpperCase() : t("noDate").toUpperCase(), s: j.why, v: "" })) : [{ k: t("iJournalNone").toUpperCase(), v: "-", dim: true }]);
+  const trim = () => {
+    const rows = jg.querySelectorAll(".zl-fig");
+    if (rows.length < 2) return false;
+    rows[rows.length - 1].remove();
+    return true;
+  };
+  const badge = tickerBadge(x, tk);
+  return { title: t("nTitle"), el: el2, trim, badge: badge ? { ...badge, text: `${tk} \xB7 ${badge.text}` } : { text: tk, live: false }, fab: { icon: "plus", text: t("iThought").toUpperCase(), label: t("iThought"), onTap: () => x.addThought(tk) } };
 };
 
 // src/pages/invest-revenue.ts
@@ -10130,8 +10239,17 @@ var assetPage = (x, p) => {
   const el2 = page(p.ticker);
   el2.addClass("zl-c-stack");
   const costP = p.q > 0 ? p.avgP : null;
-  chartBlock(x, el2, p.ticker, p.currency, costP);
+  chartBlock(x, el2, p.ticker, p.currency, costP, false);
   const next = nextDca(p.dca, today()), thoughts = x.journal(p.ticker);
+  const stock = p.category === "stock", bp = stock ? planNow(x, p.ticker) : null;
+  const nb = bp?.plan.batches.length ?? 0;
+  const planK = stock && nb ? `${t("iPlanT")} ${bp.s.bought}/${nb}` : t("iPlanT");
+  const planV = !stock ? next ? shortDate(next).toUpperCase() : "-" : !nb ? "-" : bp.s.next ? planPrice(bp.s.next.at) : `${nb}/${nb}`;
+  const notes = () => ctx.push({ key: "notes:" + p.ticker, title: t("nTitle") });
+  const due = (() => {
+    const st = checkState(thesisOf(x, p.ticker)?.check ?? "", today());
+    return st === "due" || st === "soon";
+  })();
   const hold = h(el2, "div", "zl-c-group zl-hold is-4");
   el2.insertBefore(hold, el2.querySelector(":scope > .zl-chartg"));
   const valueK = (pl, cost) => {
@@ -10142,7 +10260,7 @@ var assetPage = (x, p) => {
     [t("iYouHold"), qty(p.shares), false],
     [t("iAvgShort"), costP !== null ? price2(costP) : "-", false],
     [p.price !== null ? valueK(p.pl, p.cost) : t("iValueShort"), num(p.value), p.pl < 0],
-    [t("iPlanT"), next ? shortDate(next).toUpperCase() : "-", false]
+    [planK, planV, false]
   ];
   const r = h(hold, "div", "zl-sum-items");
   const vals = items2.map(([k, v, hot]) => {
@@ -10151,12 +10269,13 @@ var assetPage = (x, p) => {
   });
   const plan = r.lastElementChild;
   plan.addClass("zl-hold-go");
-  plan.toggleClass("is-dim", !p.dca);
+  plan.toggleClass("is-dim", stock ? !bp?.plan.batches.length : !p.dca);
   plan.setAttr("role", "button");
   plan.setAttr("aria-label", t("iPlanT"));
   plan.addEventListener("click", (e) => {
     e.preventDefault();
-    x.editPlan(p);
+    if (stock) notes();
+    else x.editPlan(p);
   });
   const pr = ctx.plugin.prices, sym = pr.symbol(p.ticker);
   pr.onQuote((s2) => {
@@ -10178,7 +10297,8 @@ var assetPage = (x, p) => {
     flowsTile(ctx, p.ticker, flowCodes(ctx, flowTickers(x.P))),
     revenueTile(x, p.ticker),
     { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + p.ticker, title: t("iTrades") }) },
-    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length, onTap: () => ctx.push({ key: "journal:" + p.ticker, title: t("iJournal") }) }
+    // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days (was THESIS ›'s dot)
+    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: notes }
   ].filter((v) => !!v);
   tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), tiles);
   return { title: p.ticker, el: el2, still: true, actions: [drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
@@ -10204,7 +10324,7 @@ var tradesPage = (x, p) => {
   return { title, el: el2, fab: { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(p.ticker) } };
 };
 var DRAWN = /* @__PURE__ */ new WeakMap();
-var chartBlock = (x, el2, tk, currency, cost) => {
+var chartBlock = (x, el2, tk, currency, cost, thesisBtn = true) => {
   const { ctx } = x;
   const prices = ctx.plugin.prices, q = prices.get(tk), bars2 = prices.series(tk, "D")?.bars, live = liveOf(prices, tk);
   prices.refreshSeries(tk, "D");
@@ -10279,7 +10399,7 @@ var chartBlock = (x, el2, tk, currency, cost) => {
   const srcEl = h(srcRow, "div", "zl-ch-src", srcText());
   const memo = DRAWN.get(ctx.frame) ?? [];
   DRAWN.set(ctx.frame, memo);
-  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisButton(x, tk) });
+  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisBtn ? thesisButton(x, tk) : void 0 });
   flowModes(x, srcRow, cg, tk, cv.el);
   const box = cv.el, dock2 = h(cg, "div", "zl-ch zl-ch-dock");
   const fm = srcRow.querySelector(":scope > .zl-fmode"), tools = box.querySelector(":scope > .zl-ch-tools");
@@ -11083,6 +11203,7 @@ var investPage = {
         if (p) return tradesPage(x, p);
       }
       if (key.startsWith("journal:")) return journalPage(x, key.slice(8));
+      if (key.startsWith("notes:")) return notesPage(x, key.slice(6));
       if (key.startsWith("asset:")) {
         const p = P.positions.find((q) => q.ticker === key.slice(6));
         if (p) return assetPage(x, p);

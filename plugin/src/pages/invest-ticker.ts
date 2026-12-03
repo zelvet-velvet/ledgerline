@@ -12,7 +12,9 @@ import { flowModes, sectorLine } from "./invest-flow";
 import { flowCodes, flowsTile } from "./flows";
 import type { PageOut } from "./index";
 import { signed, pctS, qty, X, todayOf, atNow, flowTickers, guessCur, tickerBadge } from "./invest-shared";
-import { thesisButton, thesisLine } from "./invest-thesis";
+import { thesisButton, thesisLine, thesisOf } from "./invest-thesis";
+import { planNow, planPrice } from "./invest-notes";
+import { checkState } from "../calc/thesis";
 import { revenueTile } from "./invest-revenue";
 
 // TRADE on a chart page: the rules check first (a buy), then the trade sheet (x.buy, the same from every page)
@@ -35,9 +37,19 @@ export const assetPage = (x: X, p: Position): PageOut => {
     const el = page(p.ticker);
     el.addClass("zl-c-stack");
     const costP = p.q > 0 ? p.avgP : null;   // cost per share in the asset's own currency, from its trades (calc/invest.ts: today's FX never moves it)
-    chartBlock(x, el, p.ticker, p.currency, costP);   // the thesis: THESIS › on the chart's readout line (C1, 2026-11-18)
+    // the thesis lives on the notes page now (#25, 2026-12-01): no THESIS › on a holding's readout line; the Journal tile opens it
+    chartBlock(x, el, p.ticker, p.currency, costP, false);
     // the hold strip, four across (owner picked mock B, 2026-11-18): PLAN joined it from the tiles; a tap on it opens the plan sheet
     const next = nextDca(p.dca, today()), thoughts = x.journal(p.ticker);
+    // a single stock's PLAN is its batch plan (#25): batches bought / batches · the next batch's price; a tap opens its notes.
+    // An ETF keeps its monthly plan (the next date; a tap opens the plan sheet).
+    const stock = p.category === "stock", bp = stock ? planNow(x, p.ticker) : null;
+    // (as the VALUE cell: the count with the label, PLAN 1/3, and the next batch's price as the value; all bought: 3/3)
+    const nb = bp?.plan.batches.length ?? 0;
+    const planK = stock && nb ? `${t("iPlanT")} ${bp!.s.bought}/${nb}` : t("iPlanT");
+    const planV = !stock ? (next ? shortDate(next).toUpperCase() : "-") : !nb ? "-" : bp!.s.next ? planPrice(bp!.s.next.at) : `${nb}/${nb}`;
+    const notes = () => ctx.push({ key: "notes:" + p.ticker, title: t("nTitle") });
+    const due = (() => { const st = checkState(thesisOf(x, p.ticker)?.check ?? "", today()); return st === "due" || st === "soon"; })();
     const hold = h(el, "div", "zl-c-group zl-hold is-4");
     // right under the last price, above the chart (owner's edit of Vellum C1, 2026-11-18): the price, then what you hold at it
     el.insertBefore(hold, el.querySelector(":scope > .zl-chartg"));
@@ -47,14 +59,14 @@ export const assetPage = (x: X, p: Position): PageOut => {
         [t("iYouHold"), qty(p.shares), false],
         [t("iAvgShort"), costP !== null ? price2(costP) : "-", false],
         [p.price !== null ? valueK(p.pl, p.cost) : t("iValueShort"), num(p.value), p.pl < 0],
-        [t("iPlanT"), next ? shortDate(next).toUpperCase() : "-", false],
+        [planK, planV, false],
     ];
     const r = h(hold, "div", "zl-sum-items");
     const vals = items.map(([k, v, hot]) => { const it = h(r, "div"); return [h(it, "span", "zl-sum-k", k.toUpperCase()), h(it, "span", "zl-sum-v" + (hot ? " is-hot" : ""), v)]; });
     const plan = r.lastElementChild as HTMLElement;
-    plan.addClass("zl-hold-go"); plan.toggleClass("is-dim", !p.dca);
+    plan.addClass("zl-hold-go"); plan.toggleClass("is-dim", stock ? !bp?.plan.batches.length : !p.dca);
     plan.setAttr("role", "button"); plan.setAttr("aria-label", t("iPlanT"));
-    plan.addEventListener("click", (e) => { e.preventDefault(); x.editPlan(p); });
+    plan.addEventListener("click", (e) => { e.preventDefault(); if (stock) notes(); else x.editPlan(p); });
     // VALUE NOW ±% follows each new quote in place (the page is not redrawn while it is open)
     const pr = ctx.plugin.prices, sym = pr.symbol(p.ticker);
     pr.onQuote((s) => {
@@ -72,7 +84,8 @@ export const assetPage = (x: X, p: Position): PageOut => {
         flowsTile(ctx, p.ticker, flowCodes(ctx, flowTickers(x.P))),
         revenueTile(x, p.ticker),
         { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + p.ticker, title: t("iTrades") }) },
-        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length, onTap: () => ctx.push({ key: "journal:" + p.ticker, title: t("iJournal") }) },
+        // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days (was THESIS ›'s dot)
+        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: notes },
     ].filter((v): v is NonNullable<typeof v> => !!v);
     tileGrid(h(el, "div", "zl-c-group zl-tstrip"), tiles);   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
     return { title: p.ticker, el, still: true, actions: [drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
@@ -98,7 +111,7 @@ export const tradesPage = (x: X, p: Position): PageOut => {
 // frame: kept through redraws, gone once the page is left; owner, 2026-11-04); chart settings come from the ticker's note
 // (Invest/<ticker>.md, beside its journal) and are changed in its settings sheet.
 export const DRAWN = new WeakMap<object, Drawing[]>();
-export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, cost: number | null): void => {
+export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, cost: number | null, thesisBtn = true): void => {
     const { ctx } = x;
     // today's change always from the day bars (whatever interval the chart shows)
     const prices = ctx.plugin.prices, q = prices.get(tk), bars = prices.series(tk, "D")?.bars, live = liveOf(prices, tk);
@@ -161,7 +174,7 @@ export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, 
     const srcEl = h(srcRow, "div", "zl-ch-src", srcText());
     const memo = DRAWN.get(ctx.frame) ?? [];
     DRAWN.set(ctx.frame, memo);
-    const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisButton(x, tk) });
+    const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisBtn ? thesisButton(x, tk) : undefined });
     flowModes(x, srcRow, cg, tk, cv.el);   // Taiwan stocks: CANDLE · FOOTPRINT · VOLUME HEAT
     // Vellum "2330 · page D2 controls under the chart" (owner picked 2026-11-18): the readout line, the MA line, the source over
     // the plot, the plot, then by the thumb the ranges and one row of CANDLE · FOOTPRINT · HEAT and FIB · LINE · LEVEL. The chart

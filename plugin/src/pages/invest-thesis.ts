@@ -3,6 +3,7 @@
 // thesis on the full chart, and the rules check a buy opens first (informs, never blocks).
 import { FILES, type FM } from "../data/store";
 import { journalPath, tickOf, toP } from "../calc/invest";
+import { readPlan } from "../calc/plan";
 import { buyRules, checkState, daysBetween, readThesis, satVsBench, emergencyMinOf, RuleRow, Thesis, vsBench } from "../calc/thesis";
 import { buildAccounts } from "../calc/accounts";
 import { num, parseNum, shortDate, today } from "../format";
@@ -172,7 +173,7 @@ export const buyCheck = (x: X, tk: string, go: (o: { price?: number; type?: "BUY
     const note = h(c, "div", "zl-field-note");
     const paint = () => {
         const th = thesisOf(x, tk);
-        const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
+        const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, batches: readPlan(store.fm(journalPath(tk)))?.batches.length || undefined, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
         meta.setText(t("bcMet", { n: R.met, of: R.rows.length }));
         box.empty();
         for (const r of R.rows) {
