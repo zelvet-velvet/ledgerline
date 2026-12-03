@@ -4,7 +4,7 @@ import type LedgerlinePlugin from "./main";
 import { comingDates, DateItem, fromTwt48u, hit, keepSent, readAlerts, Sent } from "./calc/alerts";
 import { buildPortfolio, journalPath } from "./calc/invest";
 import { readThesis } from "./calc/thesis";
-import { revStats } from "./calc/revenue";
+import { dueOut, revStats } from "./calc/revenue";
 import { FILES, FM } from "./data/store";
 import { shortDate, today } from "./format";
 import { t } from "./i18n";
@@ -18,6 +18,7 @@ export const ALERTS_FILE = "Alerts";
 const EXDIV_KEY = "ledgerline-exdiv";
 const NTFY = "https://ntfy.sh";
 type ExDiv = { code: string; date: string; cash: number }[];
+export interface Arrived { exdiv: ExDiv; revOut: Set<string> }
 
 export class AlertWatch {
     private exdiv: { day: string; rows: ExDiv } = { day: "", rows: [] };
@@ -38,11 +39,16 @@ export class AlertWatch {
         return { all, tw: all.filter((tk) => !!Flows.code(prices.symbol(tk))) };
     }
     exDivs(): ExDiv { return this.exdiv.rows; }
-    coming(day = today()): DateItem[] {
-        const f = this.followed(), rv = this.plugin.revenue;
+    // what arrives by itself: the ex-dividend list and the tickers whose due month is out (the Alerts page holds it for a visit)
+    arrived(day = today()): Arrived {
+        const { prices, revenue } = this.plugin;
+        return { exdiv: this.exdiv.rows, revOut: new Set(this.followed().tw.filter((tk) => dueOut(revenue.latest(Flows.code(prices.symbol(tk)) ?? tk), day))) };
+    }
+    coming(day = today(), a = this.arrived(day)): DateItem[] {
+        const f = this.followed();
         const codes = new Set(f.tw.map((tk) => Flows.code(this.plugin.prices.symbol(tk)) ?? tk));
         const theses = f.all.map((tk) => ({ tk, th: readThesis(this.plugin.store.fm(journalPath(tk))) })).filter((x) => x.th?.check).map((x) => ({ ticker: x.tk, check: x.th!.check, hold: x.th!.hold }));
-        return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: this.exdiv.rows.filter((e) => codes.has(e.code)), theses, revOut: new Set(f.tw.filter((tk) => rv.isOut(Flows.code(this.plugin.prices.symbol(tk)) ?? tk, day))) });
+        return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: a.exdiv.filter((e) => codes.has(e.code)), theses, revOut: a.revOut });
     }
 
     // once a minute (main.ts)

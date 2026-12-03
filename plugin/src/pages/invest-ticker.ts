@@ -40,15 +40,15 @@ const heartAct = (x: X, tk: string) => {
 // One with nothing behind it (a US stock's 法人, an ETF's revenue, no trades yet) stays, dim and without a tap.
 const tickerTiles = (x: X, el: HTMLElement, tk: string, p?: Position): void => {
     const { ctx } = x, thoughts = x.journal(tk);
-    const none = (k: string, icon: string, v = "-") => ({ k, icon, v, dim: true, off: true, onTap: () => undefined });
+    const none = (k: string, icon: string, v = "-") => ({ k, icon, v, s: "\u00a0", dim: true, off: true, onTap: () => undefined });
     const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
     const off = !!p && p.trades.some((tr) => { const l = x.links.get(tr.id); return !l || !!l.diff; });   // a trade not booked, or off
     tileGrid(h(el, "div", "zl-c-group zl-tstrip"), [   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
         flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
         revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
-        p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+        p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\u00a0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
         // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
-        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) },
+        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), s: "\u00a0", dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) },
     ]);
 };
 

@@ -94,7 +94,15 @@ export const flowsPage = (ctx: PageCtx, arg: string, codes: string[], trade: (tk
     flows.ensure(Array.from(new Set([...codes, code])));
     let s = flows.series(code);
     if (!s) {   // first visit: the page waits, then is drawn once when the first days arrive
-        empty(el, { icon: "flows", title: t("fLoading"), text: t("fLoadingS") });
+        // with the same parts in the same places (owner, 2026-12-03: nothing moves when the days arrive)
+        const wait = (n: number): [string, string][] => Array.from({ length: n }, (): [string, string] => ["\u00a0", "-"]);
+        summary(el, { key: "flows", size: "md", label: t("fLoading"), value: "-", dim: true, items: wait(who ? 3 : 2) });
+        const c = h(el, "div", "zl-c-group zl-c-fill zl-fl");
+        segment(c, ([5, 20] as const).map((n): [5 | 20, string] => [n, t("fDays", { n }).toUpperCase()]), SPAN, (n) => { SPAN = n; }, { wide: true });
+        h(c, "div", "zl-fl-legend", "\u00a0");
+        h(h(c, "div", "zl-fl-plot"), "div", "zl-field-note", t("fLoadingS"));
+        const ks = !who ? [t(NAME.f), t(NAME.t), t(NAME.d), t("bTopK")] : who === "d" ? [t("fOwn"), t("fHedgeK"), t("fDaysK")] : [t("fBought"), t("fSold"), t("fDaysK"), ...(who === "f" ? [t("bForeignK")] : [])];
+        figures(h(el, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: "\u00a0", v: "-", dim: true })));
         flows.onChange(() => { if (!el.isConnected) return false; if (!flows.series(code)) return true; ctx.redraw(); return false; });
         return { title, el, fab };
     }
@@ -105,7 +113,7 @@ export const flowsPage = (ctx: PageCtx, arg: string, codes: string[], trade: (tk
         const x = s!, last = x[x.length - 1], k = who ?? "total";
         const items: [string, string, boolean?][] = [[t("fDays", { n: 5 }), L(flowSum(x, k, 5)), flowSum(x, k, 5) < 0], [t("fDays", { n: 20 }), L(flowSum(x, k, 20)), flowSum(x, k, 20) < 0]];
         if (who) { const r = streak(x, who); items.push([t("fRun"), r ? t(r > 0 ? "fRunB" : "fRunS", { n: Math.abs(r) }) : t("fFlat"), r < 0]); }
-        const g = summary(createDiv(), { key: "flows", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items });
+        const g = summary(createDiv(), { key: "flows", size: "md", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items });
         if (sumEl) sumEl.replaceWith(g); else el.appendChild(g);
         sumEl = g;
     };
@@ -286,7 +294,12 @@ export const brokersPage = (ctx: PageCtx, arg: string, trade: (tk: string) => vo
     B.ensure(code, BSPAN);
     const any = () => B.get(code, BSPAN) ?? B.get(code, 20) ?? B.get(code, 5) ?? B.get(code, 1);
     if (!any()) {
-        empty(el, { icon: "flows", title: B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading"), text: t("bSource") });
+        const bad = B.failedAt(code, BSPAN);
+        summary(el, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading"), value: "-", dim: true, items: [["\u00a0", "-"], ["\u00a0", "-"], ["\u00a0", "-"]] });
+        const w = h(el, "div", "zl-c-group zl-fl");
+        segment(w, ([1, 5, 20] as BrokerSpan[]).map((n): [number, string] => [n, n === 1 ? t("bDay1").toUpperCase() : t("fDays", { n }).toUpperCase()]), BSPAN, (n) => { BSPAN = n as BrokerSpan; B.ensure(code, BSPAN); }, { wide: true });
+        segment(w, [[0, t("bAll").toUpperCase()], [1, t("bForeign").toUpperCase()]], foreign ? 1 : 0, (i) => { foreign = i === 1; }, { wide: true });
+        empty(el, { icon: "flows", title: t(bad ? "bFailed" : "bLoading"), text: t("bSource") });
         B.onChange(() => { if (!el.isConnected) return false; if (!any()) { if (B.failedAt(code, BSPAN)) { ctx.redraw(); return false; } return true; } ctx.redraw(); return false; });
         return { title, el, fab };
     }
@@ -314,7 +327,7 @@ export const brokersPage = (ctx: PageCtx, arg: string, trade: (tk: string) => vo
             ? [[t("bBuyers"), signed(fl.filter((b) => b.net > 0).reduce((a, b) => a + b.net, 0))], [t("bSellers"), signed(fl.filter((b) => b.net < 0).reduce((a, b) => a + b.net, 0)), true], [t("bBranches"), String(fl.length)]]
             : [[t("bBuyers"), signed(d.buyTotal)], [t("bSellers"), signed(-d.sellTotal), true], [t("bCost"), d.buyCost ? price2(d.buyCost) : "-"]];
         const label = wait ? (B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading")) : t(foreign ? "bSumF" : "bSum", { span, d: d.asOf ? shortDate(d.asOf) : "-" });
-        const g = summary(createDiv(), { key: "brokers", label, value: signed(net), hot: net < 0, items });
+        const g = summary(createDiv(), { key: "brokers", size: "md", label, value: signed(net), hot: net < 0, items });
         if (sumEl) sumEl.replaceWith(g); else el.insertBefore(g, head);
         sumEl = g;
         secB.setText(t("bBuying").toUpperCase()); secS.setText(t("bSelling").toUpperCase());

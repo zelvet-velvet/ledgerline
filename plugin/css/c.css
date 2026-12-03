@@ -1493,3 +1493,9 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-app .zl-tg.is-off { cursor: default; opacity: 1; }
 .zl-app .zl-tg.is-off:active { background: none; color: var(--zl-muted); }
 .zl-hold.is-none > .zl-sum-items > div:not(.zl-hold-go) .zl-sum-v { color: var(--zl-muted); }
+/* nothing moves when its data arrives (owner, 2026-12-03): a tile's small line keeps its height while empty, NEW hangs beside its label */
+.zl-tstrip .zl-tg-s:empty::before { content: "\00a0"; }
+.zl-app .zl-tstrip .zl-tg-k { position: relative; overflow: visible; }
+.zl-app .zl-tstrip .zl-tg-top { overflow: visible; }
+.zl-app .zl-tstrip .zl-tg .zl-tg-k::after { position: absolute; left: 100%; top: 0; white-space: pre; }
+.zl-app .zl-tstrip .zl-tg.is-new .zl-tg-k::after { margin-left: 2px; padding: 0 1px; font-size: 7px; letter-spacing: 0; }

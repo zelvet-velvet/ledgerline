@@ -337,6 +337,8 @@ export class LedgerView extends ItemView {
         void this.render(this.key());
     }
 
+    onList(): boolean { return /^invest\/(holdings|watch)$/.test(this.key()); }
+
     // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
     // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
     // opening: the market just opened (or closed: false) — a normal redraw; true at the open also sweeps the board once

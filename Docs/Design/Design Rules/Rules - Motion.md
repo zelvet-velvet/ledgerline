@@ -40,6 +40,13 @@ Only something new may move; a redraw of the page on screen (a live price, a sor
 - Only pages that show the changed data redraw; a page with nothing to show yet waits as an empty state and is drawn once when its data comes.
 - The one blink allowed on a tick: the TRADING badge's dot, once per update (`zl-live`, `zl-tickc`).
 
+## 📌 Nothing moves when its data arrives (owner, 2026-12-03)
+- A page drawn before its data has **the same parts in the same places** as with it: a value is a dash, a small line is there but empty (a no-break space), a chart keeps its room. Never a message page that turns into another layout (Revenue, 三大法人, Top brokers draw their summary, switches and rows with dashes).
+- A number that arrives later has **one size** from the start (`summary` `size: "md"`), and a label keeps its cell (the sector row of a listed stock is sector · TAIEX · REL from the first frame).
+- A tag that appears (NEW) hangs beside its label and never pushes it.
+- A first price or FX rate reaches Holdings and Watchlist **in place**, like a live price (`main.ts` `pricesFresh`).
+- A list whose length is the data holds what arrives by itself while it is on screen (Alerts: ex-dividend dates and revenue that is out show on the next visit; your own edits show at once). Only a newly sent alert adds a row, in SENT, under the dates.
+
 ## 🪟 Sheets, windows, bubbles, hints
 - **Bottom sheet:** slides up 0.22 s (`zl-sheet-up`, ease-out), the dim fades in with it; dragged down it follows the finger ([[Rules - Sheets]]).
 - **Writing window:** fades and lifts in at its place, 0.18 s (`zl-txt-in`), its dim fades in (`zl-txt-scrim`).

@@ -210,9 +210,8 @@ export const mapPage = (x: X): PageOut => {
             r2.setText(t("fMapSize", { d: dayTxt(flow.weightsDay()) || "-" }));
         } else { r1.setText(t("fMapWl", { u: up, n: known.length, p: pc(idx) })); r2.setText(t("fMapWlSize")); }
         const m = flow.mi5;
-        // no orders yet (loading, or TWSE did not answer): the strip folds away and the map takes its room (owner, 2026-11-11:
-        // an empty band under the map)
-        ocv.parentElement?.toggleClass("zl-hide", !m);
+        // no orders yet: the strip keeps its room, so the map does not shrink when they arrive (owner, 2026-12-03; it folded away
+        // since 2026-11-11)
         const end = m ? drawOrders(ocv, m.t, m.net, Pl) : null;
         const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
         o2.setText(m ? `${m.date === today ? t("fMapToday") : t("fLastSession", { d: dayTxt(m.date) })}${end !== null ? ` \u00b7 ${end >= 0 ? t("fBuyHeavy") : t("fSellHeavy")}` : ""}` : t("fMapWait"));
@@ -268,6 +267,8 @@ export const sectorLine = (x: X, parent: HTMLElement, tk: string): void => {
         if (!first && !line.isConnected) return false;
         const sec = flow.sectorOf(sym), sp = sec ? flow.idx.get(sec.code) ?? null : null, ix = flow.idx.get("t00") ?? null, me = todayOf(prices, tk)?.pct ?? null;
         if (sec) { put(0, sec.name, sp); put(1, "TAIEX", ix); put(2, "REL", sp !== null && me !== null ? me - sp : null); }
+        // its sector still loading: the same three places, so TAIEX does not jump a cell when the name arrives (owner, 2026-12-03)
+        else if (flow.sectorPending(sym)) { put(0, t("fSector").toUpperCase(), null); put(1, "TAIEX", ix); put(2, "REL", null); }
         else { put(0, "TAIEX", ix); put(1, "VS TAIEX", ix !== null && me !== null ? me - ix : null); put(2, "", null); }
         return true;
     };

@@ -1,6 +1,7 @@
 // Alerts (Vellum screen "Invest · alerts", owner picked 2026-11-10): a C list page. COMING: the price alerts (how far away)
 // and the date alerts that come by themselves (revenue out, report deadlines, ex-dividend, thesis checks), soonest first;
 // SENT: the last 7 days. + NEW ALERT sets a price alert. Checking and sending: src/alerts.ts.
+import type { Arrived } from "../alerts";
 import type { FM } from "../data/store";
 import { away, findAlert, PriceAlert } from "../calc/alerts";
 import { tickOf, toP } from "../calc/invest";
@@ -15,6 +16,9 @@ import { guessCur, X } from "./invest-shared";
 
 type Filter = "all" | "price" | "date";
 let FILTER: Filter = "all";
+// the dates that arrive by themselves, held while the page is on screen: one that loads meanwhile shows on the next visit, so
+// no row comes or goes under the eye (owner, 2026-12-03). Your own edits (watchlist, theses, price alerts) still show at once
+let HELD: { day: string; a: Arrived } | null = null;
 const list = (v: unknown): FM[] => (Array.isArray(v) ? v : v ? [v] : []) as FM[];
 const p2 = (n: number) => (n / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -57,6 +61,8 @@ export const alertsPage = (x: X): PageOut => {
     const el = page(title);
     el.addClass("zl-c-list");
     const A = alerts.read(), day = today();
+    if (!HELD || HELD.day !== day || !document.querySelector('[data-page="invest/alerts"]')) HELD = { day, a: alerts.arrived(day) };
+    const held = HELD.a;
     // ALL · PRICES · DATES, and whether pushes go out (a topic in Config/Alerts.md)
     const top = h(el, "div", "zl-c-group zl-al-top");
     segment(top, ([["all", t("alAll")], ["price", t("alPrices")], ["date", t("alDates")]] as [Filter, string][]).map(([k, l]): [Filter, string] => [k, l.toUpperCase()]), FILTER, (k) => { FILTER = k; x.ctx.redraw(); }, { wide: true });
@@ -70,7 +76,7 @@ export const alertsPage = (x: X): PageOut => {
             s: now === null ? t("alNoPrice") : t("alNow", { now: p2(now) }), v: now === null ? "-" : t("alAwayV", { n: Math.max(0, away(a, now)).toFixed(1) }),
             hot: now !== null && away(a, now) <= 0, onTap: () => alertSheet(x, a) });
     }
-    if (FILTER !== "price") for (const d of alerts.coming(day)) {
+    if (FILTER !== "price") for (const d of alerts.coming(day, held)) {
         const n = daysBetween(day, d.date), when = n <= 0 ? t("alToday") : shortDate(d.date);
         const k = d.kind === "revenue" ? t("alRevK", { tk: d.ticker }) : d.kind === "report" ? t("alReportK", { q: d.what }) : d.kind === "exdiv" ? t("alExdivK", { tk: d.ticker }) : t("alThesisK", { tk: d.ticker });
         const s = d.kind === "revenue" ? t("alRevS") : d.kind === "report" ? t("alReportS") : d.kind === "exdiv" ? t("alExdivS", { n: ((d.cash ?? 0) / 100).toLocaleString() }) : d.what || t("alThesisS");

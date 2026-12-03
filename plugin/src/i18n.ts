@@ -535,6 +535,7 @@ const en = {
     fWait: "Waiting for trades",
     fClosed: "Market closed: the tape fills from 09:00",
     fSectors: "SECTORS",
+    fSector: "Sector",
     fWatch: "WATCHLIST",
     fMapSrc: "TWSE SECTORS \u00b7 LIVE 10 S",
     fMapWait: "Loading",
