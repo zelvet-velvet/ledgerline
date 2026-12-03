@@ -1812,6 +1812,64 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-app .zl-tstrip .zl-tg-top { overflow: visible; }
 .zl-app .zl-tstrip .zl-tg .zl-tg-k::after { position: absolute; left: 100%; top: 0; white-space: pre; }
 .zl-app .zl-tstrip .zl-tg.is-new .zl-tg-k::after { margin-left: 2px; padding: 0 1px; font-size: 7px; letter-spacing: 0; }
+/* Zones (#28, Vellum "Zones" / "Zones folded", owner picked 2026-12-03) */
+.zl-mlinks { grid-template-columns: repeat(5, auto); }
+.zl-zn-top { gap: 10px; display: flex; flex-direction: column; padding-bottom: 10px; border-bottom: 2px solid var(--zl-text); }
+.zl-zn-n { display: flex; align-items: baseline; gap: 5px; font: 400 11px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); white-space: nowrap; }
+.zl-zn-n b { font-weight: 400; color: var(--zl-text); } .zl-zn-n b.is-hot { color: var(--zl-loud); } .zl-zn-n span + b { margin-left: 6px; }
+.zl-zn-when { margin-left: auto; }
+.zl-zn-tools { display: flex; justify-content: space-between; gap: 8px; }
+.zl-app .zl-zn-tools button.zl-fmode-b { position: relative; min-height: 28px; display: inline-flex; align-items: center; font-size: 11px; letter-spacing: .02em; }
+.zl-app .zl-zn-tools button.zl-fmode-b::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+.zl-app .zl-zn-tools button.zl-fmode-b.is-dim { color: var(--zl-muted); }
+.zl-app .zl-page.zl-c-list > .zl-zns { margin-top: -14px; }
+.zl-zn { background: var(--zl-bg); border-bottom: 2px solid var(--zl-text); }
+.zl-zn-h { display: flex; align-items: center; }
+.zl-app .zl-zn-grip { display: none; flex: none; box-sizing: border-box; width: 34px; height: 44px; padding: 12px 14px 12px 0; color: var(--zl-muted); touch-action: none; cursor: grab; }
+.zl-zns.is-order .zl-zn-grip { display: block; }
+.zl-zns.is-order .zl-zn-b { display: none !important; }
+.zl-zns.is-reorder .zl-zn { transition: transform .12s ease; } .zl-zns.is-settling .zl-zn { transition: none; }
+.zl-zn.is-dragging { transition: none !important; position: relative; z-index: 2; box-shadow: 0 0 0 2px var(--zl-ink); }
+.zl-app button.zl-zn-hb { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: grid; gap: 8px; padding: 12px 0; -webkit-tap-highlight-color: transparent; }
+.zl-zn-l { display: flex; align-items: center; gap: 6px; min-width: 0; height: 26px; white-space: nowrap; }
+.zl-zn-l + .zl-zn-l { height: 24px; }
+.zl-zn-tk, .zl-zn-px { font: 400 26px/1 var(--zl-disp); color: var(--zl-text); }
+.zl-zn-nm { flex: 1; min-width: 0; margin: 4px 0 0 4px; font: 400 12px var(--zl-ui); color: var(--zl-muted); overflow: hidden; text-overflow: ellipsis; }
+.zl-zn-px { font-variant-numeric: tabular-nums; }
+.zl-zn-tag { flex: none; box-sizing: border-box; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; font: 600 12px/1 var(--zl-ui); letter-spacing: .03em; border: 1.5px solid var(--zl-text); color: var(--zl-text); }
+.zl-zn-tag.is-batch { background: var(--zl-loud); border-color: var(--zl-loud); color: var(--zl-bg); }
+.zl-zn-tag:is(.is-over, .is-none) { border-color: var(--zl-dim); color: var(--zl-muted); }
+.zl-zn-tag.is-draft { border: 1.5px dashed var(--zl-muted); color: var(--zl-muted); }
+.zl-zn-m { font: 400 12px var(--zl-ui); color: var(--zl-muted); }
+.zl-zn-pm { flex: 1; font: 400 12px var(--zl-pixel); color: var(--zl-muted); } .zl-zn-pm::before { content: "+"; } .zl-zn.is-open .zl-zn-pm::before { content: "\2212"; }
+.zl-zns.is-order .zl-zn-pm::before { content: ""; }
+.zl-zn-b { display: none; padding-bottom: 12px; } .zl-zn.is-open .zl-zn-b { display: grid; gap: 10px; }
+.zl-zn-a { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 38px; border-top: 2px solid var(--zl-text); border-bottom: 2px solid var(--zl-text); }
+.zl-zn-at { font: 400 22px/1 var(--zl-disp); text-transform: uppercase; white-space: nowrap; } .zl-zn-as { font: 400 12px var(--zl-ui); color: var(--zl-muted); white-space: nowrap; }
+.zl-zn-a.is-at { background: var(--zl-loud); border-color: var(--zl-loud); padding: 0 10px; } .zl-zn-a.is-at > span { color: var(--zl-bg); }
+.zl-zn-ld { position: relative; height: 58px; } .zl-zn-ld > span { position: absolute; } .zl-zn-ld > .is-off { visibility: hidden; }
+.zl-zn-sg { top: 26px; height: 12px; background: var(--zl-dim); border-right: 2px solid var(--zl-bg); box-sizing: border-box; }
+.zl-zn-sg.is-b { background: var(--zl-loud); } .zl-zn-sg.is-b.is-1 { opacity: .7; } .zl-zn-sg.is-b.is-2 { opacity: .4; } .zl-zn-sg.is-over { opacity: .45; border-right: 0; }
+.zl-zn-dot { top: 30px; width: 4px; height: 4px; margin-left: -2px; background: var(--zl-text); opacity: .35; }
+.zl-zn-cl { top: 23px; height: 18px; border-left: 1px dashed var(--zl-text); }
+.zl-zn-nl { top: 24px; width: 2px; height: 14px; margin-left: -1px; background: var(--zl-text); }
+.zl-zn-nl::before { content: ""; position: absolute; left: -5px; top: -8px; border: 6px solid transparent; border-top: 8px solid var(--zl-text); border-bottom: 0; }
+.zl-zn-ld > .zl-zn-t { top: 0; display: inline-flex; align-items: baseline; gap: 5px; transform: translateX(-50%); font: 400 11px var(--zl-ui); white-space: nowrap; }
+.zl-zn-t small, .zl-zn-k { font: 400 10px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); } .zl-zn-t b { font-weight: 600; font-size: 12px; }
+.zl-zn-k { top: 42px; transform: translateX(-50%); }
+.zl-zn-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--zl-dim); }
+.zl-zn-col { display: grid; justify-items: center; gap: 2px; padding-top: 6px; white-space: nowrap; } .zl-zn-col + .zl-zn-col { border-left: 1px solid var(--zl-dim); }
+.zl-zn-ck, .zl-zn-cs { font: 400 10px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); }
+.zl-zn-cv { font: 400 18px/1.1 var(--zl-disp); } .zl-zn-col.is-hit .zl-zn-cv { color: var(--zl-loud); }
+.zl-zn-cm { font: 400 11px var(--zl-ui); color: var(--zl-muted); letter-spacing: -.02em; }
+.zl-zn-cs { justify-self: stretch; text-align: center; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--zl-dim); } .zl-zn-col.is-next .zl-zn-cs { color: var(--zl-loud); } .zl-zn-col.is-got .zl-zn-cs { color: var(--zl-text); }
+.zl-zn-hold { display: flex; justify-content: space-between; font: 400 12px var(--zl-ui); color: var(--zl-muted); } .zl-zn-hold b { font-weight: 600; } .zl-zn-hold b.is-up { color: var(--zl-up); } .zl-zn-hold b.is-hot { color: var(--zl-down); }
+.zl-zn-next { display: grid; grid-template-columns: auto 1fr; gap: 8px; font: 400 12px/1.45 var(--zl-ui); } .zl-zn-next > span:first-child { font: 400 11px/17px var(--zl-pixel); color: var(--zl-loud); letter-spacing: .04em; }
+.zl-app button.zl-zn-rb { all: unset; position: relative; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; justify-self: start; font: 400 11px/16px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-text); }
+.zl-app button.zl-zn-rb::after { content: ""; position: absolute; left: 0; right: 0; top: -14px; bottom: -14px; }
+.zl-app .zl-zn-go { width: 10px; height: 10px; transform: scaleX(-1); }
+.zl-zn-rl, .zl-zn-how { display: none; } .zl-zn.is-rules .zl-zn-rl { display: grid; gap: 6px; } .zl-zn-how.is-on { display: block; margin-top: 8px; }
+.zl-zn-rl p { margin: 0; font: 400 12px/1.45 var(--zl-ui); color: var(--zl-muted); } .zl-zn-rl .zl-zn-rb { margin-top: 10px; }
 
 /* ==== Obsidian in Ledgerline's look (Settings › Obsidian in Ledgerline's look, body.zl-skin; owner, 2026-11-04: the settings
    window looked nothing like the plugin). Only variables are set (no layout rules): Obsidian's own, Minimal's, and the vault's

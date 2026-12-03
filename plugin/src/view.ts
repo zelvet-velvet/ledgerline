@@ -337,7 +337,7 @@ export class LedgerView extends ItemView {
         void this.render(this.key());
     }
 
-    onList(): boolean { return /^invest\/(holdings|watch)$/.test(this.key()); }
+    onList(): boolean { return /^invest\/(holdings|watch|zones)$/.test(this.key()); }
 
     // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
     // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
@@ -350,7 +350,7 @@ export class LedgerView extends ItemView {
         // (redrawing them every 5 s re-lit their bars). The others are only marked stale for their next visit.
         // a watchlist row being dragged, a finger on Invest home's chart or marquee (zl-touching): no redraw under the finger (the drop saves the order, and that redraws)
         if (this.scrollEl.querySelector(".zl-qrows.is-reorder, .zl-touching")) { this.cache.forEach((e) => { e.stale = true; }); return; }
-        if (!/^invest\/(root|holdings|watch)$/.test(k)) { if (k.startsWith("invest")) this.cache.forEach((e) => { e.stale = true; }); return; }
+        if (!/^invest\/(root|holdings|watch|zones)$/.test(k)) { if (k.startsWith("invest")) this.cache.forEach((e) => { e.stale = true; }); return; }
         this.cache.forEach((e) => { e.stale = true; });
         liveTick(opening === undefined);
         void this.render(k, true).finally(() => {
@@ -416,7 +416,7 @@ export class LedgerView extends ItemView {
         // a live price on Holdings or Watchlist (#19): the page on screen takes the new numbers in place, the scroller keeps its
         // content (swapping the page threw a long list back to the top on the phone); a page of another shape is swapped
         const cur = this.scrollEl.firstElementChild;
-        if (same && live && !restoreScroll && /^invest\/(holdings|watch)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+        if (same && live && !restoreScroll && /^invest\/(holdings|watch|zones)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
             // the page's own classes set after it was mounted (is-short) are not the new page's: leave them out of the match
             const short = cur.hasClass("is-short");
             cur.removeClass("is-short");

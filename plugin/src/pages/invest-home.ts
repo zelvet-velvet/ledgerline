@@ -43,6 +43,7 @@ export const home = (x: X): PageOut => {
     };
     link(t("iHoldingsT").toUpperCase(), () => ctx.push({ key: "holdings", title: t("iHoldingsT") }));
     link(t("fMapLink").toUpperCase(), () => ctx.push({ key: "map", title: t("fMapT") }));
+    link(t("znLink").toUpperCase(), () => ctx.push({ key: "zones", title: t("znTitle") }));
     link(t("alLink").toUpperCase(), () => ctx.push({ key: "alerts", title: t("alTitle") }));
     link(t("iMixLink").toUpperCase(), () => ctx.push({ key: "mix", title: t("iMixT") }));
     return { title, el, fab, actions: [findAct(x, el)], badge: liveBadge(x) };

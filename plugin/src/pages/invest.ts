@@ -21,6 +21,7 @@ import { buyCheck, editThesis } from "./invest-thesis";
 import { readThesis } from "../calc/thesis";
 import { revenuePage } from "./invest-revenue";
 import { alertsPage } from "./invest-alerts";
+import { zonesPage } from "./invest-zones";
 import { mapPage } from "./invest-flow";
 import { watchPage } from "./invest-watch";
 
@@ -311,6 +312,7 @@ export const investPage: PageDef = {
             if (key === "map") return mapPage(x);
             if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
             if (key === "alerts") return alertsPage(x);
+            if (key === "zones") return zonesPage(x);
             if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
             if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
             if (key.startsWith("trades:")) { const p = P.positions.find((q) => q.ticker === key.slice(7)); if (p) return tradesPage(x, p); }
