@@ -51,6 +51,9 @@ var SPR = {
   back: [".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."],
   // settings: two sliders (a pixel gear read as noise at 24 px)
   settings: [".........", "..##.....", "#########", "..##.....", ".........", ".....##..", "#########", ".....##..", "........."],
+  // the watchlist heart on a ticker's page: 13 × 13, drawn at 26 px (a 9 × 9 heart read as a blob; owner, 2026-12-03)
+  heart: [".............", "..###...###..", ".#####.#####.", "#############", "#############", "#############", ".###########.", "..#########..", "...#######...", "....#####....", ".....###.....", "......#......", "............."],
+  heartempty: [".............", "..###...###..", ".##.##.##.##.", "##...###...##", "#...........#", "##.........##", ".##.......##.", "..##.....##..", "...##...##...", "....##.##....", ".....###.....", "......#......", "............."],
   flows: [".........", "..#......", "..#..#...", "#########", "....#..#.", "....#..#.", ".......#.", ".........", "........."],
   list: [".........", "##.######", ".........", ".........", "##.######", ".........", ".........", "##.######", "........."],
   coin: ["..#####..", ".#.....#.", "#..###..#", "#..#....#", "#..###..#", "#....#..#", "#..###..#", ".#.....#.", "..#####.."],
@@ -2253,6 +2256,7 @@ var revStats = (list5) => {
   };
 };
 var expectedYm = (today3) => ymAdd(today3.slice(0, 7), Number(today3.slice(8, 10)) >= 10 ? -1 : -2);
+var dueOut = (latest, today3) => latest >= ymAdd(today3.slice(0, 7), -1);
 var fromFinMind = (rows) => (Array.isArray(rows) ? rows : []).map((r) => ({
   ym: ymOf(Number(r.revenue_year), Number(r.revenue_month)),
   v: Math.round(Number(r.revenue))
@@ -2969,6 +2973,7 @@ var en = {
   fWait: "Waiting for trades",
   fClosed: "Market closed: the tape fills from 09:00",
   fSectors: "SECTORS",
+  fSector: "Sector",
   fWatch: "WATCHLIST",
   fMapSrc: "TWSE SECTORS \xB7 LIVE 10 S",
   fMapWait: "Loading",
@@ -3026,14 +3031,12 @@ var en = {
   iMktTw: "TW",
   iMktUs: "US",
   iWatchAdd: "Watch",
-  iWatchRemove: "Stop watching",
-  iWatchRemoveQ: "Remove {tk} from the watchlist?",
+  iHeartOn: "On the watchlist: {tk}. Tap to remove",
+  iHeartOff: "Add {tk} to the watchlist",
+  fTapLoad: "tap to load",
   iWatchHeld: "You hold {tk}: it stays in the watchlist while you do.",
   iFind: "Find a ticker",
   iFindGo: "Show chart",
-  iWatching: "On the watchlist",
-  iWatchingS: "Its chart settings are kept in its note",
-  iWatchAddS: "Keep it on the watchlist",
   fTitle: "{tk} flows",
   fRowK: "\u4E09\u5927\u6CD5\u4EBA",
   fToday: "{w} \xB7 {d} \xB7 \u5F35",
@@ -3150,6 +3153,25 @@ var en = {
   iWhyNote: "What you think",
   iThought: "Add thought",
   iJournal: "Journal",
+  // the ticker's notes page (#25): thesis, batch plan, journal
+  nTitle: "Notes",
+  nJournal: "Journal \xB7 {n}",
+  nAll: "All",
+  pnHead: "Batch plan",
+  pnBatch: "Batch {n}",
+  pnCap: "Cap",
+  pnBought: "bought {p}",
+  pnAway: "{p} away",
+  pnNotYet: "not yet",
+  pnUnder: "now under",
+  pnOver: "now over",
+  pnSet: "Set a batch plan",
+  pnTitle: "Batch plan",
+  pnPrice: "Batch {n} price",
+  pnNote: "The price to buy this batch at. Your buy number {n} fills it.",
+  pnCapL: "Cap",
+  pnCapNote: "The highest price you would buy at. Leave empty for none.",
+  pnAll: "{n}/{n} bought",
   iJournalNone: "nothing written yet",
   iOpenNote: "Open the note",
   iRules: "Rules",
@@ -3198,7 +3220,6 @@ var en = {
   iValueNow: "Value now",
   iValueShort: "Value",
   iAvgShort: "Avg cost",
-  iChartSet: "CHART",
   close: "Close",
   dTitle: "Chart settings \xB7 {tk}",
   dSavedIn: "Saved in {path}",
@@ -3261,7 +3282,6 @@ var en = {
   thEdit: "Edit",
   thTitle: "Thesis",
   thWrite: "Write the thesis",
-  thWriteShort: "Write",
   thWhy: "Why",
   thWhyPh: "Why you watch or hold it",
   thCheck: "Next check",
@@ -3401,11 +3421,16 @@ var AlertWatch = class {
   exDivs() {
     return this.exdiv.rows;
   }
-  coming(day = today()) {
-    const f = this.followed(), rv = this.plugin.revenue;
+  // what arrives by itself: the ex-dividend list and the tickers whose due month is out (the Alerts page holds it for a visit)
+  arrived(day = today()) {
+    const { prices, revenue } = this.plugin;
+    return { exdiv: this.exdiv.rows, revOut: new Set(this.followed().tw.filter((tk) => dueOut(revenue.latest(Flows.code(prices.symbol(tk)) ?? tk), day))) };
+  }
+  coming(day = today(), a = this.arrived(day)) {
+    const f = this.followed();
     const codes = new Set(f.tw.map((tk) => Flows.code(this.plugin.prices.symbol(tk)) ?? tk));
     const theses = f.all.map((tk) => ({ tk, th: readThesis(this.plugin.store.fm(journalPath(tk))) })).filter((x) => x.th?.check).map((x) => ({ ticker: x.tk, check: x.th.check, hold: x.th.hold }));
-    return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: this.exdiv.rows.filter((e) => codes.has(e.code)), theses, revOut: new Set(f.tw.filter((tk) => rv.isOut(Flows.code(this.plugin.prices.symbol(tk)) ?? tk, day))) });
+    return comingDates(day, { tw: f.tw.filter((tk) => !/^00\d/.test(tk)), exdiv: a.exdiv.filter((e) => codes.has(e.code)), theses, revOut: a.revOut });
   }
   // once a minute (main.ts)
   async tick() {
@@ -3796,6 +3821,10 @@ var Flow = class {
     const m = /^(\d{4,6}[A-Z]?)\.TW$/.exec(symbol), n = m ? this.ind?.by[m[1]] : void 0, code = n ? `t${n.padStart(2, "0")}` : "";
     const name = SECTORS.find(([c]) => c === code)?.[1];
     return name ? { code, name } : null;
+  }
+  // the list of sectors is not here yet (first use): a listed stock will most likely have one
+  sectorPending(symbol) {
+    return !this.ind && /^(?!00)\d{4}\.TW$/.test(symbol);
   }
   async loadInd() {
     this.busy.add("ind");
@@ -4684,11 +4713,6 @@ var holdingChart = (parent, o) => {
       const r = h(box, "div", "zl-ch-nrow");
       note = h(r, "div", "zl-ch-note");
       ind = h(r, "div", "zl-ch-ind is-chips");
-    } else if (o.noteEnd) {
-      ind = h(box, "div", "zl-ch-ind");
-      const r = h(box, "div", "zl-ch-nrow");
-      note = h(r, "div", "zl-ch-note");
-      o.noteEnd(r);
     } else {
       ind = h(box, "div", "zl-ch-ind");
       note = h(box, "div", "zl-ch-note");
@@ -6430,7 +6454,8 @@ var beamStrip = (parent, r, li, half = 18) => {
 var tileGrid = (parent, list5, cols) => {
   const g = h(parent, "div", "zl-tgrid" + (cols === 2 ? " is-2 is-span" : list5.length === 4 ? " is-4" : list5.length <= 2 ? " is-2" : ""));
   for (const x of list5) {
-    const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : ""));
+    const b = h(g, "button", "zl-tg" + (x.dim ? " is-dim" : "") + (x.hot ? " is-hot" : "") + (x.off ? " is-off" : ""));
+    if (x.off) b.disabled = true;
     const top = h(b, "span", "zl-tg-top");
     sprite(top, x.icon ?? rowSprite(x.k), "zl-px zl-tg-ic");
     h(top, "span", "zl-tg-k", x.k);
@@ -6524,7 +6549,7 @@ var SUMS = /* @__PURE__ */ new Map();
 var summary = (parent, o) => {
   const g = h(parent, "div", "zl-c-group zl-c-top zl-sum");
   h(g, "div", "zl-sum-l", o.label.toUpperCase());
-  const size = o.value.length > 7 ? "md" : o.value.length > 6 ? "lg" : "xl";
+  const size = o.size ?? (o.value.length > 7 ? "md" : o.value.length > 6 ? "lg" : "xl");
   const id = `${o.key ?? o.label}|${size}`;
   let f = SUMS.get(id);
   if (!f) {
@@ -8108,14 +8133,14 @@ var SPAN = 20;
 var flowCodes = (ctx, tickers) => tickers.map((tk) => Flows.code(ctx.plugin.prices.symbol(tk))).filter((c) => !!c);
 var flowsTile = (ctx, tk, codes) => {
   const code = Flows.code(ctx.plugin.prices.symbol(tk));
-  if (!code || !codes.includes(code)) return null;
-  const flows = ctx.plugin.flows;
+  if (!code) return null;
+  const mine = codes.includes(code), flows = ctx.plugin.flows;
   const val = () => {
     const s2 = flows.series(code), last = s2?.[s2.length - 1];
-    return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: "", n: 0 };
+    return last ? { v: short(lots(last.total)), s: shortDate(last.date), n: last.total } : { v: "-", s: mine ? "" : t("fTapLoad"), n: 0 };
   };
   const v0 = val();
-  flows.ensure(codes);
+  if (mine) flows.ensure(codes);
   const paint = (b) => {
     const x = val();
     const ve = b.querySelector(".zl-tg-v");
@@ -8169,7 +8194,16 @@ var flowsPage = (ctx, arg, codes, trade) => {
   flows.ensure(Array.from(/* @__PURE__ */ new Set([...codes, code])));
   let s2 = flows.series(code);
   if (!s2) {
-    empty(el2, { icon: "flows", title: t("fLoading"), text: t("fLoadingS") });
+    const wait = (n) => Array.from({ length: n }, () => ["\xA0", "-"]);
+    summary(el2, { key: "flows", size: "md", label: t("fLoading"), value: "-", dim: true, items: wait(who ? 3 : 2) });
+    const c = h(el2, "div", "zl-c-group zl-c-fill zl-fl");
+    segment(c, [5, 20].map((n) => [n, t("fDays", { n }).toUpperCase()]), SPAN, (n) => {
+      SPAN = n;
+    }, { wide: true });
+    h(c, "div", "zl-fl-legend", "\xA0");
+    h(h(c, "div", "zl-fl-plot"), "div", "zl-field-note", t("fLoadingS"));
+    const ks = !who ? [t(NAME.f), t(NAME.t), t(NAME.d), t("bTopK")] : who === "d" ? [t("fOwn"), t("fHedgeK"), t("fDaysK")] : [t("fBought"), t("fSold"), t("fDaysK"), ...who === "f" ? [t("bForeignK")] : []];
+    figures(h(el2, "div", "zl-c-group"), ks.map((k) => ({ icon: "flows", k, s: k === t("bTopK") ? "\u3000" : "\xA0", v: "-", dim: true, onTap: () => void 0 })));
     flows.onChange(() => {
       if (!el2.isConnected) return false;
       if (!flows.series(code)) return true;
@@ -8187,7 +8221,7 @@ var flowsPage = (ctx, arg, codes, trade) => {
       const r = streak(x, who);
       items2.push([t("fRun"), r ? t(r > 0 ? "fRunB" : "fRunS", { n: Math.abs(r) }) : t("fFlat"), r < 0]);
     }
-    const g2 = summary(createDiv(), { key: "flows", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items: items2 });
+    const g2 = summary(createDiv(), { key: "flows", size: "md", label: t("fToday", { w: who ? t(NAME[who]) : t("fRowK"), d: shortDate(last.date) }), value: L(last[k]), hot: last[k] < 0, dim: who === "d" && etf, items: items2 });
     if (sumEl) sumEl.replaceWith(g2);
     else el2.appendChild(g2);
     sumEl = g2;
@@ -8393,7 +8427,17 @@ var brokersPage = (ctx, arg, trade) => {
   B.ensure(code, BSPAN);
   const any = () => B.get(code, BSPAN) ?? B.get(code, 20) ?? B.get(code, 5) ?? B.get(code, 1);
   if (!any()) {
-    empty(el2, { icon: "flows", title: B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading"), text: t("bSource") });
+    const bad = B.failedAt(code, BSPAN);
+    summary(el2, { key: "brokers", size: "md", label: t(bad ? "bFailed" : "bLoading") + "\u3000", value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"], ["\xA0", "-"]] });
+    const w = h(el2, "div", "zl-c-group zl-fl");
+    segment(w, [1, 5, 20].map((n) => [n, n === 1 ? t("bDay1").toUpperCase() : t("fDays", { n }).toUpperCase()]), BSPAN, (n) => {
+      BSPAN = n;
+      B.ensure(code, BSPAN);
+    }, { wide: true });
+    segment(w, [[0, t("bAll").toUpperCase()], [1, t("bForeign").toUpperCase()]], foreign ? 1 : 0, (i) => {
+      foreign = i === 1;
+    }, { wide: true });
+    empty(el2, { icon: "flows", title: t(bad ? "bFailed" : "bLoading"), text: t("bSource") });
     B.onChange(() => {
       if (!el2.isConnected) return false;
       if (!any()) {
@@ -8440,7 +8484,7 @@ var brokersPage = (ctx, arg, trade) => {
     const span = BSPAN === 1 ? t("bDay1") : t("fDays", { n: BSPAN });
     const items2 = foreign ? [[t("bBuyers"), signed2(fl.filter((b) => b.net > 0).reduce((a, b) => a + b.net, 0))], [t("bSellers"), signed2(fl.filter((b) => b.net < 0).reduce((a, b) => a + b.net, 0)), true], [t("bBranches"), String(fl.length)]] : [[t("bBuyers"), signed2(d.buyTotal)], [t("bSellers"), signed2(-d.sellTotal), true], [t("bCost"), d.buyCost ? price2(d.buyCost) : "-"]];
     const label = wait ? B.failedAt(code, BSPAN) ? t("bFailed") : t("bLoading") : t(foreign ? "bSumF" : "bSum", { span, d: d.asOf ? shortDate(d.asOf) : "-" });
-    const g = summary(createDiv(), { key: "brokers", label, value: signed2(net), hot: net < 0, items: items2 });
+    const g = summary(createDiv(), { key: "brokers", size: "md", label, value: signed2(net), hot: net < 0, items: items2 });
     if (sumEl) sumEl.replaceWith(g);
     else el2.insertBefore(g, head);
     sumEl = g;
@@ -8504,7 +8548,7 @@ var paintChg = (e, m) => {
   const o = CHGS.get(e);
   if (!o) return;
   const i = Math.min(m, o.c.t.length - 1);
-  o.f.set(o.c.t[i]);
+  o.f.set(o.c.t[i] === "-" ? "\xA0".repeat(5) + "-" : o.c.t[i]);
   e.toggleClass("is-hot", o.c.hot[i]);
   e.toggleClass("is-up", /^\+/.test(o.c.t[i]));
   e.toggleClass("is-ret", o.c.ret[i]);
@@ -9719,7 +9763,6 @@ var mapPage = (x) => {
       r2.setText(t("fMapWlSize"));
     }
     const m = flow.mi5;
-    ocv.parentElement?.toggleClass("zl-hide", !m);
     const end = m ? drawOrders(ocv, m.t, m.net, Pl) : null;
     const today3 = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
     o2.setText(m ? `${m.date === today3 ? t("fMapToday") : t("fLastSession", { d: dayTxt(m.date) })}${end !== null ? ` \xB7 ${end >= 0 ? t("fBuyHeavy") : t("fSellHeavy")}` : ""}` : t("fMapWait"));
@@ -9812,6 +9855,10 @@ var sectorLine = (x, parent, tk) => {
       put(0, sec2.name, sp);
       put(1, "TAIEX", ix);
       put(2, "REL", sp !== null && me !== null ? me - sp : null);
+    } else if (flow.sectorPending(sym)) {
+      put(0, t("fSector").toUpperCase(), null);
+      put(1, "TAIEX", ix);
+      put(2, "REL", null);
     } else {
       put(0, "TAIEX", ix);
       put(1, "VS TAIEX", ix !== null && me !== null ? me - ix : null);
@@ -9841,6 +9888,24 @@ var sectorLine = (x, parent, tk) => {
     if (s2 === sym) paint();
     return true;
   });
+};
+
+// src/calc/plan.ts
+var readPlan = (fm) => {
+  const x = fm?.plan;
+  if (!x || typeof x !== "object") return null;
+  const list5 = (Array.isArray(x.batches) ? x.batches : []).map((v) => toP(v)).filter((p) => p > 0);
+  const cap3 = toP(x.cap);
+  return list5.length || cap3 > 0 ? { batches: list5, cap: cap3 > 0 ? cap3 : null } : null;
+};
+var planFm = (p) => ({ batches: p.batches.map((v) => v / 100), ...p.cap ? { cap: p.cap / 100 } : {} });
+var planState = (plan2, buys, last) => {
+  const rows = plan2.batches.map((at, i) => {
+    const b = buys[i];
+    return { n: i + 1, at, bought: b ? { p: b.p, date: b.date } : null, away: !b && last && last > 0 ? (at - last) / last * 100 : null };
+  });
+  const bought = rows.filter((r) => r.bought).length;
+  return { rows, bought, next: rows.find((r) => !r.bought) ?? null, over: plan2.cap && last ? last > plan2.cap : null };
 };
 
 // src/pages/invest-thesis.ts
@@ -9989,26 +10054,6 @@ var floatCard = (x, tk, from) => {
   };
   window.setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
 };
-var thesisButton = (x, tk) => (parent) => {
-  const th = thesisOf(x, tk);
-  const b = h(parent, "button", "zl-th-btn");
-  if (!th) {
-    b.addClass("is-loud");
-    b.setText(t("thWriteShort").toUpperCase() + " \u203A");
-    b.addEventListener("click", (e) => {
-      e.preventDefault();
-      editThesis(x, tk);
-    });
-    return;
-  }
-  b.setText(t("thHead").toUpperCase() + " \u203A");
-  const st = checkState(th.check, today());
-  if (st === "due" || st === "soon") h(b, "i", "zl-th-dot");
-  b.addEventListener("click", (e) => {
-    e.preventDefault();
-    floatCard(x, tk, b);
-  });
-};
 var RULE_K = { thesis: "rkThesis", sell: "rkSell", cap: "rkCap", batch: "rkBatch", emergency: "rkEmergency", limit: "rkLimit", sat: "rkSat" };
 var buyCheck = (x, tk, go) => {
   const { store, prices } = x.ctx.plugin;
@@ -10032,7 +10077,7 @@ var buyCheck = (x, tk, go) => {
   const note = h(c, "div", "zl-field-note");
   const paint = () => {
     const th = thesisOf(x, tk);
-    const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
+    const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, batches: readPlan(store.fm(journalPath(tk)))?.batches.length || void 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
     meta.setText(t("bcMet", { n: R.met, of: R.rows.length }));
     box.empty();
     for (const r of R.rows) {
@@ -10077,6 +10122,78 @@ var buyCheck = (x, tk, go) => {
     go({ type: "BUY", price: limit ? limit / 100 : void 0 });
   });
   m.open();
+};
+
+// src/pages/invest-notes.ts
+var planOf = (x, tk) => readPlan(x.ctx.plugin.store.fm(journalPath(tk)));
+var planPrice = (p) => (p / 100).toLocaleString(void 0, { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+var buysOf = (x, tk) => (x.P.positions.find((q) => q.ticker === tk)?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index).map((tr) => ({ p: tr.p, date: tr.date }));
+var lastOf2 = (x, tk) => {
+  const v = x.ctx.plugin.prices.price(tk);
+  return v ? toP(v) : null;
+};
+var planNow = (x, tk) => {
+  const plan2 = planOf(x, tk);
+  return plan2 ? { plan: plan2, s: planState(plan2, buysOf(x, tk), lastOf2(x, tk)) } : null;
+};
+var editBatchPlan = (x, tk) => {
+  const now = planOf(x, tk), store = x.ctx.plugin.store;
+  const at = (i) => now?.batches[i] ? now.batches[i] / 100 : "";
+  new FormSheet(x.ctx.app, {
+    title: t("pnTitle"),
+    subtitle: tk,
+    submitText: t("save"),
+    fields: [
+      ...[0, 1, 2].map((i) => ({ key: `b${i}`, label: t("pnPrice", { n: i + 1 }), type: "number", dec: 2, value: at(i), required: i === 0, note: () => t("pnNote", { n: i + 1 }) })),
+      { key: "cap", label: t("pnCapL"), type: "number", dec: 2, value: now?.cap ? now.cap / 100 : "", note: () => t("pnCapNote") }
+    ],
+    onSubmit: async (v) => {
+      const batches = [v.b0, v.b1, v.b2].map((s2) => Math.round(parseNum(s2) * 100)).filter((p) => p > 0);
+      const cap3 = Math.round(parseNum(v.cap) * 100);
+      await store.update(journalPath(tk), (f) => {
+        f.ticker = tk;
+        f.plan = planFm({ batches, cap: cap3 > 0 ? cap3 : null });
+      });
+    }
+  }).open();
+};
+var notesPage = (x, tk) => {
+  const { ctx } = x;
+  const el2 = page(t("nTitle"));
+  el2.addClass("zl-c-stack");
+  thesisCard(x, el2, tk);
+  const pg = h(el2, "div", "zl-c-group zl-tstrip zl-pn");
+  sec(pg, t("pnHead").toUpperCase(), () => editBatchPlan(x, tk), t("thEdit").toUpperCase());
+  const now = planNow(x, tk);
+  if (!now || !now.plan.batches.length) {
+    figures(pg, [{ icon: "plus", k: t("pnSet").toUpperCase(), v: "", onTap: () => editBatchPlan(x, tk) }]);
+  } else {
+    const { plan: plan2, s: s2 } = now, edit = () => editBatchPlan(x, tk);
+    tileGrid(pg, [
+      ...s2.rows.map((r) => ({
+        k: t("pnBatch", { n: r.n }),
+        v: planPrice(r.at),
+        dim: !r.bought && r !== s2.next,
+        onTap: edit,
+        s: r.bought ? t("pnBought", { p: planPrice(r.bought.p) }) : r.away !== null ? t("pnAway", { p: pctS(r.away) }) : t("pnNotYet")
+      })),
+      ...plan2.cap ? [{ k: t("pnCap"), v: planPrice(plan2.cap), hot: s2.over === true, onTap: edit, s: s2.over === null ? "" : t(s2.over ? "pnOver" : "pnUnder") }] : []
+    ]);
+    const bars2 = h(pg, "div", "zl-pn-bars");
+    s2.rows.forEach((r) => h(bars2, "i", r.bought ? "is-on" : ""));
+  }
+  const js = [...x.journal(tk)].sort((a, b) => b.date.localeCompare(a.date) || b.index - a.index);
+  const jg = h(el2, "div", "zl-c-group zl-pn-jr");
+  sec(jg, t("nJournal", { n: js.length }).toUpperCase(), () => ctx.push({ key: "journal:" + tk, title: t("iJournal") }), t("nAll").toUpperCase());
+  figures(jg, js.length ? js.slice(0, 4).map((j) => ({ icon: j.trade ? "invest" : "list", k: j.date ? shortDate(j.date).toUpperCase() : t("noDate").toUpperCase(), s: j.why, v: "" })) : [{ k: t("iJournalNone").toUpperCase(), v: "-", dim: true }]);
+  const trim = () => {
+    const rows = jg.querySelectorAll(".zl-fig");
+    if (rows.length < 2) return false;
+    rows[rows.length - 1].remove();
+    return true;
+  };
+  const badge = tickerBadge(x, tk);
+  return { title: t("nTitle"), el: el2, trim, badge: badge ? { ...badge, text: `${tk} \xB7 ${badge.text}` } : { text: tk, live: false }, fab: { icon: "plus", text: t("iThought").toUpperCase(), label: t("iThought"), onTap: () => x.addThought(tk) } };
 };
 
 // src/pages/invest-revenue.ts
@@ -10139,8 +10256,12 @@ var revenuePage = (x, tk) => {
   const s2 = code ? statsOf(x, code) : null;
   if (!code || !s2) {
     const failed = !!code && rv.failed(code);
-    summary(el2, { key: "rev-" + tk, label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true });
-    h(el2, "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+    summary(el2, { key: "rev-" + tk, size: "md", label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true, items: [["\xA0", "-"], ["\xA0", "-"]] });
+    h(h(el2, "div", "zl-c-group zl-c-fill zl-rev"), "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+    const w = h(el2, "div", "zl-c-group");
+    sec(w, t("rvCompared"));
+    figures(w, [["clock", t("rvLast3")], ["list", t("rvYtd")], ["up", t("rvBest", { n: 24 })], ["clock", t("rvNext")]].map(([icon3, k]) => ({ icon: icon3, k, s: "\xA0", v: "-", dim: true })));
+    h(el2, "div", "zl-field-note zl-rev-src", t("rvSrc"));
     if (code) rv.onChange((c) => {
       if (!el2.isConnected) return false;
       if (c === code) x.ctx.redraw();
@@ -10155,6 +10276,7 @@ var revenuePage = (x, tk) => {
   const tone = (n) => n === null ? "-" : pctS(n);
   const top = summary(el2, {
     key: "rev-" + tk,
+    size: "md",
     label: t("rvMonth", { m: monthName(s2.latest.ym) }),
     value: revShort(s2.latest.v),
     items: [[t("rvVs", { m: monthName(ymAdd(s2.latest.ym, -12), true) }), tone(s2.yoy), (s2.yoy ?? 0) < 0], [t("rvVs", { m: monthName(ymAdd(s2.latest.ym, -1)) }), tone(s2.mom), (s2.mom ?? 0) < 0]]
@@ -10194,13 +10316,41 @@ var asOfText = (ms) => {
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return t("iAsOf", { t: day === today() ? hm2 : `${shortDate(day)} ${hm2}` });
 };
+var heartAct = (x, tk) => {
+  const on = x.P.watch.includes(tk);
+  return { icon: on ? "heart" : "heartempty", cls: "is-heart" + (on ? " is-on" : ""), pressed: on, label: t(on ? "iHeartOn" : "iHeartOff", { tk }), onTap: () => {
+    void (on ? x.dropWatch(tk) : x.watchOn(tk));
+  } };
+};
+var tickerTiles = (x, el2, tk, p) => {
+  const { ctx } = x, thoughts = x.journal(tk);
+  const none = (k, icon3, v = "-") => ({ k, icon: icon3, v, s: "\xA0", dim: true, off: true, onTap: () => void 0 });
+  const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
+  const off = !!p && p.trades.some((tr) => {
+    const l = x.links.get(tr.id);
+    return !l || !!l.diff;
+  });
+  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), [
+    // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
+    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
+    revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
+    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\xA0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+    // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
+    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), s: "\xA0", dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
+  ]);
+};
 var assetPage = (x, p) => {
   const { ctx } = x;
   const el2 = page(p.ticker);
   el2.addClass("zl-c-stack");
   const costP = p.q > 0 ? p.avgP : null;
   chartBlock(x, el2, p.ticker, p.currency, costP);
-  const next = nextDca(p.dca, today()), thoughts = x.journal(p.ticker);
+  const next = nextDca(p.dca, today());
+  const stock = p.category === "stock", bp = stock ? planNow(x, p.ticker) : null;
+  const nb = bp?.plan.batches.length ?? 0;
+  const planK = stock && nb ? `${t("iPlanT")} ${bp.s.bought}/${nb}` : t("iPlanT");
+  const planV = !stock ? next ? shortDate(next).toUpperCase() : "-" : !nb ? "-" : bp.s.next ? planPrice(bp.s.next.at) : `${nb}/${nb}`;
+  const notes = () => ctx.push({ key: "notes:" + p.ticker, title: t("nTitle") });
   const hold = h(el2, "div", "zl-c-group zl-hold is-4");
   el2.insertBefore(hold, el2.querySelector(":scope > .zl-chartg"));
   const valueK = (pl, cost) => {
@@ -10211,7 +10361,7 @@ var assetPage = (x, p) => {
     [t("iYouHold"), qty(p.shares), false],
     [t("iAvgShort"), costP !== null ? price2(costP) : "-", false],
     [p.price !== null ? valueK(p.pl, p.cost) : t("iValueShort"), num(p.value), p.pl < 0],
-    [t("iPlanT"), next ? shortDate(next).toUpperCase() : "-", false]
+    [planK, planV, false]
   ];
   const r = h(hold, "div", "zl-sum-items");
   const vals = items2.map(([k, v, hot]) => {
@@ -10220,12 +10370,13 @@ var assetPage = (x, p) => {
   });
   const plan2 = r.lastElementChild;
   plan2.addClass("zl-hold-go");
-  plan2.toggleClass("is-dim", !p.dca);
+  plan2.toggleClass("is-dim", stock ? !bp?.plan.batches.length : !p.dca);
   plan2.setAttr("role", "button");
   plan2.setAttr("aria-label", t("iPlanT"));
   plan2.addEventListener("click", (e) => {
     e.preventDefault();
-    x.editPlan(p);
+    if (stock) notes();
+    else x.editPlan(p);
   });
   const pr = ctx.plugin.prices, sym = pr.symbol(p.ticker);
   pr.onQuote((s2) => {
@@ -10239,18 +10390,8 @@ var assetPage = (x, p) => {
     vals[2][1].toggleClass("is-up", q.pl > 0);
     return true;
   });
-  const off = p.trades.some((tr) => {
-    const l = x.links.get(tr.id);
-    return !!l && !!l.diff;
-  }) || p.trades.some((tr) => !x.links.get(tr.id));
-  const tiles = [
-    flowsTile(ctx, p.ticker, flowCodes(ctx, flowTickers(x.P))),
-    revenueTile(x, p.ticker),
-    { k: t("iTrades"), icon: "list", v: String(p.trades.length), hot: off, onTap: () => ctx.push({ key: "trades:" + p.ticker, title: t("iTrades") }) },
-    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), dim: !thoughts.length, onTap: () => ctx.push({ key: "journal:" + p.ticker, title: t("iJournal") }) }
-  ].filter((v) => !!v);
-  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), tiles);
-  return { title: p.ticker, el: el2, still: true, actions: [drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
+  tickerTiles(x, el2, p.ticker, p);
+  return { title: p.ticker, el: el2, still: true, actions: [heartAct(x, p.ticker), drawAct(x, p.ticker)], fab: tradeFab(x, p.ticker), badge: tickerBadge(x, p.ticker) };
 };
 var tradesPage = (x, p) => {
   const title = t("iTrades");
@@ -10348,7 +10489,7 @@ var chartBlock = (x, el2, tk, currency, cost) => {
   const srcEl = h(srcRow, "div", "zl-ch-src", srcText());
   const memo = DRAWN.get(ctx.frame) ?? [];
   DRAWN.set(ctx.frame, memo);
-  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk), noteEnd: thesisButton(x, tk) });
+  const cv = holdingChart(cg, { ticker: tk, currency, prices, prefs: readPrefs(ctx.plugin.store.fm(journalPath(tk))), cost, memo, height: 0, onLeave: () => ctx.pop(), fullLine: thesisLine(x, tk) });
   flowModes(x, srcRow, cg, tk, cv.el);
   const box = cv.el, dock2 = h(cg, "div", "zl-ch zl-ch-dock");
   const fm = srcRow.querySelector(":scope > .zl-fmode"), tools = box.querySelector(":scope > .zl-ch-tools");
@@ -10369,26 +10510,33 @@ var chartBlock = (x, el2, tk, currency, cost) => {
   box.insertBefore(srcRow, box.querySelector(":scope > .zl-ch-plot"));
   box.addClass("is-d2");
 };
-var drawAct = (x, tk) => ({ text: t("iChartSet"), label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
+var drawAct = (x, tk) => ({ icon: "settings", cls: "is-chartset", label: t("dTitle", { tk }), onTap: () => new DrawingsSheet(x.ctx.app, x.ctx.plugin.store, tk, () => x.addThought(tk)).open() });
 var tickerPage = (x, tk) => {
   const { ctx, P } = x;
-  const prices = ctx.plugin.prices;
+  const prices = ctx.plugin.prices, p = P.positions.find((q) => q.ticker === tk);
   prices.refresh([prices.symbol(tk)]);
   const el2 = page(tk);
   el2.addClass("zl-c-stack");
-  const watched = P.watch.includes(tk);
   chartBlock(x, el2, tk, guessCur(prices.symbol(tk)), null);
-  const tiles = [
-    watched ? { k: "", icon: "eye", v: t("iWatching").toUpperCase(), onTap: () => {
-      void x.dropWatch(tk);
-    } } : { k: t("iWatch"), icon: "plus", v: t("iWatchAdd"), onTap: () => {
-      void x.watchOn(tk);
-    } },
-    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(P))),
-    revenueTile(x, tk)
-  ].filter((v) => !!v);
-  tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), tiles);
-  return { title: tk, el: el2, still: true, actions: [drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
+  const bp = planNow(x, tk), nb = bp?.plan.batches.length ?? 0;
+  const r = h(h(el2, "div", "zl-c-group zl-hold is-4 is-none"), "div", "zl-sum-items");
+  el2.insertBefore(r.parentElement, el2.querySelector(":scope > .zl-chartg"));
+  for (const k of [t("iYouHold"), t("iAvgShort"), t("iValueShort")]) {
+    const it = h(r, "div");
+    h(it, "span", "zl-sum-k", k.toUpperCase());
+    h(it, "span", "zl-sum-v", "-");
+  }
+  const plan2 = h(r, "div", "zl-hold-go" + (nb ? "" : " is-dim"));
+  h(plan2, "span", "zl-sum-k", (nb ? `${t("iPlanT")} ${bp.s.bought}/${nb}` : t("iPlanT")).toUpperCase());
+  h(plan2, "span", "zl-sum-v", !nb ? "-" : bp.s.next ? planPrice(bp.s.next.at) : `${nb}/${nb}`);
+  plan2.setAttr("role", "button");
+  plan2.setAttr("aria-label", t("iPlanT"));
+  plan2.addEventListener("click", (e) => {
+    e.preventDefault();
+    ctx.push({ key: "notes:" + tk, title: t("nTitle") });
+  });
+  tickerTiles(x, el2, tk, p);
+  return { title: tk, el: el2, still: true, actions: [heartAct(x, tk), drawAct(x, tk)], fab: tradeFab(x, tk), badge: tickerBadge(x, tk) };
 };
 var journalPage = (x, tk) => {
   const { ctx } = x;
@@ -10466,6 +10614,7 @@ var hrows = (x, parent, ps) => {
 
 // src/pages/invest-alerts.ts
 var FILTER = "all";
+var HELD = null;
 var list2 = (v) => Array.isArray(v) ? v : v ? [v] : [];
 var p22 = (n) => (n / 100).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var alertSheet = (x, a, preset) => {
@@ -10525,6 +10674,8 @@ var alertsPage = (x) => {
   const el2 = page(title);
   el2.addClass("zl-c-list");
   const A = alerts.read(), day = today();
+  if (!HELD || HELD.day !== day || !document.querySelector('[data-page="invest/alerts"]')) HELD = { day, a: alerts.arrived(day) };
+  const held = HELD.a;
   const top = h(el2, "div", "zl-c-group zl-al-top");
   segment(top, [["all", t("alAll")], ["price", t("alPrices")], ["date", t("alDates")]].map(([k, l]) => [k, l.toUpperCase()]), FILTER, (k) => {
     FILTER = k;
@@ -10549,7 +10700,7 @@ var alertsPage = (x) => {
       onTap: () => alertSheet(x, a)
     });
   }
-  if (FILTER !== "price") for (const d of alerts.coming(day)) {
+  if (FILTER !== "price") for (const d of alerts.coming(day, held)) {
     const n = daysBetween(day, d.date), when = n <= 0 ? t("alToday") : shortDate(d.date);
     const k = d.kind === "revenue" ? t("alRevK", { tk: d.ticker }) : d.kind === "report" ? t("alReportK", { q: d.what }) : d.kind === "exdiv" ? t("alExdivK", { tk: d.ticker }) : t("alThesisK", { tk: d.ticker });
     const s2 = d.kind === "revenue" ? t("alRevS") : d.kind === "report" ? t("alReportS") : d.kind === "exdiv" ? t("alExdivS", { n: ((d.cash ?? 0) / 100).toLocaleString() }) : d.what || t("alThesisS");
@@ -11098,7 +11249,6 @@ var investPage = {
         toast(t("iWatchHeld", { tk }));
         return;
       }
-      if (!await confirmSheet(ctx.app, t("iWatchRemove"), t("iWatchRemoveQ", { tk }), t("remove"))) return;
       await store.update(CFG, (f) => {
         f.watchlist = list3(f.watchlist).filter((w) => String(w.ticker ?? "").toUpperCase() !== tk);
       });
@@ -11126,7 +11276,8 @@ var investPage = {
     };
     const watchOn = async (tk) => {
       await store.update(CFG, (f) => {
-        f.watchlist = [...list3(f.watchlist), { ticker: tk }];
+        const ws = list3(f.watchlist);
+        if (!ws.some((w) => String(w.ticker ?? "").toUpperCase() === tk.toUpperCase())) f.watchlist = [...ws, { ticker: tk }];
       });
     };
     const buy = (tk, from) => {
@@ -11147,12 +11298,13 @@ var investPage = {
       if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
       if (key === "alerts") return alertsPage(x);
       if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
-      if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, flowTickers(P)), (tk) => buy(tk));
+      if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
       if (key.startsWith("trades:")) {
         const p = P.positions.find((q) => q.ticker === key.slice(7));
         if (p) return tradesPage(x, p);
       }
       if (key.startsWith("journal:")) return journalPage(x, key.slice(8));
+      if (key.startsWith("notes:")) return notesPage(x, key.slice(6));
       if (key.startsWith("asset:")) {
         const p = P.positions.find((q) => q.ticker === key.slice(6));
         if (p) return assetPage(x, p);
@@ -13539,6 +13691,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     void el2.offsetWidth;
     el2.addClass("zl-enter");
     if (this.enter === "tab") el2.querySelectorAll(".zl-board").forEach((b) => b.dispatchEvent(new Event("zl-replay")));
+    if (this.enter === "pop") return;
     el2.querySelectorAll(".zl-flap").forEach((f) => {
       if (!(this.enter === "tab" && f.closest(".zl-board"))) f.dispatchEvent(new Event("zl-flap-replay"));
     });
@@ -13569,7 +13722,18 @@ var LedgerView = class extends import_obsidian17.ItemView {
     const hit2 = this.cache.get(key);
     if (hit2) this.mount(key, hit2, true);
     else this.mountSkeleton(key);
-    if (!hit2 || hit2.stale) void this.render(key);
+    if (hit2?.stale && this.enter === "pop") this.renderAfterMove(key);
+    else if (!hit2 || hit2.stale) void this.render(key);
+  }
+  renderAfterMove(key) {
+    window.setTimeout(() => {
+      if (this.key() !== key || !this.cache.get(key)?.stale) return;
+      if (this.scrollEl.querySelector(".zl-touching, .zl-qrows.is-reorder")) {
+        this.renderAfterMove(key);
+        return;
+      }
+      void this.render(key);
+    }, 340);
   }
   // Data changed (a config or log note): every cached page is out of date; the one on screen is redrawn in place.
   dataChanged() {
@@ -13578,6 +13742,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
     });
     this.plugin.debug.note(`data changed, redraw ${this.key()}`);
     void this.render(this.key());
+  }
+  onList() {
+    return /^invest\/(holdings|watch)$/.test(this.key());
   }
   // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
   // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
@@ -13678,6 +13845,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
         cur.toggleClass("is-short", short2);
         this.plugin.debug.note(`live ${key}: swapped (shape changed)`);
       }
+    }
+    if (same && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+      for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
     }
     if (this.scrollEl.firstElementChild !== e.out.el) {
       this.scrollEl.replaceChildren(e.out.el);
@@ -13787,8 +13957,9 @@ var LedgerView = class extends import_obsidian17.ItemView {
     const fill2 = (host) => {
       host.empty();
       for (const a of actions) {
-        const b = h(host, "button", a.text && !a.icon ? "zl-btn is-text" : "zl-btn");
+        const b = h(host, "button", `zl-btn${a.text && !a.icon ? " is-text" : ""}${a.cls ? ` ${a.cls}` : ""}`);
         b.setAttribute("aria-label", a.label);
+        if (a.pressed !== void 0) b.setAttribute("aria-pressed", String(a.pressed));
         if (a.icon) {
           if (hasSprite(a.icon)) sprite(b, a.icon);
           else icon(b, a.icon);
@@ -13843,7 +14014,7 @@ var rgb = (c) => {
   return p.length >= 3 && (p[3] ?? 1) > 0.02 ? p : null;
 };
 var hex = (p) => "#" + p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") + (p[3] !== void 0 && p[3] < 1 ? Math.round(p[3] * 255).toString(16).padStart(2, "0") : "");
-function palette(app, host) {
+function palette(app, host, doc) {
   const out = [];
   let colors = {};
   try {
@@ -13852,7 +14023,7 @@ function palette(app, host) {
   }
   const probe = host.createDiv();
   probe.style.display = "none";
-  for (const [name, css] of Object.entries(colors)) {
+  for (const [name, css] of [...Object.entries(doc), ...Object.entries(colors)]) {
     probe.style.color = "";
     probe.style.color = css;
     const p = rgb(getComputedStyle(probe).color);
@@ -13864,13 +14035,46 @@ function palette(app, host) {
 var named = (pal, p) => {
   let best = "", d = 1e9;
   for (const [n, q] of pal) {
-    const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+    const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs((p[3] ?? 1) - (q[3] ?? 1)) * 255;
     if (e < d) {
       d = e;
       best = n;
     }
   }
-  return d <= 12 && (p[3] ?? 1) >= 0.98 ? best : hex(p);
+  return d <= 12 ? best : hex(p);
+};
+var docColors = (doc) => ({ ...doc.themes?.[document.body.classList.contains("theme-dark") ? "dark" : "light"] ?? {}, ...Object.fromEntries(Object.entries(doc.colors ?? {}).filter(([k]) => !(k in (doc.themes?.dark ?? {})))) });
+var FLOW_MAIN = { center: "center", "flex-end": "end", end: "end", right: "end", "space-between": "between" };
+var FLOW_CROSS = { "flex-end": "end", end: "end", "flex-start": "start", start: "start" };
+var flowParts = (n, boxed) => {
+  const cs = getComputedStyle(n);
+  const flex = /flex/.test(cs.display) && !cs.flexDirection.startsWith("column");
+  const fs = parseFloat(cs.fontSize) || 14, inner = n.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  const centred = boxed && !flex && /block|grid/.test(cs.display) && inner < fs * 2.2;
+  if (!flex && !centred) return null;
+  const parts = Array.from(n.childNodes).filter((c) => c.nodeType === 3 ? !!(c.textContent ?? "").trim() : c instanceof SVGElement ? !!c.dataset.px : c instanceof HTMLElement && getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+  if (!parts.length || parts.length > 4) return null;
+  for (const c of parts) {
+    if (c.nodeType === 3 || c instanceof SVGElement) continue;
+    const e = c, ecs = getComputedStyle(e);
+    if (e.children.length) return null;
+    if ((rgb(ecs.backgroundColor) || (parseFloat(ecs.borderTopWidth) || 0) > 0) && (e.textContent ?? "").trim()) return null;
+  }
+  if (!boxed && parts.length < 2) return null;
+  return centred && parts.length > 1 ? null : parts;
+};
+var stackParts = (n) => {
+  if (Array.from(n.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? "").trim())) return null;
+  const kids = Array.from(n.children).filter((c) => getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+  if (kids.length < 2 || kids.length > 3) return null;
+  for (const c of kids) {
+    const ccs = getComputedStyle(c);
+    if (rgb(ccs.backgroundColor) || (parseFloat(ccs.borderTopWidth) || 0) > 0 || c instanceof SVGElement || c.tagName === "CANVAS" || c.tagName === "INPUT") return null;
+    if (c.children.length && !flowParts(c, true)) return null;
+    if (!(c.textContent ?? "").trim()) return null;
+  }
+  for (let i = 1; i < kids.length; i++) if (kids[i].getBoundingClientRect().top < kids[i - 1].getBoundingClientRect().bottom - 2) return null;
+  return kids;
 };
 function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   const br = el2.getBoundingClientRect();
@@ -13879,6 +14083,38 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   const at = (r) => ({ g: "tl", dx: Math.round((r.left - bx) * k), dy: Math.round((r.top - by) * k) });
   const addText = (t2) => {
     if (!items2.some((o) => o.type === "text" && o.v === t2.v && Math.abs(Number(o.dx) - Number(t2.dx)) < 3 && Math.abs(Number(o.dy) - Number(t2.dy)) < 3)) items2.push(t2);
+  };
+  const glyphs = (e) => {
+    const tn = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && (c.textContent ?? "").trim());
+    if (!tn.length) return null;
+    const rg = document.createRange();
+    rg.setStart(tn[0], 0);
+    rg.setEnd(tn[tn.length - 1], (tn[tn.length - 1].textContent ?? "").length);
+    const gr = rg.getBoundingClientRect();
+    return gr.width > 0 ? gr : null;
+  };
+  const textOf = (host, raw, scope) => {
+    const tcs = getComputedStyle(host);
+    let words = tcs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
+    const cut = tcs.textOverflow === "ellipsis" && host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0;
+    if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / host.scrollWidth) - 1)).trimEnd() + "\u2026";
+    const t2 = { type: "text", v: scope.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), size: r1(parseFloat(tcs.fontSize) * k) };
+    const wt = Number(tcs.fontWeight);
+    if (wt && wt !== 400) t2.wt = wt;
+    if (/anton/i.test(tcs.fontFamily)) t2.font = "display";
+    const col = rgb(tcs.color);
+    if (col) {
+      const nm = named(pal, col);
+      if (nm !== "text") t2.color = nm;
+    }
+    const ls = parseFloat(tcs.letterSpacing);
+    if (ls) t2.ls = r1(ls / parseFloat(tcs.fontSize) * 100) / 100;
+    if (cut && host !== scope) t2.w = "fill";
+    const tlh = parseFloat(tcs.lineHeight);
+    if (tlh) t2.lh = r1(tlh / parseFloat(tcs.fontSize));
+    const gl = glyphs(host), lh = parseFloat(tcs.lineHeight) || parseFloat(tcs.fontSize) * 1.2;
+    if (gl && gl.height > lh * 1.5) t2.w = Math.round(gl.width * k);
+    return t2;
   };
   const walk = (n) => {
     const cs = getComputedStyle(n);
@@ -13903,6 +14139,82 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
     }
     const fill2 = rgb(cs.backgroundColor), sw = all4 ? sides.Top.w : 0, stroke = all4 ? sides.Top.c : null;
     const drawn = n instanceof SVGElement || n.tagName === "CANVAS" || n.tagName === "IMG";
+    if (n !== el2 && n.matches(".t[data-ch]") && n.closest(".zl-flap")) {
+      const half = n.querySelector(":scope > .st"), u = half?.querySelector("u");
+      const hcs = half ? getComputedStyle(half) : cs, ucs = u ? getComputedStyle(u) : hcs, bg = rgb(hcs.backgroundColor), col = rgb(ucs.color);
+      const ch = (u?.textContent ?? n.dataset.ch ?? "").trim();
+      const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? ch : mask(ch), size: r1(parseFloat(ucs.fontSize) * k) };
+      if (/anton/i.test(ucs.fontFamily)) t2.font = "display";
+      if (col) t2.color = named(pal, col);
+      const card = { type: "row", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), main: "center", cross: "center", items: ch ? [t2] : [] };
+      if (bg) card.fill = named(pal, bg);
+      const rad = parseFloat(hcs.borderTopLeftRadius) || 0;
+      if (rad) card.r = Math.round(rad * k);
+      items2.push(card);
+      return;
+    }
+    const button = n.tagName === "BUTTON" || n.getAttribute("role") === "button";
+    const sprite2 = Array.from(n.children).some((c) => c instanceof SVGElement && !!c.dataset.px);
+    const parts = n !== el2 && !drawn && !(n instanceof HTMLInputElement) ? flowParts(n, !!(fill2 || stroke || button || sprite2)) : null;
+    const rowOf = (fe, fparts) => {
+      const fcs = getComputedStyle(fe), fr = fe.getBoundingClientRect();
+      const ffill = rgb(fcs.backgroundColor), fsw = parseFloat(fcs.borderTopWidth) || 0, fstroke = fsw ? rgb(fcs.borderTopColor) : null;
+      const flow = { type: "row", w: Math.round(fr.width * k), h: Math.round(fr.height * k), main: FLOW_MAIN[fcs.justifyContent] ?? FLOW_MAIN[fcs.textAlign] ?? "start", cross: FLOW_CROSS[fcs.alignItems] ?? "center", items: [] };
+      const gap = parseFloat(fcs.columnGap) || 0;
+      if (gap) flow.gap = r1(gap * k);
+      const pad2 = parseFloat(fcs.paddingLeft) || 0;
+      if (pad2 && flow.main !== "center") flow.pad = r1(pad2 * k);
+      if (ffill) flow.fill = named(pal, ffill);
+      if (fstroke) {
+        flow.stroke = named(pal, fstroke);
+        flow.sw = r1(fsw * k);
+      }
+      const rad = parseFloat(fcs.borderTopLeftRadius) || 0;
+      if (rad) flow.r = Math.round(Math.min(rad, fr.height / 2, fr.width / 2) * k);
+      for (const c of fparts) {
+        if (c instanceof SVGElement) {
+          const ir = c.getBoundingClientRect(), ics = getComputedStyle(c), col = rgb(ics.color), flip = /^matrix\(-/.test(ics.transform), p = c.dataset.px;
+          flow.items.push({ type: "icon", name: `zlpx-${p === "back" && flip ? "go" : p}`, size: Math.round(Math.max(ir.width, ir.height) * k), color: col ? named(pal, col) : "text" });
+          continue;
+        }
+        const host = c.nodeType === 3 ? fe : c, tcs = getComputedStyle(host);
+        if (c.nodeType !== 3 && !(c.textContent ?? "").trim()) {
+          const sr = host.getBoundingClientRect(), sc = rgb(tcs.backgroundColor) ?? rgb(tcs.borderTopColor);
+          const swt = { type: "rect", w: Math.max(1, Math.round(sr.width * k)), h: Math.max(1, Math.round(sr.height * k)) };
+          if (sc) swt.fill = named(pal, sc);
+          flow.items.push(swt);
+          continue;
+        }
+        flow.items.push(textOf(host, (c.textContent ?? "").replace(/\s+/g, " ").trim(), fe));
+      }
+      return flow;
+    };
+    if (parts) {
+      items2.push({ ...rowOf(n, parts), ...at(r) });
+      return;
+    }
+    const lines = n !== el2 && !drawn && !fill2 && !stroke ? stackParts(n) : null;
+    if (lines) {
+      const g = { type: "group", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), items: [] };
+      lines.forEach((c, i) => {
+        const cr = c.getBoundingClientRect(), fp = flowParts(c, true);
+        const it = c.children.length && fp ? rowOf(c, fp) : textOf(c, (c.textContent ?? "").replace(/\s+/g, " ").trim(), c);
+        const ccs = getComputedStyle(c), inner = c.children.length ? cr : glyphs(c) ?? cr;
+        const mid = Math.abs((inner.left + inner.right) / 2 - (r.left + r.right) / 2) < 2 && inner.width < r.width - 4;
+        const right = !mid && (Math.abs(inner.right - r.right) < 3 || /^(right|end)$/.test(ccs.textAlign)) && inner.left > r.left + 3;
+        const h2 = mid ? "" : right ? "r" : "l", last = i === lines.length - 1 && lines.length > 1;
+        it.g = (last ? "b" : "t") + h2;
+        it.dx = mid ? 0 : Math.round((right ? r.right - inner.right : inner.left - r.left) * k);
+        it.dy = Math.round((last ? r.bottom - cr.bottom : cr.top - r.top) * k);
+        if (it.type === "row") {
+          it.w = Math.round(cr.width * k);
+          if (mid) it.dx = 0;
+        }
+        g.items.push(it);
+      });
+      items2.push(g);
+      return;
+    }
     const px = n instanceof SVGElement ? n.dataset.px : void 0;
     if (px && n !== el2) {
       const flip = /^matrix\(-/.test(cs.transform), col = rgb(cs.color);
@@ -13932,8 +14244,9 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       }
       const rad = parseFloat(cs.borderTopLeftRadius) || 0;
       if (rad) s2.r = Math.round(Math.min(rad, r.height / 2, r.width / 2) * k);
-      shapes.push(s2);
-      if (drawn && big) addText({ type: "text", v: what.toUpperCase(), g: "tl", dx: Math.round((r.left - bx + r.width / 2) * k) - 24, dy: Math.round((r.top - by + r.height / 2) * k) - 8, size: 12, wt: 600, ls: 0.1, color: "dim" });
+      if (drawn && big) {
+        if (!shapes.some((o) => o.type === "row" && o.dx === s2.dx && o.dy === s2.dy && o.w === s2.w && o.h === s2.h)) shapes.push({ ...s2, type: "row", main: "center", cross: "center", items: [{ type: "text", v: what.toUpperCase(), size: 12, wt: 600, ls: 0.1, color: "dim" }] });
+      } else shapes.push(s2);
     }
     if (drawn) return;
     if (n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement) {
@@ -13967,6 +14280,10 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       let words = cs.textTransform === "uppercase" ? own.toUpperCase() : own;
       if (cs.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / n.scrollWidth) - 1)).trimEnd() + "\u2026";
       const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), ...at(tr), size: r1(size) };
+      if (/^(right|end)$/.test(cs.textAlign) || /^(end|flex-end|right|self-end)$/.test(cs.justifySelf)) {
+        t2.g = "tr";
+        t2.dx = Math.max(0, Math.round((br.right - tr.right) * k));
+      }
       const wt = Number(cs.fontWeight);
       if (wt && wt !== 400) t2.wt = wt;
       if (/anton/i.test(cs.fontFamily)) t2.font = "display";
@@ -13978,6 +14295,7 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       if (ls) t2.ls = r1(ls / parseFloat(cs.fontSize) * 100) / 100;
       const lh = parseFloat(cs.lineHeight);
       if (lh) t2.lh = r1(lh / parseFloat(cs.fontSize));
+      if (tr.height > (lh || parseFloat(cs.fontSize) * 1.2) * 1.5) t2.w = Math.round((r.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) * k);
       addText(t2);
     }
     for (const c of Array.from(n.children)) walk(c);
@@ -13988,24 +14306,28 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   if (tabs.length) {
     const tr = tabs[0].getBoundingClientRect(), down = tabs.length > 1 && tabs[1].getBoundingClientRect().top > tr.bottom - 1;
     const last = tabs[tabs.length - 1].getBoundingClientRect();
-    row2 = { id: "tabs", type: down ? "col" : "row", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
+    row2 = { id: "tabs", type: "group", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
       const tab = b.dataset.tab ?? "tab", ic = b.querySelector("svg"), lb = b.querySelector(".zl-tab-l");
       const ir = ic?.getBoundingClientRect(), icol = ic ? rgb(getComputedStyle(ic).color) : null, lcol = lb ? rgb(getComputedStyle(lb).color) : null;
       const col = [];
       if (ic && ir) col.push({ id: `tab-${tab}-ic`, type: "icon", name: `zlpx-${ic.dataset.px ?? tab}`, size: Math.round(ir.width * k), color: icol ? named(pal, icol) : "dim" });
       if (lb) col.push({ id: `tab-${tab}-l`, type: "text", v: (lb.textContent ?? "").toUpperCase(), size: r1(parseFloat(getComputedStyle(lb).fontSize) * k), color: lcol ? named(pal, lcol) : "dim" });
       const bb = b.getBoundingClientRect();
-      return { id: `tab-${tab}`, type: "col", w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
+      return { id: `tab-${tab}`, type: "col", g: "tl", dx: Math.round((bb.left - tr.left) * k), dy: Math.round((bb.top - tr.top) * k), w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
     }) };
   }
   const all = [...shapes, ...items2].slice(0, 160);
+  const pre = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b";
   all.forEach((it, i) => {
-    it.id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b"}${i}`;
+    it.id = `${pre}${i}`;
+    it.items?.forEach((c, j) => {
+      c.id = `${pre}${i}-${j}`;
+    });
   });
   if (row2) all.push(row2);
   const ecs = getComputedStyle(el2), ef = rgb(ecs.backgroundColor);
   if (ef && Number(ecs.opacity) < 1) ef[3] = (ef[3] ?? 1) * Number(ecs.opacity);
-  if (ef) all.unshift({ id: "bg" + Math.round(by), type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
+  if (ef) all.unshift({ id: `${pre}-bg`, type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
   return { id: (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "b") + "-" + Math.round(by), name, kind, x: Math.round((bx - origin.x) * k), y: Math.round((by - origin.y) * k), w: Math.round(br.width * k), h: Math.round((Math.min(br.bottom, view.bottom) - by) * k), items: all };
 }
 var pageText = (p) => {
@@ -14015,6 +14337,14 @@ var pageText = (p) => {
 };
 var fileName = (name) => name.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Screen";
 async function capture(app, shot) {
+  const docFile = app.vault.getAbstractFileByPath(`${SCREENS}/_doc.json`);
+  let docCols = {};
+  if (docFile instanceof import_obsidian18.TFile) {
+    try {
+      docCols = docColors(JSON.parse(await app.vault.read(docFile)));
+    } catch {
+    }
+  }
   for (const l of [shot.appEl, ...shot.layers ?? []]) for (const a of l.getAnimations({ subtree: true })) {
     try {
       a.finish();
@@ -14044,10 +14374,23 @@ async function capture(app, shot) {
   const emu = import_obsidian18.Platform.isMobile && !safe;
   const origin = !import_obsidian18.Platform.isMobile ? { x: ar.left, y: ar.top - TOP3 / k } : emu ? land ? { x: ar.left - TOP3, y: ar.top } : { x: 0, y: ar.top - TOP3 } : { x: 0, y: Math.max(0, ar.top - safe) };
   const view = new DOMRect(ar.left, ar.top, ar.width, import_obsidian18.Platform.isMobile ? Math.min(ar.height, H) : Math.min(ar.height, (H - TOP3) / k));
-  const pal = palette(app, shot.appEl);
+  const pal = palette(app, shot.appEl, docCols);
   const dockEl = shot.parts.find(([nm]) => nm === "Dock")?.[2], dockTop = dockEl && dockEl.offsetHeight ? dockEl.getBoundingClientRect().top : void 0;
   const dimAt = shot.parts.findIndex(([nm]) => nm === "Dim");
   const blocks2 = shot.parts.map(([name, kind, el2, shallow], i) => block(el2, name, kind, origin, k, pal, view, shallow, name === "Dock" || name === "Tab bar" || dimAt >= 0 && i >= dimAt ? void 0 : dockTop)).filter((b) => !!b);
+  const seen2 = /* @__PURE__ */ new Set();
+  const uniq = (o, bi) => {
+    let id = String(o.id);
+    if (seen2.has(id)) {
+      id = `${id}-${bi}`;
+      let n2 = 2;
+      while (seen2.has(id)) id = `${o.id}-${bi}-${n2++}`;
+      o.id = id;
+    }
+    seen2.add(id);
+    for (const c of o.items ?? []) uniq(c, bi);
+  };
+  blocks2.forEach((bl, bi) => uniq(bl, bi));
   const page3 = { id: shot.id, name: mask(shot.name), ...shot.parent ? { parent: shot.parent } : {}, ...shot.link ? { link: mask(shot.link) } : {}, note: `Captured from the app ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}${import_obsidian18.Platform.isMobile ? " on the phone" : ""}.`, blocks: blocks2 };
   const v = app.vault;
   if (!(v.getAbstractFileByPath(SCREENS) instanceof import_obsidian18.TFolder)) await v.createFolder(SCREENS);
@@ -14206,6 +14549,9 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     this.logMonth = { year: (/* @__PURE__ */ new Date()).getFullYear(), month: (/* @__PURE__ */ new Date()).getMonth() };
     // the month the Log tab shows
     this.dataTimer = 0;
+    // a price, an FX rate or the first day bars a page's own draw asked for arrived: the long lists take them in place, like a live
+    // price (#19: a swapped page threw them to the top on the phone); every other page is drawn again
+    this.freshTimer = 0;
   }
   async onload() {
     await this.loadSettings();
@@ -14213,7 +14559,7 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     spriteIcons().forEach(([name, svg]) => (0, import_obsidian20.addIcon)(name, svg));
     this.router = new Router(this.app, () => this.enabledTabs());
     this.store = new Store(this);
-    this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.dataChanged(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
+    this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.pricesFresh(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
     this.prices.useFugle(() => this.fugleKey());
     this.flow = new Flow(this.prices, () => this.fugleKey(), { load: (k) => this.app.loadLocalStorage(k), save: (k, v) => this.app.saveLocalStorage(k, v) });
     this.prices.calendar = new MarketCalendar(() => this.app.loadLocalStorage(MarketCalendar.KEY), (v) => this.app.saveLocalStorage(MarketCalendar.KEY, v), () => this.prices.onLive?.(false));
@@ -14311,6 +14657,7 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     document.body.removeClass("zl-calm", "zl-bigflap", "zl-skin", "zl-red-up", "zl-us-ny");
     delete document.body.dataset.zlMove;
     window.clearTimeout(this.dataTimer);
+    window.clearTimeout(this.freshTimer);
     document.body.removeClass("zl-on", "zl-full");
     chartUnload();
     marketUnload();
@@ -14337,6 +14684,15 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
     window.clearTimeout(this.dataTimer);
     this.dataTimer = window.setTimeout(() => {
       this.views().forEach((v) => v.dataChanged());
+    }, 300);
+  }
+  pricesFresh() {
+    window.clearTimeout(this.freshTimer);
+    this.freshTimer = window.setTimeout(() => {
+      this.views().forEach((v) => {
+        if (v.onList()) v.pricesMoved();
+        else v.dataChanged();
+      });
     }, 300);
   }
   views() {

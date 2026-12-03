@@ -48,8 +48,13 @@ export const revenuePage = (x: X, tk: string): PageOut => {
     const s = code ? statsOf(x, code) : null;
     if (!code || !s) {
         const failed = !!code && rv.failed(code);
-        summary(el, { key: "rev-" + tk, label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true });
-        h(el, "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+        // the same parts in the same places as the page with its numbers (owner, 2026-12-03: nothing moves when they arrive)
+        summary(el, { key: "rev-" + tk, size: "md", label: t(failed ? "rvFailed" : "rvNone"), value: "-", dim: true, items: [["\u00a0", "-"], ["\u00a0", "-"]] });
+        h(h(el, "div", "zl-c-group zl-c-fill zl-rev"), "div", "zl-field-note", t(failed ? "rvFailedS" : "rvNoneS"));
+        const w = h(el, "div", "zl-c-group");
+        sec(w, t("rvCompared"));
+        figures(w, [["clock", t("rvLast3")], ["list", t("rvYtd")], ["up", t("rvBest", { n: 24 })], ["clock", t("rvNext")]].map(([icon, k]) => ({ icon, k, s: "\u00a0", v: "-", dim: true })));
+        h(el, "div", "zl-field-note zl-rev-src", t("rvSrc"));
         if (code) rv.onChange((c) => { if (!el.isConnected) return false; if (c === code) x.ctx.redraw(); return true; });
         return { title, el };
     }
@@ -57,7 +62,7 @@ export const revenuePage = (x: X, tk: string): PageOut => {
     try { x.ctx.app.saveLocalStorage(SEEN, { ...seen(x), [code]: s.latest.ym }); } catch { /* ignore */ }
     const tone = (n: number | null) => (n === null ? "-" : pctS(n));
     const top = summary(el, {
-        key: "rev-" + tk, label: t("rvMonth", { m: monthName(s.latest.ym) }), value: revShort(s.latest.v),
+        key: "rev-" + tk, size: "md", label: t("rvMonth", { m: monthName(s.latest.ym) }), value: revShort(s.latest.v),
         items: [[t("rvVs", { m: monthName(ymAdd(s.latest.ym, -12), true) }), tone(s.yoy), (s.yoy ?? 0) < 0], [t("rvVs", { m: monthName(ymAdd(s.latest.ym, -1)) }), tone(s.mom), (s.mom ?? 0) < 0]],
     });
     top.querySelectorAll(".zl-sum-v").forEach((v) => v.toggleClass("is-up", /^\+/.test(v.textContent ?? "")));

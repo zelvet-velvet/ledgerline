@@ -47,7 +47,7 @@ export default class LedgerlinePlugin extends Plugin {
         spriteIcons().forEach(([name, svg]) => addIcon(name, svg));   // the pixel sprites by name (zlpx-eye…), for Vellum's screens
         this.router = new Router(this.app, () => this.enabledTabs());
         this.store = new Store(this);
-        this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.dataChanged(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
+        this.prices = new Prices(() => this.app.loadLocalStorage(Prices.KEY), (v) => this.app.saveLocalStorage(Prices.KEY, v), () => this.pricesFresh(), pickSource(() => this.fugleKey()), () => this.settings.taiwan);
         this.prices.useFugle(() => this.fugleKey());
         this.flow = new Flow(this.prices, () => this.fugleKey(), { load: (k) => this.app.loadLocalStorage(k), save: (k, v) => this.app.saveLocalStorage(k, v) });
         // holidays, typhoon days and US early closes (prices/calendar.ts): the badge and the background polling follow them
@@ -126,7 +126,7 @@ export default class LedgerlinePlugin extends Plugin {
     onunload(): void {
         document.body.removeClass("zl-calm", "zl-bigflap", "zl-skin", "zl-red-up", "zl-us-ny");
         delete document.body.dataset.zlMove;
-        window.clearTimeout(this.dataTimer);
+        window.clearTimeout(this.dataTimer); window.clearTimeout(this.freshTimer);
         document.body.removeClass("zl-on", "zl-full");
         chartUnload();
         marketUnload();
@@ -152,6 +152,14 @@ export default class LedgerlinePlugin extends Plugin {
     private dataChanged(): void {
         window.clearTimeout(this.dataTimer);
         this.dataTimer = window.setTimeout(() => { this.views().forEach((v) => v.dataChanged()); }, 300);
+    }
+
+    // a price, an FX rate or the first day bars a page's own draw asked for arrived: the long lists take them in place, like a live
+    // price (#19: a swapped page threw them to the top on the phone); every other page is drawn again
+    private freshTimer = 0;
+    private pricesFresh(): void {
+        window.clearTimeout(this.freshTimer);
+        this.freshTimer = window.setTimeout(() => { this.views().forEach((v) => { if (v.onList()) v.pricesMoved(); else v.dataChanged(); }); }, 300);
     }
 
     views(): LedgerView[] {

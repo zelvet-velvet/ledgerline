@@ -27,6 +27,8 @@ export const revStats = (list: RevMonth[]): RevStats | null => {
 };
 // the newest month that should be out on `today`: last month from the 10th on, else the month before
 export const expectedYm = (today: string): string => ymAdd(today.slice(0, 7), Number(today.slice(8, 10)) >= 10 ? -1 : -2);
+// the month due by this month's 10th (last month) is already out: `latest` = the newest month stored ("" = none)
+export const dueOut = (latest: string, today: string): boolean => latest >= ymAdd(today.slice(0, 7), -1);
 // FinMind's TaiwanStockMonthRevenue rows: revenue_year / revenue_month and revenue (NT$)
 export const fromFinMind = (rows: unknown): RevMonth[] => (Array.isArray(rows) ? rows : []).map((r: Record<string, unknown>) => ({
     ym: ymOf(Number(r.revenue_year), Number(r.revenue_month)), v: Math.round(Number(r.revenue)),
