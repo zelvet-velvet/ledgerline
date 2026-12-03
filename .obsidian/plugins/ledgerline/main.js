@@ -13760,7 +13760,7 @@ var rgb = (c) => {
   return p.length >= 3 && (p[3] ?? 1) > 0.02 ? p : null;
 };
 var hex = (p) => "#" + p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") + (p[3] !== void 0 && p[3] < 1 ? Math.round(p[3] * 255).toString(16).padStart(2, "0") : "");
-function palette(app, host) {
+function palette(app, host, doc) {
   const out = [];
   let colors = {};
   try {
@@ -13769,7 +13769,7 @@ function palette(app, host) {
   }
   const probe = host.createDiv();
   probe.style.display = "none";
-  for (const [name, css] of Object.entries(colors)) {
+  for (const [name, css] of [...Object.entries(doc), ...Object.entries(colors)]) {
     probe.style.color = "";
     probe.style.color = css;
     const p = rgb(getComputedStyle(probe).color);
@@ -13781,13 +13781,46 @@ function palette(app, host) {
 var named = (pal, p) => {
   let best = "", d = 1e9;
   for (const [n, q] of pal) {
-    const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+    const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs((p[3] ?? 1) - (q[3] ?? 1)) * 255;
     if (e < d) {
       d = e;
       best = n;
     }
   }
-  return d <= 12 && (p[3] ?? 1) >= 0.98 ? best : hex(p);
+  return d <= 12 ? best : hex(p);
+};
+var docColors = (doc) => ({ ...doc.themes?.[document.body.classList.contains("theme-dark") ? "dark" : "light"] ?? {}, ...Object.fromEntries(Object.entries(doc.colors ?? {}).filter(([k]) => !(k in (doc.themes?.dark ?? {})))) });
+var FLOW_MAIN = { center: "center", "flex-end": "end", end: "end", right: "end", "space-between": "between" };
+var FLOW_CROSS = { "flex-end": "end", end: "end", "flex-start": "start", start: "start" };
+var flowParts = (n, boxed) => {
+  const cs = getComputedStyle(n);
+  const flex = /flex/.test(cs.display) && !cs.flexDirection.startsWith("column");
+  const fs = parseFloat(cs.fontSize) || 14, inner = n.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  const centred = boxed && !flex && /block|grid/.test(cs.display) && inner < fs * 2.2;
+  if (!flex && !centred) return null;
+  const parts = Array.from(n.childNodes).filter((c) => c.nodeType === 3 ? !!(c.textContent ?? "").trim() : c instanceof SVGElement ? !!c.dataset.px : c instanceof HTMLElement && getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+  if (!parts.length || parts.length > 4) return null;
+  for (const c of parts) {
+    if (c.nodeType === 3 || c instanceof SVGElement) continue;
+    const e = c, ecs = getComputedStyle(e);
+    if (e.children.length) return null;
+    if ((rgb(ecs.backgroundColor) || (parseFloat(ecs.borderTopWidth) || 0) > 0) && (e.textContent ?? "").trim()) return null;
+  }
+  if (!boxed && parts.length < 2) return null;
+  return centred && parts.length > 1 ? null : parts;
+};
+var stackParts = (n) => {
+  if (Array.from(n.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? "").trim())) return null;
+  const kids = Array.from(n.children).filter((c) => getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+  if (kids.length < 2 || kids.length > 3) return null;
+  for (const c of kids) {
+    const ccs = getComputedStyle(c);
+    if (rgb(ccs.backgroundColor) || (parseFloat(ccs.borderTopWidth) || 0) > 0 || c instanceof SVGElement || c.tagName === "CANVAS" || c.tagName === "INPUT") return null;
+    if (c.children.length && !flowParts(c, true)) return null;
+    if (!(c.textContent ?? "").trim()) return null;
+  }
+  for (let i = 1; i < kids.length; i++) if (kids[i].getBoundingClientRect().top < kids[i - 1].getBoundingClientRect().bottom - 2) return null;
+  return kids;
 };
 function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   const br = el2.getBoundingClientRect();
@@ -13796,6 +13829,38 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   const at = (r) => ({ g: "tl", dx: Math.round((r.left - bx) * k), dy: Math.round((r.top - by) * k) });
   const addText = (t2) => {
     if (!items2.some((o) => o.type === "text" && o.v === t2.v && Math.abs(Number(o.dx) - Number(t2.dx)) < 3 && Math.abs(Number(o.dy) - Number(t2.dy)) < 3)) items2.push(t2);
+  };
+  const glyphs = (e) => {
+    const tn = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && (c.textContent ?? "").trim());
+    if (!tn.length) return null;
+    const rg = document.createRange();
+    rg.setStart(tn[0], 0);
+    rg.setEnd(tn[tn.length - 1], (tn[tn.length - 1].textContent ?? "").length);
+    const gr = rg.getBoundingClientRect();
+    return gr.width > 0 ? gr : null;
+  };
+  const textOf = (host, raw, scope) => {
+    const tcs = getComputedStyle(host);
+    let words = tcs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
+    const cut = tcs.textOverflow === "ellipsis" && host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0;
+    if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / host.scrollWidth) - 1)).trimEnd() + "\u2026";
+    const t2 = { type: "text", v: scope.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), size: r1(parseFloat(tcs.fontSize) * k) };
+    const wt = Number(tcs.fontWeight);
+    if (wt && wt !== 400) t2.wt = wt;
+    if (/anton/i.test(tcs.fontFamily)) t2.font = "display";
+    const col = rgb(tcs.color);
+    if (col) {
+      const nm = named(pal, col);
+      if (nm !== "text") t2.color = nm;
+    }
+    const ls = parseFloat(tcs.letterSpacing);
+    if (ls) t2.ls = r1(ls / parseFloat(tcs.fontSize) * 100) / 100;
+    if (cut && host !== scope) t2.w = "fill";
+    const tlh = parseFloat(tcs.lineHeight);
+    if (tlh) t2.lh = r1(tlh / parseFloat(tcs.fontSize));
+    const gl = glyphs(host), lh = parseFloat(tcs.lineHeight) || parseFloat(tcs.fontSize) * 1.2;
+    if (gl && gl.height > lh * 1.5) t2.w = Math.round(gl.width * k);
+    return t2;
   };
   const walk = (n) => {
     const cs = getComputedStyle(n);
@@ -13820,6 +13885,82 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
     }
     const fill2 = rgb(cs.backgroundColor), sw = all4 ? sides.Top.w : 0, stroke = all4 ? sides.Top.c : null;
     const drawn = n instanceof SVGElement || n.tagName === "CANVAS" || n.tagName === "IMG";
+    if (n !== el2 && n.matches(".t[data-ch]") && n.closest(".zl-flap")) {
+      const half = n.querySelector(":scope > .st"), u = half?.querySelector("u");
+      const hcs = half ? getComputedStyle(half) : cs, ucs = u ? getComputedStyle(u) : hcs, bg = rgb(hcs.backgroundColor), col = rgb(ucs.color);
+      const ch = (u?.textContent ?? n.dataset.ch ?? "").trim();
+      const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? ch : mask(ch), size: r1(parseFloat(ucs.fontSize) * k) };
+      if (/anton/i.test(ucs.fontFamily)) t2.font = "display";
+      if (col) t2.color = named(pal, col);
+      const card = { type: "row", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), main: "center", cross: "center", items: ch ? [t2] : [] };
+      if (bg) card.fill = named(pal, bg);
+      const rad = parseFloat(hcs.borderTopLeftRadius) || 0;
+      if (rad) card.r = Math.round(rad * k);
+      items2.push(card);
+      return;
+    }
+    const button = n.tagName === "BUTTON" || n.getAttribute("role") === "button";
+    const sprite2 = Array.from(n.children).some((c) => c instanceof SVGElement && !!c.dataset.px);
+    const parts = n !== el2 && !drawn && !(n instanceof HTMLInputElement) ? flowParts(n, !!(fill2 || stroke || button || sprite2)) : null;
+    const rowOf = (fe, fparts) => {
+      const fcs = getComputedStyle(fe), fr = fe.getBoundingClientRect();
+      const ffill = rgb(fcs.backgroundColor), fsw = parseFloat(fcs.borderTopWidth) || 0, fstroke = fsw ? rgb(fcs.borderTopColor) : null;
+      const flow = { type: "row", w: Math.round(fr.width * k), h: Math.round(fr.height * k), main: FLOW_MAIN[fcs.justifyContent] ?? FLOW_MAIN[fcs.textAlign] ?? "start", cross: FLOW_CROSS[fcs.alignItems] ?? "center", items: [] };
+      const gap = parseFloat(fcs.columnGap) || 0;
+      if (gap) flow.gap = r1(gap * k);
+      const pad2 = parseFloat(fcs.paddingLeft) || 0;
+      if (pad2 && flow.main !== "center") flow.pad = r1(pad2 * k);
+      if (ffill) flow.fill = named(pal, ffill);
+      if (fstroke) {
+        flow.stroke = named(pal, fstroke);
+        flow.sw = r1(fsw * k);
+      }
+      const rad = parseFloat(fcs.borderTopLeftRadius) || 0;
+      if (rad) flow.r = Math.round(Math.min(rad, fr.height / 2, fr.width / 2) * k);
+      for (const c of fparts) {
+        if (c instanceof SVGElement) {
+          const ir = c.getBoundingClientRect(), ics = getComputedStyle(c), col = rgb(ics.color), flip = /^matrix\(-/.test(ics.transform), p = c.dataset.px;
+          flow.items.push({ type: "icon", name: `zlpx-${p === "back" && flip ? "go" : p}`, size: Math.round(Math.max(ir.width, ir.height) * k), color: col ? named(pal, col) : "text" });
+          continue;
+        }
+        const host = c.nodeType === 3 ? fe : c, tcs = getComputedStyle(host);
+        if (c.nodeType !== 3 && !(c.textContent ?? "").trim()) {
+          const sr = host.getBoundingClientRect(), sc = rgb(tcs.backgroundColor) ?? rgb(tcs.borderTopColor);
+          const swt = { type: "rect", w: Math.max(1, Math.round(sr.width * k)), h: Math.max(1, Math.round(sr.height * k)) };
+          if (sc) swt.fill = named(pal, sc);
+          flow.items.push(swt);
+          continue;
+        }
+        flow.items.push(textOf(host, (c.textContent ?? "").replace(/\s+/g, " ").trim(), fe));
+      }
+      return flow;
+    };
+    if (parts) {
+      items2.push({ ...rowOf(n, parts), ...at(r) });
+      return;
+    }
+    const lines = n !== el2 && !drawn && !fill2 && !stroke ? stackParts(n) : null;
+    if (lines) {
+      const g = { type: "group", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), items: [] };
+      lines.forEach((c, i) => {
+        const cr = c.getBoundingClientRect(), fp = flowParts(c, true);
+        const it = c.children.length && fp ? rowOf(c, fp) : textOf(c, (c.textContent ?? "").replace(/\s+/g, " ").trim(), c);
+        const ccs = getComputedStyle(c), inner = c.children.length ? cr : glyphs(c) ?? cr;
+        const mid = Math.abs((inner.left + inner.right) / 2 - (r.left + r.right) / 2) < 2 && inner.width < r.width - 4;
+        const right = !mid && (Math.abs(inner.right - r.right) < 3 || /^(right|end)$/.test(ccs.textAlign)) && inner.left > r.left + 3;
+        const h2 = mid ? "" : right ? "r" : "l", last = i === lines.length - 1 && lines.length > 1;
+        it.g = (last ? "b" : "t") + h2;
+        it.dx = mid ? 0 : Math.round((right ? r.right - inner.right : inner.left - r.left) * k);
+        it.dy = Math.round((last ? r.bottom - cr.bottom : cr.top - r.top) * k);
+        if (it.type === "row") {
+          it.w = Math.round(cr.width * k);
+          if (mid) it.dx = 0;
+        }
+        g.items.push(it);
+      });
+      items2.push(g);
+      return;
+    }
     const px = n instanceof SVGElement ? n.dataset.px : void 0;
     if (px && n !== el2) {
       const flip = /^matrix\(-/.test(cs.transform), col = rgb(cs.color);
@@ -13849,8 +13990,9 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       }
       const rad = parseFloat(cs.borderTopLeftRadius) || 0;
       if (rad) s2.r = Math.round(Math.min(rad, r.height / 2, r.width / 2) * k);
-      shapes.push(s2);
-      if (drawn && big) addText({ type: "text", v: what.toUpperCase(), g: "tl", dx: Math.round((r.left - bx + r.width / 2) * k) - 24, dy: Math.round((r.top - by + r.height / 2) * k) - 8, size: 12, wt: 600, ls: 0.1, color: "dim" });
+      if (drawn && big) {
+        if (!shapes.some((o) => o.type === "row" && o.dx === s2.dx && o.dy === s2.dy && o.w === s2.w && o.h === s2.h)) shapes.push({ ...s2, type: "row", main: "center", cross: "center", items: [{ type: "text", v: what.toUpperCase(), size: 12, wt: 600, ls: 0.1, color: "dim" }] });
+      } else shapes.push(s2);
     }
     if (drawn) return;
     if (n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement) {
@@ -13884,6 +14026,10 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       let words = cs.textTransform === "uppercase" ? own.toUpperCase() : own;
       if (cs.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / n.scrollWidth) - 1)).trimEnd() + "\u2026";
       const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), ...at(tr), size: r1(size) };
+      if (/^(right|end)$/.test(cs.textAlign) || /^(end|flex-end|right|self-end)$/.test(cs.justifySelf)) {
+        t2.g = "tr";
+        t2.dx = Math.max(0, Math.round((br.right - tr.right) * k));
+      }
       const wt = Number(cs.fontWeight);
       if (wt && wt !== 400) t2.wt = wt;
       if (/anton/i.test(cs.fontFamily)) t2.font = "display";
@@ -13895,6 +14041,7 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       if (ls) t2.ls = r1(ls / parseFloat(cs.fontSize) * 100) / 100;
       const lh = parseFloat(cs.lineHeight);
       if (lh) t2.lh = r1(lh / parseFloat(cs.fontSize));
+      if (tr.height > (lh || parseFloat(cs.fontSize) * 1.2) * 1.5) t2.w = Math.round((r.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) * k);
       addText(t2);
     }
     for (const c of Array.from(n.children)) walk(c);
@@ -13905,24 +14052,28 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   if (tabs.length) {
     const tr = tabs[0].getBoundingClientRect(), down = tabs.length > 1 && tabs[1].getBoundingClientRect().top > tr.bottom - 1;
     const last = tabs[tabs.length - 1].getBoundingClientRect();
-    row2 = { id: "tabs", type: down ? "col" : "row", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
+    row2 = { id: "tabs", type: "group", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
       const tab = b.dataset.tab ?? "tab", ic = b.querySelector("svg"), lb = b.querySelector(".zl-tab-l");
       const ir = ic?.getBoundingClientRect(), icol = ic ? rgb(getComputedStyle(ic).color) : null, lcol = lb ? rgb(getComputedStyle(lb).color) : null;
       const col = [];
       if (ic && ir) col.push({ id: `tab-${tab}-ic`, type: "icon", name: `zlpx-${ic.dataset.px ?? tab}`, size: Math.round(ir.width * k), color: icol ? named(pal, icol) : "dim" });
       if (lb) col.push({ id: `tab-${tab}-l`, type: "text", v: (lb.textContent ?? "").toUpperCase(), size: r1(parseFloat(getComputedStyle(lb).fontSize) * k), color: lcol ? named(pal, lcol) : "dim" });
       const bb = b.getBoundingClientRect();
-      return { id: `tab-${tab}`, type: "col", w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
+      return { id: `tab-${tab}`, type: "col", g: "tl", dx: Math.round((bb.left - tr.left) * k), dy: Math.round((bb.top - tr.top) * k), w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
     }) };
   }
   const all = [...shapes, ...items2].slice(0, 160);
+  const pre = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b";
   all.forEach((it, i) => {
-    it.id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b"}${i}`;
+    it.id = `${pre}${i}`;
+    it.items?.forEach((c, j) => {
+      c.id = `${pre}${i}-${j}`;
+    });
   });
   if (row2) all.push(row2);
   const ecs = getComputedStyle(el2), ef = rgb(ecs.backgroundColor);
   if (ef && Number(ecs.opacity) < 1) ef[3] = (ef[3] ?? 1) * Number(ecs.opacity);
-  if (ef) all.unshift({ id: "bg" + Math.round(by), type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
+  if (ef) all.unshift({ id: `${pre}-bg`, type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
   return { id: (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "b") + "-" + Math.round(by), name, kind, x: Math.round((bx - origin.x) * k), y: Math.round((by - origin.y) * k), w: Math.round(br.width * k), h: Math.round((Math.min(br.bottom, view.bottom) - by) * k), items: all };
 }
 var pageText = (p) => {
@@ -13932,6 +14083,14 @@ var pageText = (p) => {
 };
 var fileName = (name) => name.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Screen";
 async function capture(app, shot) {
+  const docFile = app.vault.getAbstractFileByPath(`${SCREENS}/_doc.json`);
+  let docCols = {};
+  if (docFile instanceof import_obsidian18.TFile) {
+    try {
+      docCols = docColors(JSON.parse(await app.vault.read(docFile)));
+    } catch {
+    }
+  }
   for (const l of [shot.appEl, ...shot.layers ?? []]) for (const a of l.getAnimations({ subtree: true })) {
     try {
       a.finish();
@@ -13961,10 +14120,23 @@ async function capture(app, shot) {
   const emu = import_obsidian18.Platform.isMobile && !safe;
   const origin = !import_obsidian18.Platform.isMobile ? { x: ar.left, y: ar.top - TOP3 / k } : emu ? land ? { x: ar.left - TOP3, y: ar.top } : { x: 0, y: ar.top - TOP3 } : { x: 0, y: Math.max(0, ar.top - safe) };
   const view = new DOMRect(ar.left, ar.top, ar.width, import_obsidian18.Platform.isMobile ? Math.min(ar.height, H) : Math.min(ar.height, (H - TOP3) / k));
-  const pal = palette(app, shot.appEl);
+  const pal = palette(app, shot.appEl, docCols);
   const dockEl = shot.parts.find(([nm]) => nm === "Dock")?.[2], dockTop = dockEl && dockEl.offsetHeight ? dockEl.getBoundingClientRect().top : void 0;
   const dimAt = shot.parts.findIndex(([nm]) => nm === "Dim");
   const blocks2 = shot.parts.map(([name, kind, el2, shallow], i) => block(el2, name, kind, origin, k, pal, view, shallow, name === "Dock" || name === "Tab bar" || dimAt >= 0 && i >= dimAt ? void 0 : dockTop)).filter((b) => !!b);
+  const seen2 = /* @__PURE__ */ new Set();
+  const uniq = (o, bi) => {
+    let id = String(o.id);
+    if (seen2.has(id)) {
+      id = `${id}-${bi}`;
+      let n2 = 2;
+      while (seen2.has(id)) id = `${o.id}-${bi}-${n2++}`;
+      o.id = id;
+    }
+    seen2.add(id);
+    for (const c of o.items ?? []) uniq(c, bi);
+  };
+  blocks2.forEach((bl, bi) => uniq(bl, bi));
   const page3 = { id: shot.id, name: mask(shot.name), ...shot.parent ? { parent: shot.parent } : {}, ...shot.link ? { link: mask(shot.link) } : {}, note: `Captured from the app ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}${import_obsidian18.Platform.isMobile ? " on the phone" : ""}.`, blocks: blocks2 };
   const v = app.vault;
   if (!(v.getAbstractFileByPath(SCREENS) instanceof import_obsidian18.TFolder)) await v.createFolder(SCREENS);
