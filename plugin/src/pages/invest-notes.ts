@@ -34,7 +34,7 @@ export const editBatchPlan = (x: X, tk: string): void => {
         onSubmit: async (v) => {
             const batches = [v.b0, v.b1, v.b2].map((s) => Math.round(parseNum(s) * 100)).filter((p) => p > 0);
             const cap = Math.round(parseNum(v.cap) * 100);
-            await store.update(journalPath(tk), (f) => { f.ticker = tk; f.plan = planFm({ batches, cap: cap > 0 ? cap : null }); });
+            await store.update(journalPath(tk), (f) => { f.ticker = tk; const old = { ...(f.plan && typeof f.plan === "object" ? (f.plan as Record<string, unknown>) : {}) }; delete old.cap; f.plan = { ...old, ...planFm({ batches, cap: cap > 0 ? cap : null }) }; });   // the zone fields beside the prices stay (#28)
         },
     }).open();
 };

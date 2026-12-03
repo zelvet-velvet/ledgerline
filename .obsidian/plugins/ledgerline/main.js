@@ -3383,7 +3383,49 @@ var en = {
   alSentReport: "{q} report deadline today",
   alSentExdiv: "{tk} goes ex-dividend today ({n} a share)",
   alSentThesis: "Thesis check {tk}: {what}",
-  alSentRevenue: "{tk} {m} revenue out: {yoy} YoY"
+  alSentRevenue: "{tk} {m} revenue out: {yoy} YoY",
+  znTitle: "Buy zones",
+  znLink: "Zones",
+  znSat: "Satellite",
+  znMine: "Mine",
+  znNear: "Near",
+  znFold: "Fold all",
+  znOpen: "Open all",
+  znOrder: "Order",
+  znNAt: "at batch",
+  znNOver: "over cap",
+  znNNone: "no zone",
+  znBatch: "Batch {n}",
+  znUnder: "Under cap",
+  znOver: "Above cap",
+  znWait: "Above batch 1",
+  znNoPrice: "No price",
+  znDraft: "Draft",
+  znAt: "At batch {n}",
+  znAway: "Batch {n} is {p} away",
+  znAll: "All batches bought",
+  znBought: "{n} of {of} bought",
+  znNow: "Now",
+  znCost: "Cost",
+  znNext: "Next",
+  znWaiting: "Waiting",
+  znGot: "Got {p}",
+  znLimit: "Limit",
+  znHold: "Hold {n} \xB7 cost {c}",
+  znRules: "Basis and sell rules",
+  znBasis: "Basis: {l} {v}{s}",
+  znNoBasis: "No basis in the plan yet, so no multiples.",
+  znMedian: "Its own median multiple: {m}x",
+  znSell: "Sell if: {s}",
+  znNoSell: "No sell rule in the thesis yet.",
+  znEmpty: "No zones here yet",
+  znEmptyS: "A batch plan on a ticker's notes makes one",
+  znEtfs: "ETFs",
+  znEtfsS: "bought by the plan",
+  znNone: "No zone yet",
+  znNoneS: "no batch plan",
+  znHow: "How zones work",
+  znHowS: "A price at or under a batch price is in that batch; batch 1 is the highest. Between batch 1 and the cap: wait. Above the cap: do not buy. Each buy fills the next batch. On the bar: dots are the last 12 closes, the dotted line is your average cost. Draft: the plan is not confirmed yet."
 };
 var t = (k, v) => v ? en[k].replace(/\{(\w+)\}/g, (m, x) => x in v ? String(v[x]) : m) : en[k];
 
@@ -4135,8 +4177,8 @@ var _Brokers = class _Brokers {
       }
       this.failed.delete(k);
       this.st.items[k] = { time: Date.now(), data };
-      const keep2 = Object.entries(this.st.items).sort((a, b) => b[1].time - a[1].time).slice(0, 60);
-      this.st.items = Object.fromEntries(keep2);
+      const keep3 = Object.entries(this.st.items).sort((a, b) => b[1].time - a[1].time).slice(0, 60);
+      this.st.items = Object.fromEntries(keep3);
       try {
         this.save(this.st);
       } catch {
@@ -5604,8 +5646,8 @@ var Flap = class {
       window.clearTimeout(x.wait);
       x.gen++;
       x.rolling = false;
-      const keep2 = x.shown === " ";
-      this.show(x, keep2 ? x.shown : BLANK);
+      const keep3 = x.shown === " ";
+      this.show(x, keep3 ? x.shown : BLANK);
       x.target = x.shown;
     }
     this.cur = "";
@@ -5701,21 +5743,21 @@ var build = (c0) => {
   const touch = (on) => el2.toggleClass("zl-touching", on);
   el2.addEventListener("pointerdown", () => touch(true), true);
   for (const ev of ["pointerup", "pointercancel"]) el2.addEventListener(ev, () => touch(false), true);
-  const card = {
+  const card2 = {
     el: el2,
     c: c0,
     lead: "",
     gen: 0,
     roll() {
-      const want = readPick(card.c) ?? autoLead(card.c);
-      if (want !== card.lead) show(want);
+      const want = readPick(card2.c) ?? autoLead(card2.c);
+      if (want !== card2.lead) show(want);
     },
     paint() {
-      const { prices } = card.c, q = prices.get(card.lead), d = card.c.chg(card.lead);
+      const { prices } = card2.c, q = prices.get(card2.lead), d = card2.c.chg(card2.lead);
       tabs.querySelectorAll(".zl-mkt-tab").forEach((b) => {
         const i = IDX.find((x) => x.tk === b.dataset.k);
-        b.toggleClass("is-on", i.tk === card.lead);
-        b.toggleClass("is-live", open(card.c, i.mkt));
+        b.toggleClass("is-on", i.tk === card2.lead);
+        b.toggleClass("is-live", open(card2.c, i.mkt));
       });
       val.setText(q ? price2(Math.round(q.price * 100)) : "-");
       const p = d ? Math.round(d.pct * 100) / 100 : null;
@@ -5731,55 +5773,55 @@ var build = (c0) => {
     h(b, "span", "", i.name);
     b.addEventListener("click", (e) => {
       e.preventDefault();
-      pick(i.tk, IDX.findIndex((x) => x.tk === i.tk) > IDX.findIndex((x) => x.tk === card.lead) ? 1 : -1);
+      pick(i.tk, IDX.findIndex((x) => x.tk === i.tk) > IDX.findIndex((x) => x.tk === card2.lead) ? 1 : -1);
     });
   }
   const pick = (tk, dir) => {
-    if (tk === card.lead) return;
-    card.c.app.saveLocalStorage(LEAD_KEY, JSON.stringify({ tk, auto: autoLead(card.c) }));
+    if (tk === card2.lead) return;
+    card2.c.app.saveLocalStorage(LEAD_KEY, JSON.stringify({ tk, auto: autoLead(card2.c) }));
     show(tk, dir);
   };
   const show = (tk, dir = 0) => {
-    card.lead = tk;
-    const gen = ++card.gen, { prices } = card.c;
+    card2.lead = tk;
+    const gen = ++card2.gen, { prices } = card2.c;
     host.empty();
     prices.refresh([tk]);
     prices.refreshSeries(tk, "D");
     void prices.live(tk);
-    holdingChart(host, { ticker: tk, currency: "", prices, prefs: readPrefs(null), cost: null, memo: [], height: 0, ladder: [...LADDER], chips: true, tools: false, fullChart: false, volume: false, alive: () => CARD === card && card.gen === gen });
+    holdingChart(host, { ticker: tk, currency: "", prices, prefs: readPrefs(null), cost: null, memo: [], height: 0, ladder: [...LADDER], chips: true, tools: false, fullChart: false, volume: false, alive: () => CARD === card2 && card2.gen === gen });
     const ch = host.firstElementChild;
     if (ch && dir && !calm()) {
       ch.addClass(dir > 0 ? "is-in-r" : "is-in-l");
       ch.addEventListener("animationend", () => ch.removeClasses(["is-in-r", "is-in-l"]), { once: true });
     }
     prices.onQuote((sym) => {
-      if (CARD !== card || card.gen !== gen) return false;
-      if (sym === prices.symbol(tk) && el2.isConnected) card.paint();
+      if (CARD !== card2 || card2.gen !== gen) return false;
+      if (sym === prices.symbol(tk) && el2.isConnected) card2.paint();
       return true;
     });
-    card.paint();
+    card2.paint();
   };
   let n = 0;
   const was = new Map(IDX.map((i) => [i.tk, open(c0, i.mkt)]));
   window.clearInterval(TIMER);
   TIMER = window.setInterval(() => {
-    if (CARD !== card || !el2.isConnected || document.hidden) return;
+    if (CARD !== card2 || !el2.isConnected || document.hidden) return;
     for (const x of IDX) {
-      const on = open(card.c, x.mkt);
+      const on = open(card2.c, x.mkt);
       if (on && was.get(x.tk) === false && chartRange(x.tk) !== "I") {
         chartToday(x.tk);
-        if (x.tk === card.lead) show(x.tk);
+        if (x.tk === card2.lead) show(x.tk);
       }
       was.set(x.tk, on);
     }
-    card.roll();
-    const i = IDX.find((x) => x.tk === card.lead);
-    if (i && (open(card.c, i.mkt) || n % 12 === 0)) void card.c.prices.live(card.lead).then((moved) => {
-      if (moved) card.paint();
+    card2.roll();
+    const i = IDX.find((x) => x.tk === card2.lead);
+    if (i && (open(card2.c, i.mkt) || n % 12 === 0)) void card2.c.prices.live(card2.lead).then((moved) => {
+      if (moved) card2.paint();
     });
     n++;
   }, 5e3);
-  return card;
+  return card2;
 };
 
 // src/calc/accounts.ts
@@ -6217,13 +6259,13 @@ var svgEl2 = (parent, w, ht, cls = "zl-chart") => {
 };
 var LIGHT_MS = 300;
 var COL_UP_MS = 30;
-var blocks = (svg, cells, keep2 = false) => {
+var blocks = (svg, cells, keep3 = false) => {
   const still = calm();
   const lit = cells.filter((c) => c[5] !== DARK);
   const xs2 = lit.map((c) => c[0]), ys = lit.map((c) => c[1]);
   const x0 = Math.min(...xs2), x1 = Math.max(...xs2), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const order = (c) => c[5] === DARK ? DARK : Math.round((c[0] - x0) / (x1 - x0 || 1) * LIGHT_MS + (y1 - c[1]) / (y1 - y0 || 1) * COL_UP_MS);
-  if (!keep2) cells = cells.map((c) => [c[0], c[1], c[2], c[3], c[4], order(c), c[6]]);
+  if (!keep3) cells = cells.map((c) => [c[0], c[1], c[2], c[3], c[4], order(c), c[6]]);
   cells.forEach((c, i) => {
     const r = document.createElementNS(NS3, "rect");
     r.setAttribute("x", String(c[0]));
@@ -6481,9 +6523,9 @@ var tileGrid = (parent, list5, cols) => {
   }
   return g;
 };
-var dropRow = (box, keep2 = 1) => () => {
+var dropRow = (box, keep3 = 1) => () => {
   const rows = box.querySelectorAll(":scope > .zl-fig");
-  if (!rows.length || rows.length <= keep2) return false;
+  if (!rows.length || rows.length <= keep3) return false;
   rows[rows.length - 1].remove();
   if (rows.length - 1 === 0) box.closest(".zl-c-group")?.remove();
   return true;
@@ -7214,22 +7256,22 @@ var dragClose = (m) => {
 };
 var base = (m, title, subtitle) => {
   m.modalEl.addClass("zl-sheet");
-  const keep2 = (x, ...need) => need.some((n) => n === x || x.contains(n));
+  const keep3 = (x, ...need) => need.some((n) => n === x || x.contains(n));
   const dropClose = () => {
     const drop = (x) => {
       closeSeen(x);
       x.remove();
     };
     [...m.containerEl.children].forEach((x) => {
-      if (!keep2(x, m.modalEl) && !x.classList.contains("modal-bg")) drop(x);
+      if (!keep3(x, m.modalEl) && !x.classList.contains("modal-bg")) drop(x);
     });
     [...m.modalEl.children].forEach((x) => {
-      if (!keep2(x, m.titleEl, m.contentEl)) {
+      if (!keep3(x, m.titleEl, m.contentEl)) {
         drop(x);
         return;
       }
       if (x !== m.titleEl && x !== m.contentEl && x.contains(m.titleEl)) [...x.children].forEach((y) => {
-        if (!keep2(y, m.titleEl)) drop(y);
+        if (!keep3(y, m.titleEl)) drop(y);
       });
     });
   };
@@ -7806,11 +7848,11 @@ var openText = (host, o) => {
   const wrap = h(host, "div", "zl-txt");
   keepTaps(wrap);
   const scrim = h(wrap, "div", "zl-txt-scrim");
-  const card = h(wrap, "div", "zl-txt-card");
-  const head = h(card, "div", "zl-txt-h");
+  const card2 = h(wrap, "div", "zl-txt-card");
+  const head = h(card2, "div", "zl-txt-h");
   h(head, "div", "zl-txt-t", o.title.replace(/ \(.*\)$/, ""));
   if (o.sub) h(head, "div", "zl-txt-s", o.sub);
-  const ta = h(card, "textarea", "zl-txt-in");
+  const ta = h(card2, "textarea", "zl-txt-in");
   ta.value = o.value;
   ta.placeholder = o.placeholder ?? "";
   ta.rows = 3;
@@ -7820,7 +7862,7 @@ var openText = (host, o) => {
     ta.setAttribute("autocorrect", "off");
     ta.spellcheck = false;
   }
-  const btns = h(card, "div", "zl-txt-btns");
+  const btns = h(card2, "div", "zl-txt-btns");
   const cancel = h(btns, "button", "zl-txt-b", t("cancel").toUpperCase());
   const done = h(btns, "button", "zl-txt-b is-loud", t("done").toUpperCase());
   const vv = window.visualViewport, appArea = document.querySelector(".app-container");
@@ -7830,9 +7872,9 @@ var openText = (host, o) => {
     const m = kbNow();
     if (m > 40) kb = m;
     const room = window.innerHeight - kb;
-    const top = `${Math.max(12, Math.round((room - card.offsetHeight) / 2))}px`;
-    if (card.style.top === top) return;
-    card.style.top = top;
+    const top = `${Math.max(12, Math.round((room - card2.offsetHeight) / 2))}px`;
+    if (card2.style.top === top) return;
+    card2.style.top = top;
     window.clearTimeout(caretT);
     caretT = window.setTimeout(() => {
       if (document.activeElement === ta) {
@@ -7890,7 +7932,7 @@ var openText = (host, o) => {
     }
   });
   place();
-  window.setTimeout(() => card.addClass("is-set"), 260);
+  window.setTimeout(() => card2.addClass("is-set"), 260);
   ta.focus({ preventScroll: true });
   ta.setSelectionRange(ta.value.length, ta.value.length);
 };
@@ -8700,6 +8742,7 @@ var home = (x) => {
   };
   link(t("iHoldingsT").toUpperCase(), () => ctx.push({ key: "holdings", title: t("iHoldingsT") }));
   link(t("fMapLink").toUpperCase(), () => ctx.push({ key: "map", title: t("fMapT") }));
+  link(t("znLink").toUpperCase(), () => ctx.push({ key: "zones", title: t("znTitle") }));
   link(t("alLink").toUpperCase(), () => ctx.push({ key: "alerts", title: t("alTitle") }));
   link(t("iMixLink").toUpperCase(), () => ctx.push({ key: "mix", title: t("iMixT") }));
   return { title, el: el2, fab, actions: [findAct(x, el2)], badge: liveBadge(x) };
@@ -9365,8 +9408,8 @@ var drawMap = (cv, items2, P, chosen = "") => {
   const f = fit(cv);
   if (!f) return null;
   const { x, w, h: h2 } = f;
-  const { keep: keep2, small } = foldSmall(items2.filter((i) => i.w > 0), w * h2, 56 * 34);
-  const list5 = [...keep2];
+  const { keep: keep3, small } = foldSmall(items2.filter((i) => i.w > 0), w * h2, 56 * 34);
+  const list5 = [...keep3];
   if (small.length) {
     const sw = small.reduce((s2, i) => s2 + i.w, 0), known = small.filter((i) => i.pct !== null), kw = known.reduce((s2, i) => s2 + i.w, 0);
     list5.push({ k: `+${small.length}`, w: sw, pct: kw ? known.reduce((s2, i) => s2 + i.w * (i.pct ?? 0), 0) / kw : null, fold: small });
@@ -10152,7 +10195,9 @@ var editBatchPlan = (x, tk) => {
       const cap3 = Math.round(parseNum(v.cap) * 100);
       await store.update(journalPath(tk), (f) => {
         f.ticker = tk;
-        f.plan = planFm({ batches, cap: cap3 > 0 ? cap3 : null });
+        const old = { ...f.plan && typeof f.plan === "object" ? f.plan : {} };
+        delete old.cap;
+        f.plan = { ...old, ...planFm({ batches, cap: cap3 > 0 ? cap3 : null }) };
       });
     }
   }).open();
@@ -10719,6 +10764,61 @@ var alertsPage = (x) => {
   return { title, el: el2, fab: { icon: "plus", text: t("alNew").toUpperCase(), label: t("alNew"), onTap: () => alertSheet(x) } };
 };
 
+// src/calc/zones.ts
+var str = (v) => typeof v === "string" ? v.trim() : "";
+var readZone = (fm) => {
+  const p = readPlan(fm);
+  if (!p || !p.batches.length) return null;
+  const x = fm?.plan, b = x.basis && typeof x.basis === "object" ? x.basis : null, value = b ? toP(b.value) : 0, m = Number(x.medianMultiple);
+  return {
+    batches: [...p.batches].sort((a, c) => c - a),
+    cap: p.cap,
+    basis: b && value > 0 ? { label: str(b.label) || "EPS", value, note: str(b.note) } : null,
+    median: Number.isFinite(m) && m > 0 ? m : null,
+    draft: x.confirmed === false,
+    next: str(x.next)
+  };
+};
+var zoneOf = (z, last) => {
+  if (!last || last <= 0) return { kind: "none", n: 0 };
+  const n = z.batches.filter((b) => last <= b).length;
+  if (n) return { kind: "batch", n };
+  return { kind: z.cap === null ? "wait" : last <= z.cap ? "under" : "over", n: 0 };
+};
+var multiple = (z, p) => z.basis && p ? Math.round(p / z.basis.value * 10) / 10 : null;
+var fromNow = (p, last) => last && last > 0 ? (p - last) / last * 100 : null;
+var zoneState = (z, buys, last) => planState(z, buys, last);
+var ladder = (z, last, cost, past) => {
+  const low = z.batches[z.batches.length - 1], top = Math.max(z.cap ?? 0, z.batches[0]);
+  const span = Math.max(top - low, top * 0.04), near = (v) => v >= low - span && v <= top + span;
+  const dots = past.filter((v) => v > 0 && near(v)), c = cost && near(cost) ? cost : null;
+  const all = [low, top, ...dots, ...c ? [c] : [], ...last ? [Math.min(Math.max(last, low - span), top + span)] : []];
+  const a = Math.min(...all) - span * 0.12, b = Math.max(...all) + span * 0.12;
+  const at = (v) => Math.round(Math.min(100, Math.max(0, (v - a) / (b - a) * 100)) * 10) / 10;
+  const segs = [];
+  let from = 0;
+  for (let n = z.batches.length; n >= 1; n--) {
+    const to = at(z.batches[n - 1]);
+    segs.push({ from, to, k: "b", n });
+    from = to;
+  }
+  if (z.cap && z.cap > z.batches[0]) {
+    const to = at(z.cap);
+    segs.push({ from, to, k: "under", n: 0 });
+    from = to;
+  }
+  segs.push({ from, to: 100, k: z.cap ? "over" : "under", n: 0 });
+  const keys = [];
+  for (const k of [...z.batches.map((v, i) => ({ k: `B${i + 1}`, at: at(v) })).reverse(), ...z.cap ? [{ k: "CAP", at: at(z.cap) }] : []]) if (!keys.length || k.at - keys[keys.length - 1].at >= 7) keys.push(k);
+  return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null, dots: dots.map(at) };
+};
+var sortZones = (tks, by, o) => {
+  if (by === "az") return [...tks].sort((a, b) => a.localeCompare(b));
+  const pos = new Map(o.order.map((tk, i) => [tk, i]));
+  const key = (tk) => by === "mine" ? pos.get(tk) ?? 1e6 : by === "near" ? o.near(tk) ?? 1e6 : -(o.today(tk) ?? -1e6);
+  return tks.map((tk, i) => ({ tk, i, k: key(tk) })).sort((a, b) => a.k - b.k || a.i - b.i).map((r) => r.tk);
+};
+
 // src/pages/invest-watch.ts
 var qrows = (x, parent, list5, rows, move) => {
   const box = h(parent, "div", "zl-figs zl-qrows");
@@ -10889,6 +10989,233 @@ var watchPage = (x) => {
     });
   }
   return { title, el: el2, actions: [findAct(x, el2)], fab: { icon: "plus", text: t("iWatchAdd").toUpperCase(), label: t("iWatchAdd"), onTap: () => x.addWatch(el2) } };
+};
+
+// src/pages/invest-zones.ts
+var KEY3 = "ledgerline-zones";
+var PREFS = null;
+var ORDER = false;
+var RULES = /* @__PURE__ */ new Set();
+var HOW = false;
+var prefs = (x) => {
+  if (!PREFS) {
+    const p = x.ctx.app.loadLocalStorage(KEY3) ?? {};
+    PREFS = { tab: p.tab === "tw" || p.tab === "us" ? p.tab : "sat", sort: p.sort === "near" || p.sort === "today" || p.sort === "az" ? p.sort : "mine", order: Array.isArray(p.order) ? p.order : [], open: p.open ?? {} };
+  }
+  return PREFS;
+};
+var keep2 = (x) => x.ctx.app.saveLocalStorage(KEY3, PREFS);
+var one = (n) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
+var tagOf = (z) => (z.kind === "batch" ? t("znBatch", { n: z.n }) : t(z.kind === "under" ? "znUnder" : z.kind === "over" ? "znOver" : z.kind === "wait" ? "znWait" : "znNoPrice")).toUpperCase();
+var card = (x, parent, r) => {
+  const { tk, z, last, zone } = r, P = prefs(x), pr = x.ctx.plugin.prices, p = x.P.positions.find((q) => q.ticker === tk);
+  const c = h(parent, "div", "zl-zn" + (P.open[tk] ? " is-open" : "") + (RULES.has(tk) ? " is-rules" : ""));
+  c.dataset.k = tk;
+  const hd = h(c, "div", "zl-zn-h");
+  sprite(hd, "grip", "zl-px zl-zn-grip");
+  const b = h(hd, "button", "zl-zn-hb");
+  b.setAttribute("aria-expanded", String(!!P.open[tk]));
+  const l1 = h(b, "span", "zl-zn-l");
+  h(l1, "span", "zl-zn-tk", tk);
+  h(l1, "span", "zl-zn-nm", x.ctx.plugin.search.nameOf(tk) || p?.name || "\xA0");
+  h(l1, "span", "zl-zn-px", lastOf(x, tk));
+  const l2 = h(b, "span", "zl-zn-l");
+  h(l2, "span", `zl-zn-tag is-${zone.kind}`, tagOf(zone));
+  if (z.draft) h(l2, "span", "zl-zn-tag is-draft", t("znDraft").toUpperCase());
+  const m = multiple(z, last);
+  h(l2, "span", "zl-zn-m", m === null ? "\xA0" : `${m.toFixed(1)}x`);
+  h(l2, "span", "zl-zn-pm");
+  chgEl(x, l2, chgOf(x, tk), "zl-zn-c", `zones|${tk}`);
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (c.closest(".is-order")) return;
+    P.open[tk] = !c.hasClass("is-open");
+    c.toggleClass("is-open", P.open[tk]);
+    b.setAttribute("aria-expanded", String(P.open[tk]));
+    c.closest(".zl-page")?.dispatchEvent(new Event("zl-zn-fold"));
+    keep2(x);
+  });
+  const bd = h(c, "div", "zl-zn-b");
+  const buys = (p?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, q) => a.date.localeCompare(q.date) || a.index - q.index).map((tr) => ({ p: tr.p, date: tr.date }));
+  const s2 = zoneState(z, buys, last), nx = s2.next, at = !!nx && !!last && last <= nx.at;
+  const an = h(bd, "div", "zl-zn-a" + (at ? " is-at" : ""));
+  h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
+  h(an, "span", "zl-zn-as", t("znBought", { n: s2.bought, of: s2.rows.length }));
+  const past = (pr.series(tk, "D")?.bars.c ?? []).slice(-12), held = !!p && p.shares > 0;
+  const L2 = ladder(z, last, held ? p.avgP : null, past), ld = h(bd, "div", "zl-zn-ld");
+  const put = (cls, left, text2) => {
+    const e = h(ld, "span", cls, text2);
+    e.style.left = `${left}%`;
+    return e;
+  };
+  for (const g2 of L2.segs) {
+    const e = put(`zl-zn-sg is-${g2.k}${g2.n ? ` is-${z.batches.length - g2.n}` : ""}`, g2.from);
+    e.style.width = `${Math.round((g2.to - g2.from) * 10) / 10}%`;
+  }
+  for (let i = 0; i < 12; i++) put("zl-zn-dot" + (i < L2.dots.length ? "" : " is-off"), L2.dots[i] ?? 0);
+  const far = L2.cost !== null && (L2.now === null || Math.abs(L2.cost - L2.now) > 30);
+  put("zl-zn-cl" + (L2.cost === null ? " is-off" : ""), L2.cost ?? 0);
+  const ct = put("zl-zn-t is-cost" + (far ? "" : " is-off"), L2.cost ?? 0);
+  h(ct, "small", "", t("znCost").toUpperCase());
+  h(ct, "span", "", held ? planPrice(p.avgP) : "");
+  put("zl-zn-nl" + (L2.now === null ? " is-off" : ""), L2.now ?? 0);
+  const nt = put("zl-zn-t is-now" + (L2.now === null ? " is-off" : ""), L2.now ?? 0);
+  h(nt, "small", "", t("znNow").toUpperCase());
+  h(nt, "b", "", last ? planPrice(last) : "-");
+  for (const k of ["B3", "B2", "B1", "CAP"]) {
+    const q = L2.keys.find((v) => v.k === k);
+    put("zl-zn-k" + (q ? "" : " is-off"), q?.at ?? 0, k);
+  }
+  const g = h(bd, "div", "zl-zn-cols");
+  const col = (k, v, st, cls = "") => {
+    const e = h(g, "div", "zl-zn-col" + cls), mm = multiple(z, v), d = fromNow(v, last);
+    h(e, "span", "zl-zn-ck", k);
+    h(e, "span", "zl-zn-cv", planPrice(v));
+    h(e, "span", "zl-zn-cm", `${mm === null ? "" : `${mm.toFixed(1)}x `}${d === null ? "-" : one(d)}`);
+    h(e, "span", "zl-zn-cs", st.toUpperCase());
+  };
+  [...s2.rows].reverse().forEach((q) => col(`B${q.n}`, q.at, q.bought ? t("znGot", { p: planPrice(q.bought.p) }) : q === nx ? t("znNext") : t("znWaiting"), (last && last <= q.at ? " is-hit" : "") + (q.bought ? " is-got" : q === nx ? " is-next" : "")));
+  if (z.cap) col("CAP", z.cap, t("znLimit"));
+  if (held) {
+    const rp = p.price !== null && p.cost > 0 ? p.pl / p.cost * 100 : null, e = h(bd, "div", "zl-zn-hold");
+    h(e, "span", "", t("znHold", { n: qty(p.shares), c: planPrice(p.avgP) }));
+    h(e, "b", rp === null ? "" : rp < 0 ? "is-hot" : "is-up", rp === null ? "-" : pctS(rp));
+  }
+  if (z.next) {
+    const e = h(bd, "div", "zl-zn-next");
+    h(e, "span", "", t("znNext").toUpperCase());
+    h(e, "span", "", z.next);
+  }
+  const rb = h(bd, "button", "zl-zn-rb", t("znRules").toUpperCase());
+  sprite(rb, "back", "zl-px zl-zn-go");
+  const rl = h(bd, "div", "zl-zn-rl"), th = readThesis(x.ctx.plugin.store.fm(journalPath(tk)));
+  h(rl, "p", "", z.basis ? t("znBasis", { l: z.basis.label, v: planPrice(z.basis.value), s: z.basis.note ? `, ${z.basis.note}` : "" }) : t("znNoBasis"));
+  if (z.median) h(rl, "p", "", t("znMedian", { m: z.median.toFixed(1) }));
+  h(rl, "p", "", th?.sell ? t("znSell", { s: th.sell }) : t("znNoSell"));
+  const nb = h(rl, "button", "zl-zn-rb", t("nTitle").toUpperCase());
+  sprite(nb, "back", "zl-px zl-zn-go");
+  nb.addEventListener("click", (e) => {
+    e.preventDefault();
+    x.ctx.push({ key: "notes:" + tk, title: t("nTitle") });
+  });
+  rb.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (!RULES.delete(tk)) RULES.add(tk);
+    c.toggleClass("is-rules", RULES.has(tk));
+  });
+  return c;
+};
+var zonesPage = (x) => {
+  const { ctx, P } = x, { prices: pr, search, store } = ctx.plugin, pf = prefs(x);
+  const title = t("znTitle"), el2 = page(title);
+  el2.addClass("zl-c-list");
+  const held = P.positions.filter((p) => p.shares > 0), all = [.../* @__PURE__ */ new Set([...held.map((p) => p.ticker), ...P.watch])];
+  const isEtf2 = (tk) => {
+    const c = held.find((p) => p.ticker === tk)?.category;
+    return c === "etf" || c === "bond" || (isTwSym(pr.symbol(tk)) ? isTwEtf(tk) : search.isEtf(tk));
+  };
+  const lastP = (tk) => {
+    const v = pr.price(tk);
+    return v ? toP(v) : null;
+  };
+  pr.refresh(all.map((tk) => pr.symbol(tk)));
+  const sat = new Set(held.filter((p) => !isEtf2(p.ticker)).map((p) => p.ticker));
+  const rows = /* @__PURE__ */ new Map();
+  for (const tk of all) {
+    const z = isEtf2(tk) ? null : readZone(store.fm(journalPath(tk)));
+    if (z) {
+      const last = lastP(tk);
+      rows.set(tk, { tk, z, last, zone: zoneOf(z, last) });
+    }
+  }
+  const top = h(el2, "div", "zl-c-group zl-c-top zl-wtop zl-zn-top");
+  const R = [...rows.values()], cn = h(top, "div", "zl-zn-n");
+  const count = (n, k, cls = "") => {
+    h(cn, "b", cls, String(n));
+    h(cn, "span", "", k.toUpperCase());
+  };
+  count(R.filter((r) => r.zone.kind === "batch").length, t("znNAt"), "is-hot");
+  count(R.filter((r) => r.zone.kind === "over").length, t("znNOver"));
+  count(all.filter((tk) => !rows.has(tk) && !isEtf2(tk)).length, t("znNNone"));
+  const when = Math.max(0, ...all.map((tk) => {
+    const q = pr.get(tk);
+    return q ? q.asOf ?? q.time : 0;
+  })), d = new Date(when), p23 = (n) => String(n).padStart(2, "0");
+  h(cn, "span", "zl-zn-when", when ? `${p23(d.getMonth() + 1)}-${p23(d.getDate())} ${p23(d.getHours())}:${p23(d.getMinutes())}` : "\xA0");
+  segment(top, [["sat", t("znSat")], ["tw", t("iMktTw")], ["us", t("iMktUs")]].map(([k, l]) => [k, l.toUpperCase()]), pf.tab, (k) => {
+    if (pf.tab === k) return;
+    pf.tab = k;
+    keep2(x);
+    ctx.redraw();
+  }, { wide: true });
+  const tools = h(top, "div", "zl-zn-tools");
+  segment(tools, [["mine", t("znMine")], ["near", t("znNear")], ["today", t("chgToday")], ["az", "A\u2013Z"]].map(([k, l]) => [k, l.toUpperCase()]), pf.sort, (k) => {
+    pf.sort = k;
+    if (k !== "mine") ORDER = false;
+    keep2(x);
+    ctx.redraw();
+  });
+  const acts = h(tools, "div", "zl-fmode"), fold = h(acts, "button", "zl-fmode-b"), ord = h(acts, "button", "zl-fmode-b", t("znOrder").toUpperCase());
+  const mine = all.filter((tk) => pf.tab === "sat" ? sat.has(tk) : !sat.has(tk) && isTwSym(pr.symbol(tk)) === (pf.tab === "tw"));
+  const near = (tk) => {
+    const r = rows.get(tk);
+    return r?.last ? r.last / r.z.batches[0] : null;
+  };
+  const cards = sortZones(mine.filter((tk) => rows.has(tk)), pf.sort, { order: pf.order, near, today: (tk) => todayOf(pr, tk)?.pct ?? null });
+  const box = h(el2, "div", "zl-c-group zl-qrows zl-zns"), els = cards.map((tk) => card(x, box, rows.get(tk)));
+  alignChg(x, box);
+  els.forEach((c) => dragRow(box, c, c.querySelector(".zl-zn-grip"), els, () => {
+    const now = els.map((e) => e.dataset.k ?? "");
+    pf.order = [...now, ...pf.order.filter((tk) => !now.includes(tk))];
+    keep2(x);
+  }));
+  const anyOpen = () => cards.some((tk) => pf.open[tk]);
+  const sync = () => {
+    fold.setText(t(anyOpen() || !cards.length ? "znFold" : "znOpen").toUpperCase());
+    ord.toggleClass("is-on", ORDER);
+    ord.toggleClass("is-dim", pf.sort !== "mine" || cards.length < 2);
+    ord.setAttribute("aria-pressed", String(ORDER));
+    box.toggleClass("is-order", ORDER);
+  };
+  sync();
+  el2.addEventListener("zl-zn-fold", sync);
+  fold.addEventListener("click", (e) => {
+    e.preventDefault();
+    const o = !anyOpen();
+    cards.forEach((tk) => {
+      pf.open[tk] = o;
+    });
+    els.forEach((c) => {
+      c.toggleClass("is-open", o);
+      c.querySelector(".zl-zn-hb")?.setAttribute("aria-expanded", String(o));
+    });
+    keep2(x);
+    sync();
+  });
+  ord.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (pf.sort !== "mine" || cards.length < 2) return;
+    ORDER = !ORDER;
+    sync();
+  });
+  if (!cards.length) figures(box, [{ k: t("znEmpty"), s: t("znEmptyS"), v: "-", dim: true }]);
+  const list5 = (head, tks, s2, key) => {
+    if (!tks.length) return;
+    const g = h(el2, "div", "zl-c-group");
+    sec(g, `${head} \xB7 ${tks.length}`.toUpperCase());
+    figures(g, tks.map((tk) => ({ icon: "eye", k: tk, s: [search.nameOf(tk), s2].filter(Boolean).join(" \xB7 "), v: lastOf(x, tk), onTap: () => ctx.push(key(tk)) })));
+  };
+  list5(t("znEtfs"), mine.filter(isEtf2), t("znEtfsS"), (tk) => openKey(x, tk));
+  list5(t("znNone"), mine.filter((tk) => !rows.has(tk) && !isEtf2(tk)), t("znNoneS"), (tk) => ({ key: "notes:" + tk, title: t("nTitle") }));
+  const how = h(el2, "div", "zl-c-group"), hb = h(how, "button", "zl-zn-rb", t("znHow").toUpperCase());
+  sprite(hb, "back", "zl-px zl-zn-go");
+  const ht = h(how, "div", "zl-field-note zl-zn-how" + (HOW ? " is-on" : ""), t("znHowS"));
+  hb.addEventListener("click", (e) => {
+    e.preventDefault();
+    HOW = !HOW;
+    ht.toggleClass("is-on", HOW);
+  });
+  return { title, el: el2 };
 };
 
 // src/pages/invest.ts
@@ -11297,6 +11624,7 @@ var investPage = {
       if (key === "map") return mapPage(x);
       if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
       if (key === "alerts") return alertsPage(x);
+      if (key === "zones") return zonesPage(x);
       if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
       if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
       if (key.startsWith("trades:")) {
@@ -11823,7 +12151,7 @@ var LedgerSettingTab = class extends import_obsidian16.PluginSettingTab {
 };
 
 // src/router.ts
-var KEY3 = "ledgerline-nav";
+var KEY4 = "ledgerline-nav";
 var STACK_TTL = 30 * 60 * 1e3;
 var Router = class {
   constructor(app, enabled) {
@@ -11832,7 +12160,7 @@ var Router = class {
     this.tab = "log";
     this.stacks = {};
     try {
-      const s2 = this.app.loadLocalStorage(KEY3);
+      const s2 = this.app.loadLocalStorage(KEY4);
       if (s2 && TAB_ORDER.includes(s2.tab)) {
         this.tab = s2.tab;
         if (Date.now() - s2.t < STACK_TTL) this.stacks = s2.stacks || {};
@@ -11888,7 +12216,7 @@ var Router = class {
   }
   save() {
     try {
-      this.app.saveLocalStorage(KEY3, { tab: this.tab, stacks: this.stacks, t: Date.now() });
+      this.app.saveLocalStorage(KEY4, { tab: this.tab, stacks: this.stacks, t: Date.now() });
     } catch {
     }
   }
@@ -11915,9 +12243,9 @@ var computeDebt = (fm, planAmount, months, now) => {
   const grace = daysUntilStart > 0;
   let toInvestment = 0, loanPrep = 0;
   if (grace) for (const m of months) {
-    const keep2 = m.legacy ? Math.floor(m.amount / 2) : m.amount;
-    loanPrep += keep2;
-    toInvestment += m.amount - keep2;
+    const keep3 = m.legacy ? Math.floor(m.amount / 2) : m.amount;
+    loanPrep += keep3;
+    toInvestment += m.amount - keep3;
   }
   const interest = grace ? 0 : accrued(principal, rate, start, payments, day);
   const owed = principal + interest;
@@ -13557,11 +13885,11 @@ var LedgerView = class extends import_obsidian17.ItemView {
       for (const layer of Array.from(host.querySelectorAll(":scope > .zl-drw-wrap.is-in, :scope > .zl-txt"))) {
         const pad2 = layer.classList.contains("zl-drw-wrap");
         const scrim = layer.querySelector(":scope > .zl-drw-scrim, :scope > .zl-txt-scrim");
-        const card = layer.querySelector(":scope > .zl-drw, :scope > .zl-txt-card");
-        if (!card) continue;
+        const card2 = layer.querySelector(":scope > .zl-drw, :scope > .zl-txt-card");
+        if (!card2) continue;
         const label = pad2 ? "Pad" : "Text";
-        const lp = [...scrim ? [["Dim", "float", scrim, true]] : [], [label, "float", card, true]];
-        for (const c of kids(card)) lp.push([(c.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || label, c.querySelector("button, textarea") || c.tagName === "TEXTAREA" ? "action" : "card", c]);
+        const lp = [...scrim ? [["Dim", "float", scrim, true]] : [], [label, "float", card2, true]];
+        for (const c of kids(card2)) lp.push([(c.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || label, c.querySelector("button, textarea") || c.tagName === "TEXTAREA" ? "action" : "card", c]);
         push(`${id}-${pad2 ? "pad" : "text"}`, `${name} \xB7 ${pad2 ? "Number pad" : "Text input"}`, lp, layer);
       }
     };
@@ -13744,7 +14072,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     void this.render(this.key());
   }
   onList() {
-    return /^invest\/(holdings|watch)$/.test(this.key());
+    return /^invest\/(holdings|watch|zones)$/.test(this.key());
   }
   // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
   // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
@@ -13758,7 +14086,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
       });
       return;
     }
-    if (!/^invest\/(root|holdings|watch)$/.test(k)) {
+    if (!/^invest\/(root|holdings|watch|zones)$/.test(k)) {
       if (k.startsWith("invest")) this.cache.forEach((e) => {
         e.stale = true;
       });
@@ -13823,7 +14151,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
     this.scrollSaved = false;
     const same = this.shown === key;
-    const keep2 = this.scrollEl.scrollTop;
+    const keep3 = this.scrollEl.scrollTop;
     if (same) {
       const sig = (r) => `${Array.from(r.classList).filter((c) => c !== "zl-in" && c !== "zl-kept").join(" ")}|${r.dataset.k ?? r.querySelector(".zl-fig-k")?.textContent ?? r.textContent}`;
       const had = new Set(Array.from(this.scrollEl.querySelectorAll(".zl-in, .zl-kept"), sig));
@@ -13837,7 +14165,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     e.out.el.dataset.page = key;
     e.out.el.toggleClass("zl-invest", this.router.tab === "invest");
     const cur = this.scrollEl.firstElementChild;
-    if (same && live && !restoreScroll && /^invest\/(holdings|watch)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+    if (same && live && !restoreScroll && /^invest\/(holdings|watch|zones)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
       const short2 = cur.hasClass("is-short");
       cur.removeClass("is-short");
       if (morph(cur, e.out.el)) e.out = { ...e.out, el: cur };
@@ -13856,7 +14184,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
     this.appEl.toggleClass("is-still", !!e.out.still);
     this.shown = key;
-    this.scrollEl.scrollTop = same && !restoreScroll ? keep2 : e.scroll;
+    this.scrollEl.scrollTop = same && !restoreScroll ? keep3 : e.scroll;
     this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36);
     const acts = e.out.actions ?? [];
     this.setBar(e.out.title, acts.filter((a) => !a.dock), e.out.badge);
@@ -14146,11 +14474,11 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? ch : mask(ch), size: r1(parseFloat(ucs.fontSize) * k) };
       if (/anton/i.test(ucs.fontFamily)) t2.font = "display";
       if (col) t2.color = named(pal, col);
-      const card = { type: "row", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), main: "center", cross: "center", items: ch ? [t2] : [] };
-      if (bg) card.fill = named(pal, bg);
+      const card2 = { type: "row", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), main: "center", cross: "center", items: ch ? [t2] : [] };
+      if (bg) card2.fill = named(pal, bg);
       const rad = parseFloat(hcs.borderTopLeftRadius) || 0;
-      if (rad) card.r = Math.round(rad * k);
-      items2.push(card);
+      if (rad) card2.r = Math.round(rad * k);
+      items2.push(card2);
       return;
     }
     const button = n.tagName === "BUTTON" || n.getAttribute("role") === "button";
@@ -14598,15 +14926,15 @@ var LedgerlinePlugin = class extends import_obsidian20.Plugin {
         return;
       }
       const done = [];
-      const one = async () => {
+      const one2 = async () => {
         const up = v.overlays();
         for (const s2 of up.length ? up : [v.shot()]) {
           const p = await capture(this.app, s2);
           if (p) done.push(p);
         }
       };
-      if (all) await v.eachTab(one);
-      else await one();
+      if (all) await v.eachTab(one2);
+      else await one2();
       if (done.length) toast(t("capDone", { n: done.length, dir: SCREENS }));
     };
     this.addCommand({ id: "capture-page", name: t("capPage"), callback: () => {
