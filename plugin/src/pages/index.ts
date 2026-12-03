@@ -10,7 +10,7 @@ import { goalsPage } from "./goals";
 import { logPage } from "./log";
 import { investPage } from "./invest";
 
-export interface Action { icon?: string; text?: string; hint?: string; label: string; loud?: boolean; dock?: boolean; onTap: () => void }   // dock: an icon button in the bottom bar beside the page's action, not in the masthead   // loud: the filled save button (C2)   // text + hint: the docked bar (redesign C)
+export interface Action { cls?: string; pressed?: boolean; icon?: string; text?: string; hint?: string; label: string; loud?: boolean; dock?: boolean; onTap: () => void }   // dock: an icon button in the bottom bar beside the page's action, not in the masthead   // loud: the filled save button (C2)   // text + hint: the docked bar (redesign C)
 export interface PageOut { title: string; el: HTMLElement; actions?: Action[]; fab?: Action; still?: boolean; trim?: () => boolean; badge?: { text: string; live: boolean } }   // badge: beside the title (Invest: TW / US TRADING while a market trades, blinking once per update; else the next open, US OPENS 22:30)   // trim: a one-screen page still too tall drops its least needed item ("N MORE"); false = nothing left to drop   // still: touches stay in the page (chart pages: no Obsidian edge swipe / pull-down)   // fab: the floating action (bottom right, above the tab bar)
 export interface PageCtx {
     app: App;

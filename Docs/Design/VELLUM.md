@@ -1,4 +1,4 @@
-<!-- Written by Vellum 0.13.2. Vellum writes it again on each update and from the command "Add the agent guide"; edits here are lost. -->
+<!-- Written by Vellum 0.14.0. Vellum writes it again on each update and from the command "Add the agent guide"; edits here are lost. -->
 
 # Vellum: a guide for coding agents
 
@@ -10,12 +10,12 @@ the Field reference at the end of this file.
 Design and code meet in the same files, and changes go both ways. Each way leaves a copy of the screen as it was, so
 Vellum can show what changed and nothing is lost:
 
-|                  | Your change to a screen                                              | The user's edit to a screen                              |
-| :--------------- | :------------------------------------------------------------------- | :------------------------------------------------------- |
-| **Who**          | You write the screen's file                                          | The user changes it in Vellum and saves                  |
-| **The copy**     | You copy the screen to `_before/` first (section 3)                  | Vellum copies it to `_edited/` by itself                 |
-| **Vellum shows** | **Changed**, "N changes to review"                                   | **Edited**, "N edits to build"                           |
-| **Then**         | The user keeps it (the copy goes) or undoes it (the copy comes back) | You build it in the code and delete the copy (section 8) |
+| | Your change to a screen | The user's edit to a screen |
+| :--- | :--- | :--- |
+| **Who** | You write the screen's file | The user changes it in Vellum and saves |
+| **The copy** | You copy the screen to `_before/` first (section 3) | Vellum copies it to `_edited/` by itself, only when `_doc.json` has `"build": true` |
+| **Vellum shows** | **From the agent**, in its History window | **Not built**, in its History window |
+| **Then** | The user accepts it (the copy goes) or reverts it (the copy comes back) | You build it in the code and delete the copy (section 8) |
 
 So "change the screen" is your change, reviewed by the user; "build my edits" is theirs, built by you. One round goes
 like this:
@@ -31,7 +31,8 @@ like this:
    section 3). Answer marks with marks of your own (section 6).
 5. **The user keeps or undoes** each change in the Map, keeps one option, and you delete the other options.
 6. **Build from the screens** (section 8) once the user says a screen is ready, or when they ask you to build their
-   edits: every screen they changed since the last build has a copy in `_edited/` (section 8, Edits to build). Ask
+   edits: in an app built into code (`"build": true` in `_doc.json`, which the user switches in Vellum's History
+   window), every screen they changed since the last build has a copy in `_edited/` (section 8, Edits to build). Ask
    before building a screen that still has open marks, mock options, or a change waiting for review (`_before/`).
 7. **Keep them in step.** When the built app changes, change its screens too, so the next round starts from what is
    real.
@@ -145,11 +146,11 @@ For "change it", change the real screen, and leave its old version where Vellum 
 - Before you change a screen, copy its file to `_before/<the same file name>` in the app folder, unless a copy is
   already there (that copy is the version the user last approved; keep it). Then edit the screen in place.
 - Every change of yours to a screen goes through this, whatever the reason: the user's request, a fix you make on your
-  own, both at once. One copy covers them all; say in your reply what changed, so the user knows what Keep accepts.
+  own, both at once. One copy covers them all; say in your reply what changed, so the user knows what Accept takes.
 - Never keep the old version in a temporary folder or anywhere else: Vellum can't see it, and the next session won't
   know it is there.
-- Vellum marks the screen **Changed**; the user holds **B** to see it as it was, then keeps the change (the copy goes)
-  or undoes it (the copy is put back). Don't write a copy again for a screen whose copy is gone until your next change.
+- Vellum marks the screen **From the agent**; the user holds **B** to see it as it was, then accepts the change (the copy goes)
+  or reverts it (the copy is put back). Don't write a copy again for a screen whose copy is gone until your next change.
 - Don't edit or delete files in `_before/` yourself, and never treat them as screens.
 - Options stay mock sub screens, as above.
 
@@ -195,7 +196,7 @@ Items sit in their block by an anchor `g` (`tl t tr l c r bl b br`) and an inwar
 adds) so the screen follows the app's or the user's theme; fonts are `ui display mono`.
 
 **The anchor is what the item stays attached to** when the block or the item changes size (the editor's Place panel
-shows it as the point the item holds on to). Choose it by intent, not by where the item happens to be: a value, a
+shows it as the dot the item is anchored to). Choose it by intent, not by where the item happens to be: a value, a
 chevron or a switch at the right edge takes `r` (or `tr` / `br`), a centred title `t` or `c`, a button at the bottom
 `b`. Then a longer text or a wider card keeps it in place. When you build from a screen, the anchor is the alignment
 (SwiftUI `alignment`, Compose `Alignment`, CSS `justify-self` / `align-self`), and `dx dy` are the padding inward from
@@ -215,10 +216,28 @@ ask you to change that one thing. They can only do that to a part that is **its 
   list is a block with one item (or one `row`) per entry, not one text with a line per entry.
 - **Name every block** as the user would say it (`Balance card`, `Tab bar`, `Sort chips`): references and the editor
   show the name, and `Block 3` tells nobody anything. Use stable, readable `id`s (`balance-card`).
-- Place a card's contents as items right in the block (`g` with `dx dy`): the user drags only a block's own items, so
-  anything inside a `row` or `col` can't be moved by hand. Keep `row` / `col` for real flows, and never put one inside
-  another. Items that belong together go in a `group`: each stays its own item.
-- Frames are a block's own look or a text's own box, not a `rect` drawn underneath.
+- **Each part is the item of its kind**, so the user edits it with the right controls: a dot or a ring is an
+  `ellipse` (`w h`, `fill`), not a `●` in a text; a symbol is an `icon`, not an emoji or a letter; a divider is a `line`.
+  A character standing in for a shape sits where its font puts it (low in its line), is hard to click and has no size
+  or colour of a shape.
+- **Group a card by its sections** as the user sees them: a header, a hand-off, a list of facts, each a `group` placed
+  in the block (`st-head`, `st-hand`, `st-facts`), and a button the block's own item. The user moves a section as one,
+  or clicks into it and moves one part; ungrouped, twenty loose items in a card are hard to choose and to keep in line.
+  Do it from the start: don't wait to be asked.
+- **Centre and line up with a layout, never by eye.** Whatever must stay centred or in line goes in a `row` / `col`
+  with `main` and `cross`, so it stays so when a size, a word or a font changes, and the user adjusts it with the same
+  two fields instead of nudging offsets:
+  - an icon in a tile or badge: a `row` with the tile's look (`fill stroke r`), a fixed `w h`, `main` and `cross`
+    `center`, the `icon` in it;
+  - a button with an icon and a word: a `row` with the button's look, `main: center`, `cross: center`, `gap`;
+  - a status chip (a dot and a word), an arrow between two words, a label with its value: a `row` with
+    `cross: center` (`w: "fill"` on the part that takes the room, so the values line up at the right);
+  - a column of such lines: one `row` each, the same `h`, inside their section's `group`.
+  A row's parts are chosen by clicking into it; the row moves as one. Never put a row inside a row: a nested flow is
+  hard to choose into and to adjust.
+- **Same parts, same build**: the three cards of a step, every row of a list, every chip: the same items, sizes, `gap`
+  and offsets, so they line up across the screen, and a change the user makes to one can be made to all.
+- Frames are a block's own look, a text's own box or a row's own look, not a `rect` drawn underneath.
 
 ## 6. Talking to the user
 - **References**: the user may paste `[Vellum/Remote/Home.json › Card (card-1)]`: the file, the block (and item) they
@@ -267,8 +286,11 @@ ask you to change that one thing. They can only do that to a part that is **its 
   `orange` mark on the screen saying so, rather than guessing.
 
 ### Edits to build: what the user changed since the last build
+Only in an app built into code: `"build": true` in its `_doc.json`. The user switches it in Vellum's History window
+(**Built into code**); don't set it yourself. Without it, Vellum keeps no copies and nothing waits to be built.
+
 When the user saves a change to a screen in Vellum, Vellum copies the screen as it was into `_edited/<its file name>`
-(once: later saves keep that first copy). Vellum marks it **Edited** and offers "N edits to build". When asked to build
+(once: later saves keep that first copy). Vellum lists it as **Not built** in its History window. When asked to build
 the user's edits (or "read my Vellum edits"):
 - The user may paste what Vellum copied (**Copy the changes**): each screen's path and kind (edited, new, deleted), then
   its changes block by block, `field: old → new`. Build from it; read the screen's file for anything shortened with "…".
@@ -288,6 +310,9 @@ Check each screen you wrote:
 - Every block has a name the user would say.
 - No text holds two things (a label and its value, a list of entries); no `img` or `rect` stands in for a component.
 - No `row` or `col` inside another.
+- No shape drawn as a character (`●`, `•`, `→`): an `ellipse`, `line` or `icon` instead.
+- A card's parts in `group`s by section; whatever must stay centred or in line (an icon in a tile, a button, a chip,
+  a label and its value) in a `row` with `main` / `cross`, not placed by offsets.
 - Your marks have a `color` that says what they are, and `"by": "agent"`.
 
 ## Devices
@@ -313,7 +338,7 @@ A custom size `custom-<w>x<h>`: a phone has a 40 pt corner and 44 / 24 safe area
 
 | Level | Fields |
 | :--- | :--- |
-| **Doc** | `device` (a phone's id, or a custom size `custom-<w>x<h>`, ending `-tablet`, `-window` or `-web` for those: a window and a web page are square, with no bar and no safe areas); `safe`, `safeLand` (`top bottom left right`, each optional); `radius` (the screen's corner, `0` for a square screen; else the device's); `bar` (the status bar: `style` `ios`, `android` or `none`, `fill`, `ink`, `time`; as high as `safe.top` when that is set); `colors` (this app's colours by name, over the settings); `themes` (named palettes over those, `light`, `dark`…) and `theme` (the one it opens in, or `auto`: as Obsidian is light or dark; none: your Obsidian colours) |
+| **Doc** | `device` (a phone's id, or a custom size `custom-<w>x<h>`, ending `-tablet`, `-window` or `-web` for those: a window and a web page are square, with no bar and no safe areas); `safe`, `safeLand` (`top bottom left right`, each optional); `radius` (the screen's corner, `0` for a square screen; else the device's); `bar` (the status bar: `style` `ios`, `android` or `none`, `fill`, `ink`, `time`; as high as `safe.top` when that is set); `colors` (this app's colours by name, over the settings); `themes` (named palettes over those, `light`, `dark`…) and `theme` (the one it opens in, or `auto`: as Obsidian is light or dark; none: your Obsidian colours); `build` (`true`: the app is built into code, so your edits are kept in `_edited/` for the agent; set in History) |
 | **Page** | `id` (unique in the app, never changed; `order` in `_doc.json` lists these), `name`, `note`, `parent`, `link` (how you get there), `inherit` (`true`: the parent is its frame), `device`, `bg`, `mock`, `blocks`, `land` (the landscape layout), `marks` |
 | **Block** | `id` (unique in the screen, never changed), `name`, `kind` (`hero nav card list tiles action float`), `note`, `x y w h` (screen points), `bleed` (`true`: may go into the safe areas; a block wholly outside the screen is a **draft**, kept beside it in the editor and not built), its own look: `fill stroke sw r` and `sides` (the outline on some sides only: `"b"`, `"tb"`…), `lock` (`true`: drawn, but a click on the screen goes through it; chosen from the Blocks list), `items` |
 | **Any item** | `id` (unique in the screen, never changed), `type` (`text rect ellipse line img icon row col group`), `g` (anchor: `tl t tr l c r bl b br`), `dx dy`, `w h` (a number, `"hug"` or `"fill"`; with `"fill"`, `dx` / `dy` is the margin at both ends and the anchor does not count on that side), `op`, `note`, `lock` (as on a block) |

@@ -3,6 +3,7 @@
 // thesis on the full chart, and the rules check a buy opens first (informs, never blocks).
 import { FILES, type FM } from "../data/store";
 import { journalPath, tickOf, toP } from "../calc/invest";
+import { readPlan } from "../calc/plan";
 import { buyRules, checkState, daysBetween, readThesis, satVsBench, emergencyMinOf, RuleRow, Thesis, vsBench } from "../calc/thesis";
 import { buildAccounts } from "../calc/accounts";
 import { num, parseNum, shortDate, today } from "../format";
@@ -134,18 +135,6 @@ const floatCard = (x: X, tk: string, from: HTMLElement): void => {
     window.setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
 };
 
-// the chart page's THESIS › button at the end of the chart's readout line (owner picked C1, 2026-11-18): opens the card over the
-// chart; a loud dot when the check is due or near; WRITE › with no thesis yet, opening the sheet
-export const thesisButton = (x: X, tk: string) => (parent: HTMLElement): void => {
-    const th = thesisOf(x, tk);
-    const b = h(parent, "button", "zl-th-btn");
-    if (!th) { b.addClass("is-loud"); b.setText(t("thWriteShort").toUpperCase() + " ›"); b.addEventListener("click", (e) => { e.preventDefault(); editThesis(x, tk); }); return; }
-    b.setText(t("thHead").toUpperCase() + " ›");
-    const st = checkState(th.check, today());
-    if (st === "due" || st === "soon") h(b, "i", "zl-th-dot");
-    b.addEventListener("click", (e) => { e.preventDefault(); floatCard(x, tk, b); });
-};
-
 // ---------- the rules check before a buy ----------
 const RULE_K: Record<RuleRow["key"], string> = { thesis: "rkThesis", sell: "rkSell", cap: "rkCap", batch: "rkBatch", emergency: "rkEmergency", limit: "rkLimit", sat: "rkSat" };
 // TRADE on a chart page opens this first; CONTINUE (always allowed) goes on to the trade sheet with the limit price set here
@@ -172,7 +161,7 @@ export const buyCheck = (x: X, tk: string, go: (o: { price?: number; type?: "BUY
     const note = h(c, "div", "zl-field-note");
     const paint = () => {
         const th = thesisOf(x, tk);
-        const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
+        const R = buyRules({ thesis: th, single, cost: p?.cost ?? 0, cap: x.cap, buys: p?.trades.filter((tr) => tr.type === "BUY").length ?? 0, batches: readPlan(store.fm(journalPath(tk)))?.batches.length || undefined, emergency: em ? em.balance : null, emergencyMin: minE, limit, sat });
         meta.setText(t("bcMet", { n: R.met, of: R.rows.length }));
         box.empty();
         for (const r of R.rows) {

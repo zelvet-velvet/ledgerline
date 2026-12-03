@@ -21,20 +21,66 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const rgb = (c: string): number[] | null => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length >= 3 && (p[3] ?? 1) > 0.02 ? p : null; };
 const hex = (p: number[]) => "#" + p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") + (p[3] !== undefined && p[3] < 1 ? Math.round(p[3] * 255).toString(16).padStart(2, "0") : "");
 
-// the theme's colour names as the app shows them now (Vellum's settings hold the same names): nearest within a small distance
-function palette(app: App, host: HTMLElement): [string, number[]][] {
+// the colour names: first the screens' own (`_doc.json`: `colors` and the theme the app shows now, light or dark), then
+// Vellum's settings; a colour is the nearest name within a small distance, its opacity counted (the dim behind a sheet)
+function palette(app: App, host: HTMLElement, doc: Record<string, string>): [string, number[]][] {
     const out: [string, number[]][] = [];
     let colors: Record<string, string> = {};
     try { colors = (app as unknown as { plugins: { plugins: Record<string, { settings?: { colors?: Record<string, string> } }> } }).plugins.plugins.vellum?.settings?.colors ?? {}; } catch { /* */ }
     const probe = host.createDiv(); probe.style.display = "none";
-    for (const [name, css] of Object.entries(colors)) { probe.style.color = ""; probe.style.color = css; const p = rgb(getComputedStyle(probe).color); if (p) out.push([name, p]); }
+    for (const [name, css] of [...Object.entries(doc), ...Object.entries(colors)]) { probe.style.color = ""; probe.style.color = css; const p = rgb(getComputedStyle(probe).color); if (p) out.push([name, p]); }
     probe.remove();
     return out;
 }
 const named = (pal: [string, number[]][], p: number[]) => {
     let best = "", d = 1e9;
-    for (const [n, q] of pal) { const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); if (e < d) { d = e; best = n; } }
-    return d <= 12 && (p[3] ?? 1) >= 0.98 ? best : hex(p);
+    for (const [n, q] of pal) { const e = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs((p[3] ?? 1) - (q[3] ?? 1)) * 255; if (e < d) { d = e; best = n; } }
+    return d <= 12 ? best : hex(p);
+};
+// the screens' colours for the theme on show: the light or dark palette first (its ink is the page's `text`, which turns
+// with the theme, even where a flap colour has the same value), then the shared `colors`
+const docColors = (doc: { colors?: Record<string, string>; themes?: Record<string, Record<string, string>> }): Record<string, string> =>
+    ({ ...(doc.themes?.[document.body.classList.contains("theme-dark") ? "dark" : "light"] ?? {}), ...Object.fromEntries(Object.entries(doc.colors ?? {}).filter(([k]) => !(k in (doc.themes?.dark ?? {})))) });
+
+// a flow Vellum can hold: a box (or a button) laid out as one flex row of words and sprites only (a button with its icon
+// and label, a chip, a segment): a `row` with the box's look and the page's own spacing, so it stays centred or in line
+// however wide Vellum draws the words. Each part of it is its own item.
+const FLOW_MAIN: Record<string, string> = { center: "center", "flex-end": "end", end: "end", right: "end", "space-between": "between" };
+const FLOW_CROSS: Record<string, string> = { "flex-end": "end", end: "end", "flex-start": "start", start: "start" };
+const flowParts = (n: HTMLElement, boxed: boolean): (Node & ChildNode)[] | null => {
+    const cs = getComputedStyle(n);
+    const flex = /flex/.test(cs.display) && !cs.flexDirection.startsWith("column");
+    // a block holding one line of words (an outlined button like THESIS ›): the line keeps the box's text alignment
+    const fs = parseFloat(cs.fontSize) || 14, inner = n.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const centred = boxed && !flex && /block|grid/.test(cs.display) && inner < fs * 2.2;
+    if (!flex && !centred) return null;
+    const parts = Array.from(n.childNodes).filter((c) => c.nodeType === 3 ? !!(c.textContent ?? "").trim() : c instanceof SVGElement ? !!c.dataset.px : c instanceof HTMLElement && getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+    if (!parts.length || parts.length > 4) return null;
+    // only words and sprites: a part that is a box of its own, or holds more than words, keeps the usual walk
+    for (const c of parts) {
+        if (c.nodeType === 3 || c instanceof SVGElement) continue;
+        const e = c as HTMLElement, ecs = getComputedStyle(e);
+        if (e.children.length) return null;
+        // an empty mark beside the words (a chart line's colour in its chip) is a swatch in the row; a box with words is not
+        if ((rgb(ecs.backgroundColor) || (parseFloat(ecs.borderTopWidth) || 0) > 0) && (e.textContent ?? "").trim()) return null;
+    }
+    // with no box of its own, only a line of two or more parts is a flow (a label and its value, TODAY and the date)
+    if (!boxed && parts.length < 2) return null;
+    return centred && parts.length > 1 ? null : parts;
+};
+// a stack: two or three lines one under another, each only words (or a line of words and sprites), with no box of its own
+const stackParts = (n: HTMLElement): HTMLElement[] | null => {
+    if (Array.from(n.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? "").trim())) return null;
+    const kids = (Array.from(n.children) as HTMLElement[]).filter((c) => getComputedStyle(c).display !== "none" && (c.offsetWidth > 0 || c.offsetHeight > 0));
+    if (kids.length < 2 || kids.length > 3) return null;
+    for (const c of kids) {
+        const ccs = getComputedStyle(c);
+        if (rgb(ccs.backgroundColor) || (parseFloat(ccs.borderTopWidth) || 0) > 0 || c instanceof SVGElement || c.tagName === "CANVAS" || c.tagName === "INPUT") return null;
+        if (c.children.length && !flowParts(c, true)) return null;
+        if (!(c.textContent ?? "").trim()) return null;
+    }
+    for (let i = 1; i < kids.length; i++) if (kids[i].getBoundingClientRect().top < kids[i - 1].getBoundingClientRect().bottom - 2) return null;
+    return kids;
 };
 
 function block(el: HTMLElement, name: string, kind: string, origin: { x: number; y: number }, k: number, pal: [string, number[]][], view: DOMRect, shallow = false, under?: number): Record<string, unknown> | null {
@@ -45,6 +91,34 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
     // a text at the same place with the same words goes in once (a split-flap card holds its digit in each half and on the
     // turning leaf; a chart is two canvases on top of each other; a field and its placeholder layer)
     const addText = (t: Item) => { if (!items.some((o) => o.type === "text" && o.v === t.v && Math.abs(Number(o.dx) - Number(t.dx)) < 3 && Math.abs(Number(o.dy) - Number(t.dy)) < 3)) items.push(t); };
+    // where an element's own words are drawn (not its box)
+    const glyphs = (e: HTMLElement): DOMRect | null => {
+        const tn = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && (c.textContent ?? "").trim());
+        if (!tn.length) return null;
+        const rg = document.createRange(); rg.setStart(tn[0], 0); rg.setEnd(tn[tn.length - 1], (tn[tn.length - 1].textContent ?? "").length);
+        const gr = rg.getBoundingClientRect(); return gr.width > 0 ? gr : null;
+    };
+    // a text item from an element's words in its own style (no position): used inside rows and stacks
+    const textOf = (host: HTMLElement, raw: string, scope: HTMLElement): Item => {
+        const tcs = getComputedStyle(host);
+        let words = tcs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
+        // a line cut with "…" in the app is cut the same here, and takes the room left in its row
+        const cut = tcs.textOverflow === "ellipsis" && host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0;
+        if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / host.scrollWidth) - 1)).trimEnd() + "…";
+        const t: Item = { type: "text", v: scope.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), size: r1(parseFloat(tcs.fontSize) * k) };
+        const wt = Number(tcs.fontWeight); if (wt && wt !== 400) t.wt = wt;
+        if (/anton/i.test(tcs.fontFamily)) t.font = "display";
+        const col = rgb(tcs.color); if (col) { const nm = named(pal, col); if (nm !== "text") t.color = nm; }
+        const ls = parseFloat(tcs.letterSpacing); if (ls) t.ls = r1(ls / parseFloat(tcs.fontSize) * 100) / 100;
+        if (cut && host !== scope) t.w = "fill";
+        // the app's line height (a big value is drawn at 1, not Vellum's default): its box is as tall as in the app, so a
+        // value hung from the bottom of its cell never reaches up into the label over it
+        const tlh = parseFloat(tcs.lineHeight); if (tlh) t.lh = r1(tlh / parseFloat(tcs.fontSize));
+        // words that run onto two lines or more in the app (by the words, not their box) keep their width: Vellum wraps them there
+        const gl = glyphs(host), lh = parseFloat(tcs.lineHeight) || parseFloat(tcs.fontSize) * 1.2;
+        if (gl && gl.height > lh * 1.5) t.w = Math.round(gl.width * k);
+        return t;
+    };
     const walk = (n: HTMLElement) => {
         const cs = getComputedStyle(n);
         if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.05) return;
@@ -67,6 +141,78 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
         }
         const fill = rgb(cs.backgroundColor), sw = all4 ? sides.Top!.w : 0, stroke = all4 ? sides.Top!.c : null;
         const drawn = n instanceof SVGElement || n.tagName === "CANVAS" || n.tagName === "IMG";
+        // a split-flap card (ui/flap.ts: two halves and the turning leaf, each holding the character): one row in the card's
+        // colour with its character centred in it, as Vellum draws a tile
+        if (n !== el && n.matches(".t[data-ch]") && n.closest(".zl-flap")) {
+            const half = n.querySelector<HTMLElement>(":scope > .st"), u = half?.querySelector<HTMLElement>("u");
+            const hcs = half ? getComputedStyle(half) : cs, ucs = u ? getComputedStyle(u) : hcs, bg = rgb(hcs.backgroundColor), col = rgb(ucs.color);
+            const ch = (u?.textContent ?? n.dataset.ch ?? "").trim();
+            const t: Item = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? ch : mask(ch), size: r1(parseFloat(ucs.fontSize) * k) };
+            if (/anton/i.test(ucs.fontFamily)) t.font = "display";
+            if (col) t.color = named(pal, col);
+            const card: Item = { type: "row", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), main: "center", cross: "center", items: ch ? [t] : [] };
+            if (bg) card.fill = named(pal, bg);
+            const rad = parseFloat(hcs.borderTopLeftRadius) || 0; if (rad) card.r = Math.round(rad * k);
+            items.push(card);
+            return;
+        }
+        // a button, chip or segment: one row with the box's look, its words and sprites in it (flowParts above)
+        const button = n.tagName === "BUTTON" || n.getAttribute("role") === "button";
+        // (also a line of a sprite and its words with no box: the sprite stays in line with them)
+        const sprite = Array.from(n.children).some((c) => c instanceof SVGElement && !!c.dataset.px);
+        const parts = n !== el && !drawn && !(n instanceof HTMLInputElement) ? flowParts(n, !!(fill || stroke || button || sprite)) : null;
+        // one flow (a row of words, sprites, swatches) as a Vellum row with the element's own look and spacing; placed by the caller
+        const rowOf = (fe: HTMLElement, fparts: (Node & ChildNode)[]): Item => {
+            const fcs = getComputedStyle(fe), fr = fe.getBoundingClientRect();
+            const ffill = rgb(fcs.backgroundColor), fsw = parseFloat(fcs.borderTopWidth) || 0, fstroke = fsw ? rgb(fcs.borderTopColor) : null;
+            const flow: Item = { type: "row", w: Math.round(fr.width * k), h: Math.round(fr.height * k), main: FLOW_MAIN[fcs.justifyContent] ?? FLOW_MAIN[fcs.textAlign] ?? "start", cross: FLOW_CROSS[fcs.alignItems] ?? "center", items: [] };
+            const gap = parseFloat(fcs.columnGap) || 0; if (gap) flow.gap = r1(gap * k);
+            const pad = parseFloat(fcs.paddingLeft) || 0; if (pad && flow.main !== "center") flow.pad = r1(pad * k);
+            if (ffill) flow.fill = named(pal, ffill);
+            if (fstroke) { flow.stroke = named(pal, fstroke); flow.sw = r1(fsw * k); }
+            const rad = parseFloat(fcs.borderTopLeftRadius) || 0; if (rad) flow.r = Math.round(Math.min(rad, fr.height / 2, fr.width / 2) * k);
+            for (const c of fparts) {
+                if (c instanceof SVGElement) {
+                    const ir = c.getBoundingClientRect(), ics = getComputedStyle(c), col = rgb(ics.color), flip = /^matrix\(-/.test(ics.transform), p = c.dataset.px!;
+                    (flow.items as Item[]).push({ type: "icon", name: `zlpx-${p === "back" && flip ? "go" : p}`, size: Math.round(Math.max(ir.width, ir.height) * k), color: col ? named(pal, col) : "text" });
+                    continue;
+                }
+                const host = c.nodeType === 3 ? fe : c as HTMLElement, tcs = getComputedStyle(host);
+                if (c.nodeType !== 3 && !(c.textContent ?? "").trim()) {
+                    // a swatch: its colour from its fill, else its top line (a dashed or solid rule)
+                    const sr = host.getBoundingClientRect(), sc = rgb(tcs.backgroundColor) ?? rgb(tcs.borderTopColor);
+                    const swt: Item = { type: "rect", w: Math.max(1, Math.round(sr.width * k)), h: Math.max(1, Math.round(sr.height * k)) };
+                    if (sc) swt.fill = named(pal, sc);
+                    (flow.items as Item[]).push(swt);
+                    continue;
+                }
+                (flow.items as Item[]).push(textOf(host, (c.textContent ?? "").replace(/\s+/g, " ").trim(), fe));
+            }
+            return flow;
+        };
+        if (parts) { items.push({ ...rowOf(n, parts), ...at(r) }); return; }
+        // a stack of two or three lines with no box (a label over its value, a tile's name, number and date): a group, its top
+        // line hanging from the top and its last from the bottom, each on the side it keeps in the app (left, centre, right),
+        // so a big value never rides up into its label when Vellum's line height differs
+        const lines = n !== el && !drawn && !fill && !stroke ? stackParts(n) : null;
+        if (lines) {
+            const g: Item = { type: "group", ...at(r), w: Math.round(r.width * k), h: Math.round(r.height * k), items: [] };
+            lines.forEach((c, i) => {
+                const cr = c.getBoundingClientRect(), fp = flowParts(c, true);
+                const it: Item = c.children.length && fp ? rowOf(c, fp) : textOf(c, (c.textContent ?? "").replace(/\s+/g, " ").trim(), c);
+                const ccs = getComputedStyle(c), inner = c.children.length ? cr : glyphs(c) ?? cr;
+                const mid = Math.abs((inner.left + inner.right) / 2 - (r.left + r.right) / 2) < 2 && inner.width < r.width - 4;
+                const right = !mid && (Math.abs(inner.right - r.right) < 3 || /^(right|end)$/.test(ccs.textAlign)) && inner.left > r.left + 3;
+                const h2 = mid ? "" : right ? "r" : "l", last = i === lines.length - 1 && lines.length > 1;
+                it.g = (last ? "b" : "t") + h2;
+                it.dx = mid ? 0 : Math.round((right ? r.right - inner.right : inner.left - r.left) * k);
+                it.dy = Math.round((last ? r.bottom - cr.bottom : cr.top - r.top) * k);
+                if (it.type === "row") { it.w = Math.round(cr.width * k); if (mid) it.dx = 0; }
+                (g.items as Item[]).push(it);
+            });
+            items.push(g);
+            return;
+        }
         // an app sprite: Vellum draws it by name (Ledgerline registers each as the icon "zlpx-<name>"); the back sprite turned
         // round is the › at the end of a row (zlpx-go)
         const px = n instanceof SVGElement ? n.dataset.px : undefined;
@@ -83,9 +229,10 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
             const what = !big ? "icon" : n.closest("[class*='board'], [class*='flip'], [class*='dot']") ? "board" : "chart";
             if (drawn && !fill && !stroke) { if (big) { s.stroke = "dim"; s.sw = 1; s.op = 60; } else { s.fill = "dim"; s.op = 30; s.r = 2; } s.note = what; }
             const rad = parseFloat(cs.borderTopLeftRadius) || 0; if (rad) s.r = Math.round(Math.min(rad, r.height / 2, r.width / 2) * k);
-            shapes.push(s);
-            // a drawing Vellum cannot hold (the flip-dot board, a chart): a box with its name in the middle
-            if (drawn && big) addText({ type: "text", v: what.toUpperCase(), g: "tl", dx: Math.round((r.left - bx + r.width / 2) * k) - 24, dy: Math.round((r.top - by + r.height / 2) * k) - 8, size: 12, wt: 600, ls: 0.1, color: "dim" });
+            // a drawing Vellum cannot hold (the flip-dot board, a chart): a box with its name centred in it
+            // (a chart is two canvases on top of each other: one placeholder)
+            if (drawn && big) { if (!shapes.some((o) => o.type === "row" && o.dx === s.dx && o.dy === s.dy && o.w === s.w && o.h === s.h)) shapes.push({ ...s, type: "row", main: "center", cross: "center", items: [{ type: "text", v: what.toUpperCase(), size: 12, wt: 600, ls: 0.1, color: "dim" }] }); }
+            else shapes.push(s);
         }
         if (drawn) return;
         // a field: what is typed in it, else its placeholder, dim (a text input window, the search bar)
@@ -115,11 +262,16 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
             if (cs.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / n.scrollWidth) - 1)).trimEnd() + "…";
             // a number pad's keys are labels, not your numbers: they keep their digits
             const t: Item = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), ...at(tr), size: r1(size) };
+            // right-aligned words (a price, a value, a total at a column's edge) hang from the right, so a column of them
+            // keeps one edge however wide Vellum draws each
+            if (/^(right|end)$/.test(cs.textAlign) || /^(end|flex-end|right|self-end)$/.test(cs.justifySelf)) { t.g = "tr"; t.dx = Math.max(0, Math.round((br.right - tr.right) * k)); }
             const wt = Number(cs.fontWeight); if (wt && wt !== 400) t.wt = wt;
             if (/anton/i.test(cs.fontFamily)) t.font = "display";
             if (col) { const c = named(pal, col); if (c !== "text") t.color = c; }
             const ls = parseFloat(cs.letterSpacing); if (ls) t.ls = r1(ls / parseFloat(cs.fontSize) * 100) / 100;
             const lh = parseFloat(cs.lineHeight); if (lh) t.lh = r1(lh / parseFloat(cs.fontSize));
+            // words that wrap onto more lines in the app keep their width, so Vellum wraps them at the same place
+            if (tr.height > (lh || parseFloat(cs.fontSize) * 1.2) * 1.5) t.w = Math.round((r.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) * k);
             addText(t);
         }
         for (const c of Array.from(n.children)) walk(c as HTMLElement);
@@ -132,22 +284,23 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
         // a turned phone: the tabs stand in a column down the side
         const tr = tabs[0].getBoundingClientRect(), down = tabs.length > 1 && tabs[1].getBoundingClientRect().top > tr.bottom - 1;
         const last = tabs[tabs.length - 1].getBoundingClientRect();
-        row = { id: "tabs", type: down ? "col" : "row", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
+        row = { id: "tabs", type: "group", ...at(tr), w: Math.round((down ? tr.width : br.width) * k), h: Math.round((down ? last.bottom - tr.top : tr.height) * k), items: tabs.map((b) => {
             const tab = b.dataset.tab ?? "tab", ic = b.querySelector<SVGElement>("svg"), lb = b.querySelector<HTMLElement>(".zl-tab-l");
             const ir = ic?.getBoundingClientRect(), icol = ic ? rgb(getComputedStyle(ic).color) : null, lcol = lb ? rgb(getComputedStyle(lb).color) : null;
             const col: Item[] = [];
             if (ic && ir) col.push({ id: `tab-${tab}-ic`, type: "icon", name: `zlpx-${ic.dataset.px ?? tab}`, size: Math.round(ir.width * k), color: icol ? named(pal, icol) : "dim" });
             if (lb) col.push({ id: `tab-${tab}-l`, type: "text", v: (lb.textContent ?? "").toUpperCase(), size: r1(parseFloat(getComputedStyle(lb).fontSize) * k), color: lcol ? named(pal, lcol) : "dim" });
             const bb = b.getBoundingClientRect();
-            return { id: `tab-${tab}`, type: "col", w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
+            return { id: `tab-${tab}`, type: "col", g: "tl", dx: Math.round((bb.left - tr.left) * k), dy: Math.round((bb.top - tr.top) * k), w: r1(bb.width * k), h: r1(bb.height * k), main: "center", cross: "center", gap: r1((parseFloat(getComputedStyle(b).rowGap) || 0) * k), items: col };
         }) };
     }
     const all = [...shapes, ...items].slice(0, 160);
-    all.forEach((it, i) => { it.id = `${(name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b")}${i}`; });
+    const pre = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 6) || "b";
+    all.forEach((it, i) => { it.id = `${pre}${i}`; (it.items as Item[] | undefined)?.forEach((c, j) => { c.id = `${pre}${i}-${j}`; }); });
     if (row) all.push(row);
     const ecs = getComputedStyle(el), ef = rgb(ecs.backgroundColor);
     if (ef && Number(ecs.opacity) < 1) ef[3] = (ef[3] ?? 1) * Number(ecs.opacity);   // a dim drawn faint by its opacity
-    if (ef) all.unshift({ id: "bg" + Math.round(by), type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
+    if (ef) all.unshift({ id: `${pre}-bg`, type: "rect", g: "tl", dx: 0, dy: 0, w: "fill", h: "fill", fill: named(pal, ef) });
     return { id: (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "b") + "-" + Math.round(by), name, kind, x: Math.round((bx - origin.x) * k), y: Math.round((by - origin.y) * k), w: Math.round(br.width * k), h: Math.round((Math.min(br.bottom, view.bottom) - by) * k), items: all };
 }
 
@@ -161,6 +314,10 @@ const pageText = (p: Record<string, unknown> & { blocks: unknown[]; land?: unkno
 const fileName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Screen";
 
 export async function capture(app: App, shot: Shot): Promise<string | null> {
+    // the screens' colours (read first: nothing on the page may move between the measuring below)
+    const docFile = app.vault.getAbstractFileByPath(`${SCREENS}/_doc.json`);
+    let docCols: Record<string, string> = {};
+    if (docFile instanceof TFile) { try { docCols = docColors(JSON.parse(await app.vault.read(docFile))); } catch { /* none */ } }
     // a page still coming in (its groups rise and fade in) is measured as it ends: in a window in the background the
     // moves never run, so the groups would be caught at opacity 0 (a loop, e.g. a loading light, cannot finish: skipped)
     for (const l of [shot.appEl, ...(shot.layers ?? [])]) for (const a of l.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* endless */ } }
@@ -185,12 +342,17 @@ export async function capture(app: App, shot: Shot): Promise<string | null> {
     // one inset in from the left edge)
     const origin = !Platform.isMobile ? { x: ar.left, y: ar.top - TOP / k } : emu ? (land ? { x: ar.left - TOP, y: ar.top } : { x: 0, y: ar.top - TOP }) : { x: 0, y: Math.max(0, ar.top - safe) };
     const view = new DOMRect(ar.left, ar.top, ar.width, Platform.isMobile ? Math.min(ar.height, H) : Math.min(ar.height, (H - TOP) / k));
-    const pal = palette(app, shot.appEl);
+    const pal = palette(app, shot.appEl, docCols);
     // the page's parts stop at the dock's top (the dock floats over the page's last rows); the dock, the tab bar and
     // anything over the page (a sheet: from its Dim on) are drawn whole
     const dockEl = shot.parts.find(([nm]) => nm === "Dock")?.[2], dockTop = dockEl && dockEl.offsetHeight ? dockEl.getBoundingClientRect().top : undefined;
     const dimAt = shot.parts.findIndex(([nm]) => nm === "Dim");
     const blocks = shot.parts.map(([name, kind, el, shallow], i) => block(el, name, kind, origin, k, pal, view, shallow, name === "Dock" || name === "Tab bar" || (dimAt >= 0 && i >= dimAt) ? undefined : dockTop)).filter((b): b is Record<string, unknown> => !!b);
+    // ids are unique in the screen (Vellum: references and marks point at them): a block or item whose id is taken (two
+    // blocks of the same name, a sheet's and its pad's title) gets its block's number added
+    const seen = new Set<string>();
+    const uniq = (o: Record<string, unknown>, bi: number) => { let id = String(o.id); if (seen.has(id)) { id = `${id}-${bi}`; let n = 2; while (seen.has(id)) id = `${o.id}-${bi}-${n++}`; o.id = id; } seen.add(id); for (const c of (o.items as Record<string, unknown>[] | undefined) ?? []) uniq(c, bi); };
+    blocks.forEach((bl, bi) => uniq(bl, bi));
     const page: Record<string, unknown> & { blocks: unknown[]; land?: unknown[] } = { id: shot.id, name: mask(shot.name), ...(shot.parent ? { parent: shot.parent } : {}), ...(shot.link ? { link: mask(shot.link) } : {}), note: `Captured from the app ${new Date().toISOString().slice(0, 10)}${Platform.isMobile ? " on the phone" : ""}.`, blocks };
     // the file: this screen's own (by its id), else a new one by its name; _doc.json keeps the device and the order
     const v = app.vault;

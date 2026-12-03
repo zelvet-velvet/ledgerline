@@ -76,6 +76,8 @@ export class Flow {
         const name = SECTORS.find(([c]) => c === code)?.[1];
         return name ? { code, name } : null;
     }
+    // the list of sectors is not here yet (first use): a listed stock will most likely have one
+    sectorPending(symbol: string): boolean { return !this.ind && /^(?!00)\d{4}\.TW$/.test(symbol); }
     private async loadInd(): Promise<void> {
         this.busy.add("ind");
         try {
