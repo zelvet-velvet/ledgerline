@@ -14352,7 +14352,7 @@ var DEVICES = [["iphone-12-pro-max", 428, 926], ["iphone-16-pro-max", 440, 956],
 var TOP3 = 47;
 var mask = (s2) => {
   let i = 0;
-  return s2.replace(/\b20\d\d\b|\d/g, (d) => d.length > 1 ? d : String((Number(d) * 7 + 3 + i++) % 10));
+  return s2.replace(/\b20\d\d\b|\d/g, (d) => d.length > 1 || d === "0" ? d : String((Number(d) * 7 + 3 + i++) % 9 + 1));
 };
 var r1 = (v) => Math.round(v * 10) / 10;
 var rgb = (c) => {
@@ -14444,12 +14444,18 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
   const textOf = (host, raw, scope) => {
     const tcs = getComputedStyle(host);
     let words = tcs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
-    const cut = tcs.textOverflow === "ellipsis" && host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0;
-    if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / host.scrollWidth) - 1)).trimEnd() + "\u2026";
+    const wr = document.createRange();
+    wr.selectNodeContents(host);
+    const textW = wr.getBoundingClientRect().width;
+    const cut = tcs.textOverflow === "ellipsis" && host.clientWidth > 0 && textW > host.clientWidth + 1;
+    if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / textW) - 1)).trimEnd() + "\u2026";
     const t2 = { type: "text", v: scope.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), size: r1(parseFloat(tcs.fontSize) * k) };
     const wt = Number(tcs.fontWeight);
     if (wt && wt !== 400) t2.wt = wt;
     if (/anton/i.test(tcs.fontFamily)) t2.font = "display";
+    else if (/silkscreen/i.test(tcs.fontFamily)) t2.font = '"ZL Silkscreen", monospace';
+    const gw = glyphs(host)?.width ?? 0, bw = host.getBoundingClientRect().width;
+    if (!cut && host !== scope && /^(start|left)$/.test(tcs.textAlign) && gw > 0 && bw - gw > 6 && getComputedStyle(host.parentElement ?? host).display.includes("flex")) t2.w = Math.round(bw * k);
     const col = rgb(tcs.color);
     if (col) {
       const nm = named(pal, col);
@@ -14626,7 +14632,8 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
         if (gr.width > 0 && Math.abs(gr.left - left) > 2) tr = gr;
       }
       let words = cs.textTransform === "uppercase" ? own.toUpperCase() : own;
-      if (cs.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / n.scrollWidth) - 1)).trimEnd() + "\u2026";
+      const ww = glyphs(n)?.width ?? 0;
+      if (cs.textOverflow === "ellipsis" && n.clientWidth > 0 && ww > n.clientWidth + 1) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / ww) - 1)).trimEnd() + "\u2026";
       const t2 = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), ...at(tr), size: r1(size) };
       if (/^(right|end)$/.test(cs.textAlign) || /^(end|flex-end|right|self-end)$/.test(cs.justifySelf)) {
         t2.g = "tr";
@@ -14635,6 +14642,7 @@ function block(el2, name, kind, origin, k, pal, view, shallow = false, under) {
       const wt = Number(cs.fontWeight);
       if (wt && wt !== 400) t2.wt = wt;
       if (/anton/i.test(cs.fontFamily)) t2.font = "display";
+      else if (/silkscreen/i.test(cs.fontFamily)) t2.font = '"ZL Silkscreen", monospace';
       if (col) {
         const c = named(pal, col);
         if (c !== "text") t2.color = c;
