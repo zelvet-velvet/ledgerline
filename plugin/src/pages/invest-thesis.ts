@@ -35,6 +35,7 @@ export const editThesis = (x: X, tk: string, then?: () => void): void => {
         title: t("thTitle"), subtitle: tk, submitText: t("save"),
         fields: [
             { key: "why", label: t("thWhy"), type: "text", value: th?.why ?? "", required: true, placeholder: t("thWhyPh") },
+            { key: "expect", label: t("thExpect"), type: "text", value: th?.expect ?? "", required: false, placeholder: t("thExpectPh"), note: () => t("thExpectNote") },
             { key: "check", label: t("thCheck"), type: "date", value: th?.check || "", required: false, note: () => t("thCheckNote") },
             { key: "hold", label: t("thHold"), type: "text", value: th?.hold ?? "", required: false, placeholder: t("thHoldPh") },
             { key: "sell", label: t("thSell"), type: "text", value: th?.sell ?? "", required: false, placeholder: t("thSellPh") },
@@ -43,7 +44,7 @@ export const editThesis = (x: X, tk: string, then?: () => void): void => {
             await store.update(journalPath(tk), (f) => {
                 f.ticker = tk;
                 const old = (f.thesis ?? {}) as FM;
-                f.thesis = { why: v.why.trim(), check: v.check || "", hold: (v.hold ?? "").trim(), sell: (v.sell ?? "").trim(), since: old.since || today() };
+                f.thesis = { why: v.why.trim(), expect: (v.expect ?? "").trim(), check: v.check || "", hold: (v.hold ?? "").trim(), sell: (v.sell ?? "").trim(), since: old.since || today() };
             });
             then?.();
         },
@@ -60,7 +61,7 @@ const answer = async (x: X, tk: string, th: Thesis, held: boolean) => {
 };
 
 // the THESIS card above the tiles; with none written, one loud line opens the sheet
-export const thesisCard = (x: X, parent: HTMLElement, tk: string): void => {
+export const thesisCard = (x: X, parent: HTMLElement, tk: string, o: { head?: string } = {}): void => {
     const th = thesisOf(x, tk);
     const g = h(parent, "div", "zl-c-group zl-thesis");
     if (!th) {
@@ -72,11 +73,14 @@ export const thesisCard = (x: X, parent: HTMLElement, tk: string): void => {
         return;
     }
     const head = h(g, "button", "zl-sec");
-    h(head, "span", "", t("thHead").toUpperCase());
+    h(head, "span", "", (o.head ?? t("thHead")).toUpperCase());
     const go = h(head, "span", "zl-sec-go", t("thEdit").toUpperCase()); sprite(go, "back");
     head.addEventListener("click", (e) => { e.preventDefault(); editThesis(x, tk); });
     const row = (k: string, cls = "") => { const r = h(g, "div", "zl-th-row " + cls); h(r, "span", "zl-th-k", k); return h(r, "span", "zl-th-v"); };
     row(t("thWhy")).setText(th.why);
+    // EXPECT (#30): what should happen and by when; empty = loud, the rules check counts the thesis as not written
+    const ex = row(t("thExpect"), th.expect ? "" : "is-missing");
+    ex.setText(th.expect || t("thExpectNone"));
     const st = checkState(th.check, today());
     if (st === "due") {
         const r = h(g, "div", "zl-th-row is-due");

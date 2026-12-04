@@ -559,6 +559,7 @@ export class LedgerView extends ItemView {
                 if (a.pressed !== undefined) b.setAttribute("aria-pressed", String(a.pressed));
                 if (a.icon) { if (hasSprite(a.icon)) sprite(b, a.icon); else icon(b, a.icon); }
                 if (a.text) h(b, "span", "", a.text);
+                if (a.count) h(b, "span", "zl-btn-n", String(Math.min(99, a.count)));
                 b.addEventListener("click", (ev) => { ev.preventDefault(); this.plugin.debug.note(`action ${a.label}`); a.onTap(); });
             }
             if (first && this.router.tab === "log") {   // settings only on Log's first page (owner, 2026-11-03)

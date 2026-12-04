@@ -13,7 +13,8 @@ import { confirmSheet, Field, FormSheet, numText } from "../ui/sheet";
 import type { PageDef, PageOut } from "./index";
 import { PLAN_KEY, qty, X, liveBadge, flowTickers, guessCur, warnText } from "./invest-shared";
 import { home } from "./invest-home";
-import { mixPage, rulesPage } from "./invest-mix";
+import { editCap, mixPage, rulesPage } from "./invest-mix";
+import { capsPage, planPage, scorePage, thesesPage } from "./invest-plan";
 import { assetPage, tradesPage, tickerPage, journalPage } from "./invest-ticker";
 import { notesPage } from "./invest-notes";
 import { holdingsPage } from "./invest-holdings";
@@ -313,6 +314,10 @@ export const investPage: PageDef = {
             if (key.startsWith("revenue:")) return revenuePage(x, key.slice(8));
             if (key === "alerts") return alertsPage(x);
             if (key === "zones") return zonesPage(x);
+            if (key === "plan") return planPage(x);
+            if (key === "theses") return thesesPage(x);
+            if (key === "caps") return capsPage(x, () => editCap(x));
+            if (key === "score") return scorePage(x);
             if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
             if (key.startsWith("flows:")) return flowsPage(ctx, key.slice(6), flowCodes(ctx, [...flowTickers(P), key.slice(6).split(":")[0]]), (tk) => buy(tk));
             if (key.startsWith("trades:")) { const p = P.positions.find((q) => q.ticker === key.slice(7)); if (p) return tradesPage(x, p); }

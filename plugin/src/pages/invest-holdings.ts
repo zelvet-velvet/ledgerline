@@ -3,7 +3,9 @@ import { Position } from "../calc/invest";
 import { num, today } from "../format";
 import { t } from "../i18n";
 import { h, page } from "../ui";
-import { summary } from "../ui/c";
+import { figures, summary } from "../ui/c";
+import { scoreOf } from "./invest-plan";
+import { BENCH } from "./invest-thesis";
 import type { PageOut } from "./index";
 import { signed, pctS, qty, X, findAct, Chg, chgEl, todayOf, atNow, lastOf, limitCls } from "./invest-shared";
 
@@ -15,6 +17,9 @@ export const holdingsPage = (x: X): PageOut => {
     const el = page(title);
     el.addClass("zl-c-list");
     summary(el, { label: t("iWorth"), value: num(P.value), items: [[t("iCost"), num(P.cost)], [t("iPL"), signed(P.pl), P.pl < 0], [t("iRealized"), signed(P.realized), P.realized < 0]] });
+    // VS 0050 › the Score page (#32): every single-stock trade against the same money in 0050
+    const sc = scoreOf(x).all;
+    figures(h(el, "div", "zl-c-group"), [{ icon: "percent", k: t("scLink", { b: BENCH }), s: t("scLinkS"), v: sc ? pctS(sc.pct) : "-", hot: !!sc && sc.diff < 0, onTap: () => ctx.push({ key: "score", title: t("scTitle") }) }]);
     const g = h(el, "div", "zl-c-group");
     hrows(x, g, P.positions);
     return { title, el, actions: [findAct(x, el)], fab: { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(undefined, el) } };

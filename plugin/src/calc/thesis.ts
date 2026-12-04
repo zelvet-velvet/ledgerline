@@ -4,17 +4,18 @@ import { dateStr } from "../format";
 
 // Long-term tools (owner picked 2026-11-10, Vellum screens "Invest · chart page with thesis" and "rules check before a buy").
 // A thesis lives in the ticker's note (Invest/<ticker>.md, beside its journal and chart settings):
-//   thesis: { why, check: YYYY-MM-DD, hold: what must be true on that day, sell: when you would sell, since: watched since }
+//   thesis: { why, expect: what you expect and by when (#30), check: YYYY-MM-DD, hold: what must be true on that day,
+//             sell: when you would sell, since: watched since }
 // The rules it checks (each one set in Investment Config): write the thesis, the expected outcome and the reason to sell first; a
 // cap on the cost held in one single stock (`single_stock_cap`; ETFs and bonds free); buy in 2–3 batches; an emergency fund
 // first (`emergency_min`, or the emergency account's target); limit orders, no chasing; single stocks against 0050. The check
 // informs, never blocks.
-export interface Thesis { why: string; check: string; hold: string; sell: string; since: string }
+export interface Thesis { why: string; expect: string; check: string; hold: string; sell: string; since: string }
 const s = (v: unknown) => String(v ?? "").trim();
 export const readThesis = (fm: FM | null): Thesis | null => {
     const x = fm?.thesis as FM | undefined;
     if (!x || typeof x !== "object") return null;
-    const th = { why: s(x.why), check: dateStr(x.check, ""), hold: s(x.hold), sell: s(x.sell), since: dateStr(x.since, "") };
+    const th = { why: s(x.why), expect: s(x.expect), check: dateStr(x.check, ""), hold: s(x.hold), sell: s(x.sell), since: dateStr(x.since, "") };
     return th.why || th.sell || th.check ? th : null;
 };
 
@@ -63,7 +64,7 @@ export interface BuyIn {
 export const buyRules = (x: BuyIn): { rows: RuleRow[]; met: number } => {
     const of = x.batches ?? 3, n = x.buys + 1;
     const rows: RuleRow[] = [
-        { key: "thesis", met: !!x.thesis?.why && !!x.thesis.check },
+        { key: "thesis", met: !!x.thesis?.why && !!x.thesis.expect && !!x.thesis.check },   // #30: no expected outcome, no thesis
         { key: "sell", met: !!x.thesis?.sell },
         x.single ? { key: "cap", met: x.cap - x.cost > 0, left: x.cap - x.cost } : { key: "cap", met: true },
         x.single ? { key: "batch", met: n <= of, n, of, per: Math.round(x.cap / of / 100) * 100 } : { key: "batch", met: true, n, of },

@@ -11,7 +11,9 @@ import { figures, sec, segment } from "../ui/c";
 import { sprite } from "../ui/pixel";
 import type { PageOut } from "./index";
 import { alignChg, chgEl, chgOf, lastOf, openKey, pctS, qty, todayOf, X } from "./invest-shared";
-import { planPrice } from "./invest-notes";
+import { editBatchPlan, planPrice } from "./invest-notes";
+import { themesOf } from "./invest-plan";
+import { themeOf } from "../calc/caps";
 import { dragRow } from "./invest-watch";
 
 type Tab = "sat" | "tw" | "us";
@@ -51,6 +53,8 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     const l2 = h(b, "span", "zl-zn-l");
     h(l2, "span", `zl-zn-tag is-${zone.kind}`, tagOf(zone));
     if (z.draft) h(l2, "span", "zl-zn-tag is-draft", t("znDraft").toUpperCase());
+    const tm = themeOf(themesOf(x), tk);   // #31: a themed ticker's cap is the theme's
+    if (tm) h(l2, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
     const m = multiple(z, last);
     h(l2, "span", "zl-zn-m", m === null ? " " : `${m.toFixed(1)}x`);
     h(l2, "span", "zl-zn-pm");
@@ -101,6 +105,10 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
         h(e, "span", "", t("znHold", { n: qty(p.shares), c: planPrice(p.avgP) }));
         h(e, "b", rp === null ? "" : rp < 0 ? "is-hot" : "is-up", rp === null ? "-" : pctS(rp));
     }
+    // EDIT PLAN: the batch plan's sheet, right here (owner, 2026-12-04, Vellum "Zones · option edit on the card")
+    const ep = h(bd, "button", "zl-zn-rb zl-zn-edit", t("znEditPlan").toUpperCase());
+    sprite(ep, "back", "zl-px zl-zn-go");
+    ep.addEventListener("click", (e) => { e.preventDefault(); editBatchPlan(x, tk); });
     if (z.next) { const e = h(bd, "div", "zl-zn-next"); h(e, "span", "", t("znNext").toUpperCase()); h(e, "span", "", z.next); }
     // the basis and the sell rule (the thesis's), folded; NOTES › to change them
     const rb = h(bd, "button", "zl-zn-rb", t("znRules").toUpperCase());
@@ -164,14 +172,14 @@ export const zonesPage = (x: X): PageOut => {
     ord.addEventListener("click", (e) => { e.preventDefault(); if (pf.sort !== "mine" || cards.length < 2) return; ORDER = !ORDER; sync(); });
     if (!cards.length) figures(box, [{ k: t("znEmpty"), s: t("znEmptyS"), v: "-", dim: true }]);
 
-    const list = (head: string, tks: string[], s: string, key: (tk: string) => { key: string; title: string }) => {
+    const list = (head: string, tks: string[], s: string, key: (tk: string) => { key: string; title: string }, tap?: (tk: string) => void) => {
         if (!tks.length) return;
         const g = h(el, "div", "zl-c-group");
         sec(g, `${head} · ${tks.length}`.toUpperCase());
-        figures(g, tks.map((tk) => ({ icon: "eye", k: tk, s: [search.nameOf(tk), s].filter(Boolean).join(" \u00b7 "), v: lastOf(x, tk), onTap: () => ctx.push(key(tk)) })));
+        figures(g, tks.map((tk) => ({ icon: "eye", k: tk, s: [search.nameOf(tk), s].filter(Boolean).join(" \u00b7 "), v: lastOf(x, tk), onTap: () => (tap ? tap(tk) : ctx.push(key(tk))) })));
     };
     list(t("znEtfs"), mine.filter(isEtf), t("znEtfsS"), (tk) => openKey(x, tk));
-    list(t("znNone"), mine.filter((tk) => !rows.has(tk) && !isEtf(tk)), t("znNoneS"), (tk) => ({ key: "notes:" + tk, title: t("nTitle") }));
+    list(t("znNone"), mine.filter((tk) => !rows.has(tk) && !isEtf(tk)), t("znNoneS"), (tk) => ({ key: "", title: tk }), (tk) => editBatchPlan(x, tk));
     const how = h(el, "div", "zl-c-group"), hb = h(how, "button", "zl-zn-rb", t("znHow").toUpperCase());
     sprite(hb, "back", "zl-px zl-zn-go");
     const ht = h(how, "div", "zl-field-note zl-zn-how" + (HOW ? " is-on" : ""), t("znHowS"));
