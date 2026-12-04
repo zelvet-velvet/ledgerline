@@ -36,7 +36,7 @@ const tagOf = (z: Zone): string => (z.kind === "batch" ? t("znBatch", { n: z.n }
 interface Row { tk: string; z: ZonePlan; last: number | null; zone: Zone }
 
 const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
-    const { tk, z, last, zone } = r, P = prefs(x), pr = x.ctx.plugin.prices, p = x.P.positions.find((q) => q.ticker === tk);
+    const { tk, z, last, zone } = r, P = prefs(x), p = x.P.positions.find((q) => q.ticker === tk);
     const c = h(parent, "div", "zl-zn" + (P.open[tk] ? " is-open" : "") + (RULES.has(tk) ? " is-rules" : ""));
     c.dataset.k = tk;
     const hd = h(c, "div", "zl-zn-h");
@@ -73,12 +73,11 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
     h(an, "span", "zl-zn-as", t("znBought", { n: s.bought, of: s.rows.length }));
 
-    // the ladder: B3 loud, lighter up to batch 1, grey under the cap, fainter above it; dots = the last 12 day closes
-    const past = (pr.series(tk, "D")?.bars.c ?? []).slice(-12), held = !!p && p.shares > 0;
-    const L = ladder(z, last, held ? p.avgP : null, past), ld = h(bd, "div", "zl-zn-ld");
+    // the ladder: B3 loud, lighter up to batch 1, grey under the cap, fainter above it (owner, 2026-12-04: no dots for the last closes, they read as noise)
+    const held = !!p && p.shares > 0;
+    const L = ladder(z, last, held ? p.avgP : null), ld = h(bd, "div", "zl-zn-ld");
     const put = (cls: string, left: number, text?: string) => { const e = h(ld, "span", cls, text); e.style.left = `${left}%`; return e; };
     for (const g of L.segs) { const e = put(`zl-zn-sg is-${g.k}${g.n ? ` is-${z.batches.length - g.n}` : ""}`, g.from); e.style.width = `${Math.round((g.to - g.from) * 10) / 10}%`; }
-    for (let i = 0; i < 12; i++) put("zl-zn-dot" + (i < L.dots.length ? "" : " is-off"), L.dots[i] ?? 0);   // always 12, so a price update keeps the page's shape
     const far = L.cost !== null && (L.now === null || Math.abs(L.cost - L.now) > 30);
     put("zl-zn-cl" + (L.cost === null ? " is-off" : ""), L.cost ?? 0);
     const ct = put("zl-zn-t is-cost" + (far ? "" : " is-off"), L.cost ?? 0); h(ct, "small", "", t("znCost").toUpperCase()); h(ct, "span", "", held ? planPrice(p.avgP) : "");

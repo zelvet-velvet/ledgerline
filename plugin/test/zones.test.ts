@@ -28,17 +28,16 @@ test("zones: multiple, distance, the next batch", () => {
     assert.equal(Math.round(s.next!.away!), -5);
 });
 test("zones: the ladder keeps its order, leaves out what is far off", () => {
-    const z = readZone(fm)!, l = ladder(z, 10400, 9800, [10300, 10500, 50000]);
+    const z = readZone(fm)!, l = ladder(z, 10400, 9800);
     assert.equal(l.segs.map((s) => s.k + s.n).join(), "b3,b2,b1,under0,over0");
     l.segs.forEach((s, i) => { assert.ok(s.to >= s.from); if (i) assert.equal(s.from, l.segs[i - 1].to); });
     assert.equal(l.segs[4].to, 100);
     assert.deepEqual(l.keys.map((k) => k.k), ["B3", "B2", "B1", "CAP"]);
-    assert.equal(l.dots.length, 2);
     assert.ok(l.cost !== null && l.now !== null && l.cost < l.now);
-    assert.equal(ladder(z, 10400, 100, []).cost, null);   // a cost far off the plan
-    assert.equal(ladder(z, 90000, null, []).now, 100);
-    assert.equal(ladder(z, null, null, []).now, null);
-    assert.deepEqual(ladder({ ...z, cap: null }, 10400, null, []).segs.map((s) => s.k), ["b", "b", "b", "under"]);
+    assert.equal(ladder(z, 10400, 100).cost, null);   // a cost far off the plan
+    assert.equal(ladder(z, 90000, null).now, 100);
+    assert.equal(ladder(z, null, null).now, null);
+    assert.deepEqual(ladder({ ...z, cap: null }, 10400, null).segs.map((s) => s.k), ["b", "b", "b", "under"]);
 });
 test("zones: sorts", () => {
     const o = { order: ["C", "A"], near: (t: string) => ({ A: 5, B: -3 } as Record<string, number>)[t] ?? null, today: (t: string) => ({ B: 1, C: 2 } as Record<string, number>)[t] ?? null };

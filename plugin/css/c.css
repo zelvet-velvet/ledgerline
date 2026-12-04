@@ -1537,7 +1537,6 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-zn-ld { position: relative; height: 58px; } .zl-zn-ld > span { position: absolute; } .zl-zn-ld > .is-off { visibility: hidden; }
 .zl-zn-sg { top: 26px; height: 12px; background: var(--zl-dim); border-right: 2px solid var(--zl-bg); box-sizing: border-box; }
 .zl-zn-sg.is-b { background: var(--zl-loud); } .zl-zn-sg.is-b.is-1 { opacity: .7; } .zl-zn-sg.is-b.is-2 { opacity: .4; } .zl-zn-sg.is-over { opacity: .45; border-right: 0; }
-.zl-zn-dot { top: 30px; width: 4px; height: 4px; margin-left: -2px; background: var(--zl-text); opacity: .35; }
 .zl-zn-cl { top: 23px; height: 18px; border-left: 1px dashed var(--zl-text); }
 .zl-zn-nl { top: 24px; width: 2px; height: 14px; margin-left: -1px; background: var(--zl-text); }
 .zl-zn-nl::before { content: ""; position: absolute; left: -5px; top: -8px; border: 6px solid transparent; border-top: 8px solid var(--zl-text); border-bottom: 0; }

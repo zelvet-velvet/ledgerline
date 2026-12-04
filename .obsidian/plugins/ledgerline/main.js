@@ -10788,11 +10788,11 @@ var zoneOf = (z, last) => {
 var multiple = (z, p) => z.basis && p ? Math.round(p / z.basis.value * 10) / 10 : null;
 var fromNow = (p, last) => last && last > 0 ? (p - last) / last * 100 : null;
 var zoneState = (z, buys, last) => planState(z, buys, last);
-var ladder = (z, last, cost, past) => {
+var ladder = (z, last, cost) => {
   const low = z.batches[z.batches.length - 1], top = Math.max(z.cap ?? 0, z.batches[0]);
   const span = Math.max(top - low, top * 0.04), near = (v) => v >= low - span && v <= top + span;
-  const dots = past.filter((v) => v > 0 && near(v)), c = cost && near(cost) ? cost : null;
-  const all = [low, top, ...dots, ...c ? [c] : [], ...last ? [Math.min(Math.max(last, low - span), top + span)] : []];
+  const c = cost && near(cost) ? cost : null;
+  const all = [low, top, ...c ? [c] : [], ...last ? [Math.min(Math.max(last, low - span), top + span)] : []];
   const a = Math.min(...all) - span * 0.12, b = Math.max(...all) + span * 0.12;
   const at = (v) => Math.round(Math.min(100, Math.max(0, (v - a) / (b - a) * 100)) * 10) / 10;
   const segs = [];
@@ -10810,7 +10810,7 @@ var ladder = (z, last, cost, past) => {
   segs.push({ from, to: 100, k: z.cap ? "over" : "under", n: 0 });
   const keys = [];
   for (const k of [...z.batches.map((v, i) => ({ k: `B${i + 1}`, at: at(v) })).reverse(), ...z.cap ? [{ k: "CAP", at: at(z.cap) }] : []]) if (!keys.length || k.at - keys[keys.length - 1].at >= 7) keys.push(k);
-  return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null, dots: dots.map(at) };
+  return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null };
 };
 var sortZones = (tks, by, o) => {
   if (by === "az") return [...tks].sort((a, b) => a.localeCompare(b));
@@ -11008,7 +11008,7 @@ var keep2 = (x) => x.ctx.app.saveLocalStorage(KEY3, PREFS);
 var one = (n) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
 var tagOf = (z) => (z.kind === "batch" ? t("znBatch", { n: z.n }) : t(z.kind === "under" ? "znUnder" : z.kind === "over" ? "znOver" : z.kind === "wait" ? "znWait" : "znNoPrice")).toUpperCase();
 var card = (x, parent, r) => {
-  const { tk, z, last, zone } = r, P = prefs(x), pr = x.ctx.plugin.prices, p = x.P.positions.find((q) => q.ticker === tk);
+  const { tk, z, last, zone } = r, P = prefs(x), p = x.P.positions.find((q) => q.ticker === tk);
   const c = h(parent, "div", "zl-zn" + (P.open[tk] ? " is-open" : "") + (RULES.has(tk) ? " is-rules" : ""));
   c.dataset.k = tk;
   const hd = h(c, "div", "zl-zn-h");
@@ -11041,8 +11041,8 @@ var card = (x, parent, r) => {
   const an = h(bd, "div", "zl-zn-a" + (at ? " is-at" : ""));
   h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
   h(an, "span", "zl-zn-as", t("znBought", { n: s2.bought, of: s2.rows.length }));
-  const past = (pr.series(tk, "D")?.bars.c ?? []).slice(-12), held = !!p && p.shares > 0;
-  const L2 = ladder(z, last, held ? p.avgP : null, past), ld = h(bd, "div", "zl-zn-ld");
+  const held = !!p && p.shares > 0;
+  const L2 = ladder(z, last, held ? p.avgP : null), ld = h(bd, "div", "zl-zn-ld");
   const put = (cls, left, text2) => {
     const e = h(ld, "span", cls, text2);
     e.style.left = `${left}%`;
@@ -11052,7 +11052,6 @@ var card = (x, parent, r) => {
     const e = put(`zl-zn-sg is-${g2.k}${g2.n ? ` is-${z.batches.length - g2.n}` : ""}`, g2.from);
     e.style.width = `${Math.round((g2.to - g2.from) * 10) / 10}%`;
   }
-  for (let i = 0; i < 12; i++) put("zl-zn-dot" + (i < L2.dots.length ? "" : " is-off"), L2.dots[i] ?? 0);
   const far = L2.cost !== null && (L2.now === null || Math.abs(L2.cost - L2.now) > 30);
   put("zl-zn-cl" + (L2.cost === null ? " is-off" : ""), L2.cost ?? 0);
   const ct = put("zl-zn-t is-cost" + (far ? "" : " is-off"), L2.cost ?? 0);
