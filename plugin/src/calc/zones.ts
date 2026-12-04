@@ -39,14 +39,14 @@ export const fromNow = (p: number, last: number | null): number | null => (last 
 // the batches as bought (the n-th buy fills batch n, as on NOTES) and the next one to buy
 export const zoneState = (z: ZonePlan, buys: { p: number; date: string }[], last: number | null): PlanState => planState(z, buys, last);
 
-// the ladder: each part as % of its width. Its scale covers the plan and the price; a cost or a past price far off the plan is
+// the ladder: each part as % of its width. Its scale covers the plan and the price; a cost far off the plan is
 // left out (a wide scale would squeeze the bands), a price far off sits at the edge.
-export interface Ladder { segs: { from: number; to: number; k: "b" | "under" | "over"; n: number }[]; keys: { k: string; at: number }[]; now: number | null; cost: number | null; dots: number[] }
-export const ladder = (z: ZonePlan, last: number | null, cost: number | null, past: number[]): Ladder => {
+export interface Ladder { segs: { from: number; to: number; k: "b" | "under" | "over"; n: number }[]; keys: { k: string; at: number }[]; now: number | null; cost: number | null }
+export const ladder = (z: ZonePlan, last: number | null, cost: number | null): Ladder => {
     const low = z.batches[z.batches.length - 1], top = Math.max(z.cap ?? 0, z.batches[0]);
     const span = Math.max(top - low, top * 0.04), near = (v: number) => v >= low - span && v <= top + span;
-    const dots = past.filter((v) => v > 0 && near(v)), c = cost && near(cost) ? cost : null;
-    const all = [low, top, ...dots, ...(c ? [c] : []), ...(last ? [Math.min(Math.max(last, low - span), top + span)] : [])];
+    const c = cost && near(cost) ? cost : null;
+    const all = [low, top, ...(c ? [c] : []), ...(last ? [Math.min(Math.max(last, low - span), top + span)] : [])];
     const a = Math.min(...all) - span * 0.12, b = Math.max(...all) + span * 0.12;
     const at = (v: number) => Math.round(Math.min(100, Math.max(0, ((v - a) / (b - a)) * 100)) * 10) / 10;
     const segs: Ladder["segs"] = [];
@@ -57,7 +57,7 @@ export const ladder = (z: ZonePlan, last: number | null, cost: number | null, pa
     // a label too close to the one before it is left out
     const keys: Ladder["keys"] = [];
     for (const k of [...z.batches.map((v, i) => ({ k: `B${i + 1}`, at: at(v) })).reverse(), ...(z.cap ? [{ k: "CAP", at: at(z.cap) }] : [])]) if (!keys.length || k.at - keys[keys.length - 1].at >= 7) keys.push(k);
-    return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null, dots: dots.map(at) };
+    return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null };
 };
 
 // the page's order, kept per device: MINE (dragged; a new ticker comes last), NEAR batch 1 (cheapest against it first), TODAY
