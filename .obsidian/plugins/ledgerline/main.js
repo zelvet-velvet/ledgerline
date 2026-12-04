@@ -14164,6 +14164,7 @@ var LedgerView = class extends import_obsidian17.ItemView {
     e.out.el.dataset.page = key;
     e.out.el.toggleClass("zl-invest", this.router.tab === "invest");
     const cur = this.scrollEl.firstElementChild;
+    if (same && live) this.probeScroll(key);
     if (same && live && !restoreScroll && /^invest\/(holdings|watch|zones)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
       const short2 = cur.hasClass("is-short");
       cur.removeClass("is-short");
@@ -14213,6 +14214,26 @@ var LedgerView = class extends import_obsidian17.ItemView {
       this.firstShown = true;
       this.plugin.debug.note(`first page shown ${key}`);
     }
+  }
+  // D9 (owner, 2026-12-04): on the phone a list at the very bottom moves up one row on a live price, not seen in desktop
+  // Chromium. With the debug log on, a live redraw writes the scroller's top / height / room before and after, then each
+  // change in the next 1.5 s (pixels only, no amounts).
+  probeScroll(key) {
+    if (!this.plugin.settings.debugLog) return;
+    const s2 = this.scrollEl, at = () => `top ${Math.round(s2.scrollTop)} h ${s2.scrollHeight} room ${s2.clientHeight}`;
+    const t0 = performance.now(), out = [`live ${key} before: ${at()}`];
+    queueMicrotask(() => out.push(`after mount: ${at()}`));
+    let last = "";
+    const step = () => {
+      const now = at();
+      if (now !== last) {
+        out.push(`+${Math.round(performance.now() - t0)}ms ${now}`);
+        last = now;
+      }
+      if (performance.now() - t0 < 1500) window.requestAnimationFrame(step);
+      else this.plugin.debug.note(out.join(" | "));
+    };
+    window.requestAnimationFrame(step);
   }
   // A one-screen page must never scroll (Design Rules, Room). Phones differ by a few px, so after it is drawn: if it is taller
   // than the room, tighten its spacing one step at a time (gaps, then row padding) until it fits; only past the last step does
