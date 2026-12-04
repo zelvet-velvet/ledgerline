@@ -3,6 +3,9 @@ monthly_plan: 22000
 rebalance_threshold: 5
 single_stock_cap: 40%
 emergency_min: 20000
+themes:
+  - name: AI server
+    tickers: ["2382", "2308"]
 fx_fallback:
   USD: 32
 allocation:

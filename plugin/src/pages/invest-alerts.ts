@@ -55,12 +55,19 @@ export const alertSheet = (x: X, a?: PriceAlert, preset?: string): void => {
     }).open();
 };
 
+// the bell on Invest home: how many sent alerts the Alerts page has not shown yet (their keys, kept on the device)
+const SEEN = "ledgerline-alerts-seen";
+export const newAlerts = (x: X): number => {
+    const seen = new Set((x.ctx.app.loadLocalStorage(SEEN) as string[] | null) ?? []);
+    return x.ctx.plugin.alerts.read().sent.filter((s) => !seen.has(s.key)).length;
+};
 export const alertsPage = (x: X): PageOut => {
     const { alerts, prices } = x.ctx.plugin;
     const title = t("alTitle");
     const el = page(title);
     el.addClass("zl-c-list");
     const A = alerts.read(), day = today();
+    x.ctx.app.saveLocalStorage(SEEN, A.sent.map((s) => s.key));   // shown now: the bell goes quiet
     if (!HELD || HELD.day !== day || !document.querySelector('[data-page="invest/alerts"]')) HELD = { day, a: alerts.arrived(day) };
     const held = HELD.a;
     // ALL · PRICES · DATES, and whether pushes go out (a topic in Config/Alerts.md)

@@ -1,17 +1,17 @@
-// The ticker's notes (#25, owner picked Vellum "Ticker notes" mock C, 2026-12-01): one screen behind the chart page's JOURNAL
-// tile with the thesis (the THESIS card: why, next check, sell if, vs 0050, DID IT HOLD? on its day), the batch plan (three
-// batch prices and a cap as a ruled strip: each batch bought, with its price, or how far the last price is from it) and the
-// journal, newest first, with ALL › to the whole list. Kept in Invest/<ticker>.md: `thesis`, `plan`, `journal`.
+// The ticker's notes (#25, owner picked Vellum "Ticker notes" mock C, 2026-12-01; in tabs since 2026-12-04): the page behind
+// the chart page's JOURNAL tile. Kept in Invest/<ticker>.md: `thesis`, `plan` (the batch plan, edited from Zones), `journal`,
+// and the note's own body (research). The batch plan's sheet and state live here, shared with Zones.
 import { journalPath, toP } from "../calc/invest";
 import { planFm, planState, readPlan, type Plan } from "../calc/plan";
 import { parseNum, shortDate } from "../format";
 import { t } from "../i18n";
 import { h, page } from "../ui";
-import { figures, sec, tileGrid } from "../ui/c";
+import { figures, sec, segment } from "../ui/c";
 import { FormSheet } from "../ui/sheet";
 import type { PageOut } from "./index";
-import { pctS, tickerBadge, X } from "./invest-shared";
+import { tickerBadge, X } from "./invest-shared";
 import { thesisCard } from "./invest-thesis";
+import { research } from "./invest-plan";
 
 export const planOf = (x: X, tk: string): Plan | null => readPlan(x.ctx.plugin.store.fm(journalPath(tk)));
 // a price as the plan shows it: whole when it is whole (1,000), else with its cents (95.50)
@@ -39,38 +39,39 @@ export const editBatchPlan = (x: X, tk: string): void => {
     }).open();
 };
 
+// NOTES in three tabs (owner, 2026-12-04, Vellum "Ticker notes · tabs"): THESIS (the card, EXPECT under WHY, then the checks
+// it went through), RESEARCH (the note's body by its headings, #33) and JOURNAL (the whole journal, newest first). The dock's
+// main button is the tab's own: EDIT THESIS, OPEN NOTE, ADD THOUGHT. The batch plan is edited on Zones (EDIT PLAN on a card).
+type NTab = "thesis" | "research" | "journal";
+let NTAB: NTab = "thesis";
+const CHECK = /^Check (.+?): it (held|did not hold)\.\s*(.*)$/;
 export const notesPage = (x: X, tk: string): PageOut => {
     const { ctx } = x;
     const el = page(t("nTitle"));
-    el.addClass("zl-c-stack");
-    // the thesis: the shared THESIS card (EDIT opens its sheet; with none written, one loud line to write it)
-    thesisCard(x, el, tk);
-    // the batch plan: a ruled strip of the batches and the cap, the bars under it filled for each batch bought
-    const pg = h(el, "div", "zl-c-group zl-tstrip zl-pn");
-    sec(pg, t("pnHead").toUpperCase(), () => editBatchPlan(x, tk), t("thEdit").toUpperCase());
-    const now = planNow(x, tk);
-    if (!now || !now.plan.batches.length) {
-        figures(pg, [{ icon: "plus", k: t("pnSet").toUpperCase(), v: "", onTap: () => editBatchPlan(x, tk) }]);
-    } else {
-        const { plan, s } = now, edit = () => editBatchPlan(x, tk);
-        tileGrid(pg, [
-            ...s.rows.map((r) => ({
-                k: t("pnBatch", { n: r.n }), v: planPrice(r.at), dim: !r.bought && r !== s.next, onTap: edit,
-                s: r.bought ? t("pnBought", { p: planPrice(r.bought.p) }) : r.away !== null ? t("pnAway", { p: pctS(r.away) }) : t("pnNotYet"),
-            })),
-            ...(plan.cap ? [{ k: t("pnCap"), v: planPrice(plan.cap), hot: s.over === true, onTap: edit, s: s.over === null ? "" : t(s.over ? "pnOver" : "pnUnder") }] : []),
-        ]);
-        const bars = h(pg, "div", "zl-pn-bars");
-        s.rows.forEach((r) => h(bars, "i", r.bought ? "is-on" : ""));
-    }
-    // the journal, newest first: what fits on the screen, ALL › for the whole list (and the note itself)
+    el.addClass("zl-c-list", "zl-nt");
     const js = [...x.journal(tk)].sort((a, b) => b.date.localeCompare(a.date) || b.index - a.index);
-    const jg = h(el, "div", "zl-c-group zl-pn-jr");
-    sec(jg, t("nJournal", { n: js.length }).toUpperCase(), () => ctx.push({ key: "journal:" + tk, title: t("iJournal") }), t("nAll").toUpperCase());
-    figures(jg, js.length ? js.slice(0, 4).map((j) => ({ icon: j.trade ? "invest" : "list", k: j.date ? shortDate(j.date).toUpperCase() : t("noDate").toUpperCase(), s: j.why, v: "" }))
-        : [{ k: t("iJournalNone").toUpperCase(), v: "-", dim: true }]);
-    // too tall for the screen: the oldest journal lines go first (ALL › keeps them one tap away)
-    const trim = (): boolean => { const rows = jg.querySelectorAll(".zl-fig"); if (rows.length < 2) return false; rows[rows.length - 1].remove(); return true; };
+    const top = h(el, "div", "zl-c-group zl-nt-tabs");
+    segment(top, ([["thesis", t("thHead")], ["research", t("rsHead")], ["journal", t("nJournal", { n: js.length })]] as [NTab, string][]).map(([k, l]): [NTab, string] => [k, l.toUpperCase()]), NTAB, (k) => { if (NTAB === k) return; NTAB = k; ctx.redraw(); }, { wide: true });
+    let fab;
+    if (NTAB === "thesis") {
+        thesisCard(x, el, tk);
+        // the checks it went through: each DID IT HOLD? answer (kept in the journal), newest first
+        const cs = js.map((j) => ({ j, m: CHECK.exec(j.why) })).filter((q) => q.m);
+        if (cs.length) {
+            const g = h(el, "div", "zl-c-group");
+            sec(g, t("ntChecks", { n: cs.length }).toUpperCase());
+            figures(g, cs.map(({ j, m }) => ({ icon: m![2] === "held" ? "check" : "close", k: m![3] || m![1], s: shortDate(j.date).toUpperCase(), v: (m![2] === "held" ? t("ntHeld") : t("ntNotHeld")).toUpperCase(), hot: m![2] !== "held" })));
+        }
+        fab = { icon: "receipt", text: t("ntEdit").toUpperCase(), label: t("ntEdit"), onTap: () => x.editThesis(tk) };
+    } else if (NTAB === "research") {
+        research(x, el, tk, { head: false });
+        fab = { icon: "receipt", text: t("rsOpen").toUpperCase(), label: t("rsOpen"), onTap: () => ctx.openNote(journalPath(tk)) };
+    } else {
+        const g = h(el, "div", "zl-c-group");
+        figures(g, js.length ? js.map((j) => ({ icon: j.trade ? "invest" : "list", k: j.date ? shortDate(j.date).toUpperCase() : t("noDate").toUpperCase(), s: j.why, v: "" }))
+            : [{ k: t("iJournalNone").toUpperCase(), v: "-", dim: true }]);
+        fab = { icon: "plus", text: t("iThought").toUpperCase(), label: t("iThought"), onTap: () => x.addThought(tk) };
+    }
     const badge = tickerBadge(x, tk);
-    return { title: t("nTitle"), el, trim, badge: badge ? { ...badge, text: `${tk} · ${badge.text}` } : { text: tk, live: false }, fab: { icon: "plus", text: t("iThought").toUpperCase(), label: t("iThought"), onTap: () => x.addThought(tk) } };
+    return { title: t("nTitle"), el, badge: badge ? { ...badge, text: `${tk} · ${badge.text}` } : { text: tk, live: false }, fab };
 };

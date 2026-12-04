@@ -1701,6 +1701,7 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 /* long-term tools (2026-11-10, Vellum "Invest · chart page with thesis", "rules check before a buy", "monthly revenue", "alerts") */
 .zl-thesis .zl-sec { border-bottom: 2px solid var(--zl-text); padding-bottom: 6px; margin-bottom: 0; }
 .zl-th-row { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--zl-dim); align-items: baseline; }
+.zl-th-row.is-missing .zl-th-v, .zl-th-row.is-missing .zl-th-k { color: var(--zl-loud); }
 .zl-th-k { flex: none; width: 76px; font: 400 10px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); text-transform: uppercase; }
 .zl-th-v { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 400 13px/1.3 var(--zl-ui); color: var(--zl-text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .zl-th-row.is-soon .zl-th-v, .zl-th-row.is-due .zl-th-v { display: flex; -webkit-line-clamp: unset; }
@@ -1869,6 +1870,92 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-app .zl-zn-go { width: 10px; height: 10px; transform: scaleX(-1); }
 .zl-zn-rl, .zl-zn-how { display: none; } .zl-zn.is-rules .zl-zn-rl { display: grid; gap: 6px; } .zl-zn-how.is-on { display: block; margin-top: 8px; }
 .zl-zn-rl p { margin: 0; font: 400 12px/1.45 var(--zl-ui); color: var(--zl-muted); } .zl-zn-rl .zl-zn-rb { margin-top: 10px; }
+/* Invest restructure (#30–#33, Vellum "Invest · option PLAN" and the PLAN screens, owner 2026-12-04) */
+.zl-mlinks.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zl-app .zl-mlinks.is-2 button.zl-mlink { gap: 6px; }
+.zl-mlink-go { width: 10px; height: 10px; transform: scaleX(-1); color: var(--zl-muted); }
+/* the masthead's map and bell, and the bell's count chip on its corner, cut out from the icon by a paper ring */
+.zl-app .zl-acts .zl-btn { position: relative; }
+.zl-app .zl-acts .zl-btn .zl-px { width: 24px; height: 24px; }
+.zl-app .zl-acts .zl-btn.is-loud { color: var(--zl-loud); }
+.zl-btn-n { position: absolute; top: 5px; right: 3px; min-width: 14px; height: 12px; padding: 0 2px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    background: var(--zl-loud); color: var(--zl-paper); box-shadow: 0 0 0 2px var(--zl-paper); font: 400 8px/1 var(--zl-pixel); letter-spacing: 0; }
+/* the marquee's market cells: the market where a ticker sits, its state where the change sits */
+.zl-wmk { flex: none; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; min-width: 64px; padding: 8px 12px; border-right: 1px solid var(--zl-dim); }
+.zl-wmk-m { font: 400 20px/1 var(--zl-disp); letter-spacing: .02em; color: var(--zl-muted); }
+.zl-wmk.is-live .zl-wmk-m { color: var(--zl-text); }
+.zl-wmk-s { display: flex; align-items: center; gap: 4px; font: 700 10px/24px var(--zl-ui); letter-spacing: .04em; color: var(--zl-muted); white-space: nowrap; }
+.zl-wmk.is-live .zl-wmk-s { color: var(--zl-loud); }
+.zl-wmk-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--zl-loud); }
+.zl-app .zl-wm.is-still .zl-wmk:first-child { padding-left: 0; }
+/* Invest home tighter: the index tabs 22 px, the board's lines closer; the chart takes the room */
+.zl-mm .zl-mkt-tabs { margin-top: 0; }
+.zl-mm button.zl-mkt-tab { min-height: 20px; font-size: 10px; }
+.zl-mm .zl-mkt-row { padding: 4px 0 2px; }
+.zl-mm .zl-reads { margin-top: 4px; }
+/* PLAN hub: what needs you, then four square cards 2 × 2 */
+.zl-pl-needs { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 2px solid var(--zl-text); }
+.zl-pl-nh { display: flex; align-items: baseline; gap: 10px; }
+.zl-pl-nn { font: 400 56px/0.9 var(--zl-disp); color: var(--zl-muted); }
+.zl-pl-needs.is-hot .zl-pl-nn { color: var(--zl-loud); }
+.zl-pl-nk { font: 400 12px var(--zl-pixel); letter-spacing: .06em; color: var(--zl-muted); }
+.zl-pl-needs.is-hot .zl-pl-nk { color: var(--zl-text); }
+.zl-pl-nl { display: flex; align-items: center; gap: 8px; font: 400 13px/1.3 var(--zl-ui); color: var(--zl-text); }
+.zl-pl-nl i { flex: none; width: 6px; height: 6px; background: var(--zl-loud); }
+.zl-pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.zl-app button.zl-pl-card { all: unset; box-sizing: border-box; cursor: pointer; aspect-ratio: 1 / 1; min-width: 0; display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--zl-dim); border-top: 2px solid var(--zl-text); color: var(--zl-text); }
+.zl-app button.zl-pl-card:active { background: var(--zl-dim); }
+.zl-pl-k { display: flex; align-items: center; justify-content: space-between; font: 400 11px var(--zl-pixel); letter-spacing: .06em; }
+.zl-pl-go { width: 10px; height: 10px; transform: scaleX(-1); color: var(--zl-muted); }
+.zl-pl-v { margin-top: 10px; font: 400 52px/0.9 var(--zl-disp); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.zl-pl-v.is-long { font-size: 40px; }
+.zl-pl-card.is-hot .zl-pl-v, .zl-pl-card.is-hot .zl-pl-u { color: var(--zl-loud); }
+.zl-pl-u { margin-top: 6px; font: 400 10px var(--zl-pixel); letter-spacing: .06em; color: var(--zl-muted); }
+.zl-pl-ls { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; font: 400 12px/1.35 var(--zl-ui); color: var(--zl-muted); min-width: 0; }
+.zl-pl-ls span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zl-pl-cells { margin-top: auto; display: flex; gap: 4px; }
+.zl-pl-cells i { width: 10px; height: 10px; background: var(--zl-dim); }
+.zl-pl-cells i.is-hot { background: var(--zl-loud); }
+.zl-pl-cells i.is-on { background: var(--zl-text); }
+.zl-pl-meter { position: relative; height: 6px; background: var(--zl-dim); margin-top: 4px; }
+.zl-pl-meter:first-of-type { margin-top: auto; }
+.zl-pl-meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--zl-text); }
+.zl-pl-meter.is-hot i { background: var(--zl-loud); }
+.zl-pl-meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--zl-text); }
+/* research: the note's headings, one open in place */
+.zl-rs-box { min-height: 44px; }
+.zl-rs-box.is-loading { min-height: 132px; }
+.zl-rs-src { padding: 6px 0; font: 400 10px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); }
+.zl-rs-intro { margin: 0 0 6px; font: 400 13px/1.4 var(--zl-ui); color: var(--zl-muted); }
+.zl-rs-h { border-bottom: 1px solid var(--zl-dim); }
+.zl-app button.zl-rs-hb { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; font: 400 14px var(--zl-ui); color: var(--zl-text); }
+.zl-rs-pm { width: 14px; font: 400 14px var(--zl-pixel); color: var(--zl-muted); }
+.zl-rs-h.is-open .zl-rs-t { font-weight: 700; }
+.zl-rs-md { display: none; margin: 0 0 12px 6px; padding-left: 16px; border-left: 2px solid var(--zl-dim); font: 400 13px/1.6 var(--zl-ui); color: var(--zl-muted); }
+.zl-rs-h.is-open .zl-rs-md { display: block; }
+.zl-rs-md > :first-child { margin-top: 0; } .zl-rs-md > :last-child { margin-bottom: 0; }
+.zl-app button.zl-rs-none { all: unset; cursor: pointer; display: block; padding: 12px 0; font: 400 13px/1.4 var(--zl-ui); color: var(--zl-muted); }
+/* THESES: each ticker's card, its research under it */
+.zl-ths-card { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 2px solid var(--zl-text); }
+.zl-ths-card .zl-thesis { margin: 0; }
+/* CAPS: a theme's card */
+.zl-cp-theme { padding: 10px 0; border-bottom: 1px solid var(--zl-dim); display: flex; flex-direction: column; gap: 6px; }
+.zl-cp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.zl-cp-n { font: 400 20px/1 var(--zl-disp); letter-spacing: .02em; }
+.zl-cp-tks { font: 400 10px var(--zl-pixel); letter-spacing: .04em; color: var(--zl-muted); }
+.zl-cp-bar .zl-bline-bar { width: 100%; height: 10px; }
+.zl-cp-l { display: flex; justify-content: space-between; font: 400 12px var(--zl-ui); color: var(--zl-muted); }
+.zl-cp-l b { font-weight: 700; color: var(--zl-text); } .zl-cp-l b.is-hot { color: var(--zl-loud); }
+.zl-cp-split { font: 400 12px/1.4 var(--zl-ui); color: var(--zl-muted); }
+/* Zones: a theme's tag, EDIT PLAN on the card */
+.zl-zn-tag.is-theme { border-color: var(--zl-dim); color: var(--zl-muted); }
+/* NOTES tabs */
+.zl-nt-tabs { margin-bottom: 0; }
+.zl-fig.is-loud { border-left: 3px solid var(--zl-loud); padding-left: 8px; }
+.zl-page.zl-c-stack.zl-pl { justify-content: flex-start; }
+/* PLAN pages: a count of things broken is loud (on Invest pages a hot split-flap otherwise means a fall) */
+.zl-invest .zl-loudsum .zl-sum-flap.is-hot .zl-flap .t i, .zl-loudsum .zl-sum-flap.is-hot .zl-flap .t i { color: var(--zl-tile-hot); }
+.zl-invest .zl-loudsum .zl-sum-v.is-hot, .zl-loudsum .zl-sum-v.is-hot { color: var(--zl-loud); }
 
 /* ==== Obsidian in Ledgerline's look (Settings › Obsidian in Ledgerline's look, body.zl-skin; owner, 2026-11-04: the settings
    window looked nothing like the plugin). Only variables are set (no layout rules): Obsidian's own, Minimal's, and the vault's

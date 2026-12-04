@@ -5,9 +5,11 @@ import { t } from "../i18n";
 import { h, page } from "../ui";
 import { homeTop, sec } from "../ui/c";
 import { marketCard } from "../ui/market";
-import { calm } from "../ui/pixel";
+import { calm, sprite } from "../ui/pixel";
+import { isTwSym } from "../calc/quotes";
 import type { PageOut } from "./index";
-import { MINUS, signed, pctS, X, liveBadge, findAct, alignChg, chgEl, todayOf, chgOf, lastOf, openKey } from "./invest-shared";
+import { MINUS, signed, pctS, X, liveBadge, findAct, alignChg, chgEl, todayOf, chgOf, lastOf, openKey, mktState } from "./invest-shared";
+import { newAlerts } from "./invest-alerts";
 
 // Invest home, market mode (owner's artifact rounds 1–10, 2026-11-09; Vellum "Invest home · market mode"; built 2026-11-10):
 // the board with what the holdings are worth (today's move beside it in the up / down colour, gain / loss as a split-flap under
@@ -34,19 +36,26 @@ export const home = (x: X): PageOut => {
     marketCard(el, { prices: ctx.plugin.prices, app: ctx.app, cal: () => ctx.plugin.prices.calendar?.cal, chg: (tk) => todayOf(ctx.plugin.prices, tk) });
     watchStrip(x, el);   // always kept: the market card's chart gives up the room (owner, 2026-11-13)
     keepSideways(el);
-    // the links at the foot, one line of four titles, each centred in its button (owner, 2026-11-13, Vellum screen
-    // "Invest home · marquee back"): HOLDINGS | MAP | ALERTS | MIX; no counts, no warnings text (Mix shows them)
-    const lk = h(el, "div", "zl-c-group zl-mlinks");
+    // the links at the foot (owner, 2026-12-04, Vellum "Invest · option PLAN"): HOLDINGS | PLAN, each centred in its half;
+    // PLAN holds ZONES, THESES, MIX and RULES; the map and the alerts are icons in the masthead
+    const lk = h(el, "div", "zl-c-group zl-mlinks is-2");
     const link = (label: string, onTap: () => void) => {
-        const b = h(lk, "button", "zl-mlink", label);
+        const b = h(lk, "button", "zl-mlink");
+        h(b, "span", "", label);
+        sprite(b, "back", "zl-px zl-mlink-go");
         b.addEventListener("click", (e) => { e.preventDefault(); onTap(); });
     };
     link(t("iHoldingsT").toUpperCase(), () => ctx.push({ key: "holdings", title: t("iHoldingsT") }));
-    link(t("fMapLink").toUpperCase(), () => ctx.push({ key: "map", title: t("fMapT") }));
-    link(t("znLink").toUpperCase(), () => ctx.push({ key: "zones", title: t("znTitle") }));
-    link(t("alLink").toUpperCase(), () => ctx.push({ key: "alerts", title: t("alTitle") }));
-    link(t("iMixLink").toUpperCase(), () => ctx.push({ key: "mix", title: t("iMixT") }));
-    return { title, el, fab, actions: [findAct(x, el)], badge: liveBadge(x) };
+    link(t("plLink").toUpperCase(), () => ctx.push({ key: "plan", title: t("plTitle") }));
+    // the masthead's top right (as a ticker page's heart and settings): the market map, then the alerts; the bell is loud with a
+    // count while alerts were sent that the Alerts page has not shown yet
+    const fresh = newAlerts(x);
+    const acts = [
+        { icon: "map", label: t("fMapT"), onTap: () => ctx.push({ key: "map", title: t("fMapT") }) },
+        { icon: "bell", label: t("alTitle"), cls: fresh ? "is-loud" : "", count: fresh || undefined, onTap: () => ctx.push({ key: "alerts", title: t("alTitle") }) },
+        findAct(x, el),
+    ];
+    return { title, el, fab, actions: acts, badge: liveBadge(x) };
 };
 
 // what keeps the board from being whole: "Prices…" while the first quotes are on their way, then the tickers no source
@@ -153,7 +162,21 @@ export const watchStrip = (x: X, el: HTMLElement): HTMLElement => {
     const run = h(vp, "div", "zl-wm-run");
     const loop = tks.length > 3;
     let dragged = false;
-    const copy = (n: number) => tks.forEach((tk) => {
+    // one lane, the tickers by market (owner, 2026-12-04): the Taiwan ones, then the US ones, each group led by a slim market
+    // cell (the market in display type, ink while it trades; under it a loud dot and LIVE, or when it opens next)
+    const pr = ctx.plugin.prices, tw = tks.filter((tk) => isTwSym(pr.symbol(tk))), us = tks.filter((tk) => !isTwSym(pr.symbol(tk)));
+    const groups: ["TW" | "US", string[]][] = ([["TW", tw], ["US", us]] as ["TW" | "US", string[]][]).filter(([, l]) => l.length);
+    const states = new Map(groups.map(([m]) => [m, mktState(x, m)]));
+    const mcell = (m: "TW" | "US", n: number) => {
+        const st = states.get(m)!, c = h(run, "div", "zl-wmk" + (st.live ? " is-live" : ""));
+        c.dataset.k = `mk|${m}|${n}`;
+        if (n) c.setAttribute("aria-hidden", "true");
+        h(c, "span", "zl-wmk-m", m);
+        const s2 = h(c, "span", "zl-wmk-s");
+        if (st.live) h(s2, "i", "zl-wmk-dot");
+        h(s2, "span", "", st.text);
+    };
+    const copy = (n: number) => groups.forEach(([m, l]) => { if (groups.length > 1 || m === "US") mcell(m, n); l.forEach((tk) => {
         const b = h(run, "button", "zl-wcell");
         b.dataset.k = `${tk}|${n}`;
         if (n) b.setAttribute("aria-hidden", "true");
@@ -162,7 +185,7 @@ export const watchStrip = (x: X, el: HTMLElement): HTMLElement => {
         h(top, "span", "zl-wcell-p", lastOf(x, tk));
         chgEl(x, b, chgOf(x, tk), "zl-wcell-c", `WM|${tk}|${n}`);
         b.addEventListener("click", (e) => { e.preventDefault(); if (dragged) return; x.ctx.push(openKey(x, tk)); });
-    });
+    }); });
     copy(0);
     if (loop) copy(1);
     alignChg(x, g);
