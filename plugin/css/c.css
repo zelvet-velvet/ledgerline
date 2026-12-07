@@ -1671,3 +1671,37 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
     .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-zns { margin-top: 0; }
     .zl-app .zl-page.is-pinned:has(> .zl-pin-body > .zl-zns:first-child) > .zl-wtop { margin-bottom: -24px; }
 }
+
+/* a row's value with a small line under it (Fig.vs: "vs 0050"), and a value in up / down (Theses, 2026-12-07) */
+.zl-fig-vb { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; flex: none; }
+.zl-fig-vb > .zl-fig-v { font-size: 22px; }
+.zl-fig-vs { font: 400 12px/1 var(--zl-ui); color: var(--zl-muted); white-space: nowrap; }
+.zl-fig-vs:empty { display: none; }
+.zl-fig-v.is-up { color: var(--zl-up); }
+.zl-fig-v.is-down { color: var(--zl-down); }
+.zl-fig-s.is-hot { color: var(--zl-loud); }
+/* THESES: the tickers with no thesis, 4 across (owner picked "Theses · option rows", 2026-12-07) */
+.zl-ths-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; }
+.zl-app .zl-ths-tile { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0; border: 1px solid var(--zl-line); border-radius: 0; background: none; box-shadow: none; font: 400 20px/1 var(--zl-disp); color: var(--zl-text); }
+.zl-ths-tile .zl-px { width: 10px; height: 10px; color: var(--zl-loud); }
+.zl-app .zl-ths-tile.is-more { color: var(--zl-muted); }
+.zl-app .zl-ths-tile:active { transform: translateY(2px); }
+/* the ticker page's chart controls, quiet (owner picked Vellum "Ticker · option quiet controls", 2026-12-07): words, no frames;
+   the chosen range and view in ink with a 2 px line under, the rest muted; DRAW a dim word. Only on chart pages (.zl-chartg). */
+.zl-chartg .zl-ch-ranges.is-seg { border: 0; border-top: 1px solid var(--zl-line); padding-top: 4px; }
+.zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range { position: relative; color: var(--zl-muted); background: none; padding: 6px 0 7px; }
+.zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range.is-on { background: none; color: var(--zl-ink); }
+.zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range.is-on::after,
+.zl-app .zl-chartg > .zl-ch-dock > .zl-fmode button.zl-fmode-b.is-on::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 70%; max-width: 44px; height: 2px; transform: translateX(-50%); background: var(--zl-ink); }
+.zl-chartg > .zl-ch-dock > .zl-fmode { border: 0; gap: 18px; }
+.zl-app .zl-chartg > .zl-ch-dock > .zl-fmode button.zl-fmode-b { position: relative; padding: 0; color: var(--zl-muted); }
+.zl-app .zl-chartg > .zl-ch-dock > .zl-fmode button.zl-fmode-b + button.zl-fmode-b { border-left: 0; }
+.zl-app .zl-chartg > .zl-ch-dock > .zl-fmode button.zl-fmode-b.is-on { background: none; color: var(--zl-ink); }
+.zl-app .zl-chartg > .zl-ch-dock > .zl-fmode button.zl-fmode-b.is-on::after { width: 100%; max-width: none; }
+.zl-app .zl-chartg > .zl-ch-dock > button.zl-ch-drawb { border: 0; padding: 0 2px; gap: 5px; color: var(--zl-muted); }
+.zl-chartg > .zl-ch-dock > button.zl-ch-drawb .zl-px { width: 10px; height: 10px; }
+/* the tiles strip: one line per value (no wrap), 三大法人 in Plex, NEW as a loud dot (same pick) */
+.zl-tstrip .zl-tgrid:not(.is-span) .zl-tg-v { white-space: nowrap; overflow-wrap: normal; }
+.zl-app .zl-tstrip .zl-tg-k.is-cjk { font: 600 11px/1.3 "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--zl-ui); letter-spacing: 0; }
+.zl-app .zl-tstrip .zl-tg.is-new .zl-tg-k::after { content: ""; left: auto; right: -12px; top: 50%; width: 6px; height: 6px; margin: -3px 0 0; padding: 0; background: var(--zl-loud); border-radius: 50%; }
+.zl-app .zl-tstrip .zl-tg.is-new .zl-tg-k { margin-right: 12px; }

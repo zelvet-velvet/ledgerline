@@ -19,12 +19,14 @@ export const revCode = (x: X, tk: string): string | null => Flows.code(x.ctx.plu
 const statsOf = (x: X, code: string): RevStats | null => revStats(x.ctx.plugin.revenue.get(code));
 
 // the REVENUE tile on a Taiwan stock's chart page: last month against a year before, NEW until the page is opened
+// the tile shows one decimal, so +45.7% stays on one line in a quarter of the row (2026-12-07: +45.73% wrapped its %)
+const pct1 = (n: number) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
 export const revenueTile = (x: X, tk: string) => {
     const code = revCode(x, tk);
     if (!code || /^00\d/.test(code)) return null;   // ETFs report no revenue
     const rv = x.ctx.plugin.revenue;
     rv.ensure(code);
-    const val = () => { const s = statsOf(x, code); return s ? { v: s.yoy === null ? revShort(s.latest.v) : pctS(s.yoy), s: `${monthName(s.latest.ym).toUpperCase()} · ${t("rvYoy")}`, n: s.yoy ?? 0, fresh: seen(x)[code] !== s.latest.ym } : { v: "-", s: "", n: 0, fresh: false }; };
+    const val = () => { const s = statsOf(x, code); return s ? { v: s.yoy === null ? revShort(s.latest.v) : pct1(s.yoy), s: `${monthName(s.latest.ym).toUpperCase()} · ${t("rvYoy")}`, n: s.yoy ?? 0, fresh: seen(x)[code] !== s.latest.ym } : { v: "-", s: "", n: 0, fresh: false }; };
     const v0 = val();
     const paint = (b: HTMLElement) => {
         const v = val();
