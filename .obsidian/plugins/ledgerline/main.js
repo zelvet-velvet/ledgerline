@@ -4438,6 +4438,10 @@ var import_obsidian11 = require("obsidian");
 
 // src/ui/morph.ts
 var STILL_ATTR = "data-zl-still";
+var standOf = () => void 0;
+var setStandOf = (f) => {
+  standOf = f;
+};
 var STAND_IN = /* @__PURE__ */ new WeakMap();
 var onScreen = (el2) => {
   let e = el2;
@@ -4445,9 +4449,10 @@ var onScreen = (el2) => {
   return e;
 };
 var plan = (o, n, ops) => {
-  if (o.hasAttribute(STILL_ATTR)) {
-    ops.push(() => o.replaceWith(n));
-    return true;
+  if (n.hasAttribute(STILL_ATTR)) {
+    const real = standOf(n);
+    if (real && real !== o) ops.push(() => o.replaceWith(real));
+    return !!real;
   }
   if (o.tagName !== n.tagName) return false;
   if (o instanceof HTMLCanvasElement) {
@@ -4510,14 +4515,28 @@ var h = (parent, tag, cls, text2) => {
   parent?.appendChild(e);
   return e;
 };
+var STANDS = /* @__PURE__ */ new WeakMap();
+setStandOf((el2) => STANDS.get(el2));
 var adopt = (parent, el2) => {
   if (el2.isConnected && el2.parentElement !== parent) {
-    const still = el2.cloneNode(true);
-    if (el2 instanceof HTMLCanvasElement && still instanceof HTMLCanvasElement) still.getContext("2d")?.drawImage(el2, 0, 0);
-    still.setAttribute(STILL_ATTR, "");
-    el2.replaceWith(still);
+    const stand = el2.cloneNode(true);
+    if (el2 instanceof HTMLCanvasElement && stand instanceof HTMLCanvasElement) stand.getContext("2d")?.drawImage(el2, 0, 0);
+    stand.setAttribute(STILL_ATTR, "");
+    STANDS.set(stand, el2);
+    parent.appendChild(stand);
+    return;
   }
   parent.appendChild(el2);
+};
+var unstand = (pageEl) => {
+  pageEl.querySelectorAll(`[${STILL_ATTR}]`).forEach((st) => {
+    const real = STANDS.get(st);
+    if (!real) return;
+    const mark = document.createComment("");
+    st.replaceWith(mark);
+    if (real.isConnected) real.replaceWith(st);
+    mark.replaceWith(real);
+  });
 };
 var CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+/g;
 var titleText = (el2, text2) => {
@@ -14759,6 +14778,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
       for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
     }
     if (this.scrollEl.firstElementChild !== e.out.el) {
+      unstand(e.out.el);
       this.scrollEl.replaceChildren(e.out.el);
       this.animateIn(e.out.el);
     }
@@ -15522,7 +15542,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on bb102ec, 2026-12-07T03:01Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on a6a4152, 2026-12-07T03:09Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

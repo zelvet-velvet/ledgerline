@@ -1,6 +1,6 @@
 import { setIcon } from "obsidian";
 import { pixelFor, rowSprite, sprite } from "./pixel";
-import { STILL_ATTR } from "./morph";
+import { STILL_ATTR, setStandOf } from "./morph";
 
 // Small DOM helpers. Text always goes in through textContent (never innerHTML).
 export const h = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement | null, tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -10,17 +10,35 @@ export const h = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement | n
     parent?.appendChild(e);
     return e;
 };
-// a part kept across redraws (a split-flap, a board) moves into the page being built; when it is still on the page on screen,
-// a still copy takes its place there, so that page keeps its shape until the new one replaces it (#19, 2026-11-24: on every
-// live price the old list lost its change flaps, grew shorter, and the browser pulled the scroll up before the redraw)
+// a part kept across redraws (a split-flap, a board) belongs in the page being built; while it is still on the page on screen,
+// that page is not touched: the new page takes a still copy (a stand-in) and the part stays where it is. A live redraw in place
+// (ui/morph.ts) keeps the part and drops the copy; a page swap trades them (unstand, just before the new page goes in), so the
+// page leaving keeps a copy until it is gone. (#19, 2026-11-24: the old page lost its flaps and the scroll was pulled up; D9,
+// 2026-12-07: moving them out of the page on screen while the next one was built pulled a list at the very bottom up one row
+// on the iPhone at each price on a CHG % sort)
+const STANDS = new WeakMap<Element, HTMLElement>();
+setStandOf((el) => STANDS.get(el));
 export const adopt = (parent: HTMLElement, el: HTMLElement): void => {
     if (el.isConnected && el.parentElement !== parent) {
-        const still = el.cloneNode(true) as HTMLElement;
-        if (el instanceof HTMLCanvasElement && still instanceof HTMLCanvasElement) still.getContext("2d")?.drawImage(el, 0, 0);
-        still.setAttribute(STILL_ATTR, "");   // a live redraw in place (ui/morph.ts) puts the kept part back here
-        el.replaceWith(still);
+        const stand = el.cloneNode(true) as HTMLElement;
+        if (el instanceof HTMLCanvasElement && stand instanceof HTMLCanvasElement) stand.getContext("2d")?.drawImage(el, 0, 0);
+        stand.setAttribute(STILL_ATTR, "");
+        STANDS.set(stand, el);
+        parent.appendChild(stand);
+        return;
     }
     parent.appendChild(el);
+};
+// a page about to go in: each stand-in trades places with its part (the part into this page, the copy into the page leaving)
+export const unstand = (pageEl: HTMLElement): void => {
+    pageEl.querySelectorAll<HTMLElement>(`[${STILL_ATTR}]`).forEach((st) => {
+        const real = STANDS.get(st);
+        if (!real) return;
+        const mark = document.createComment("");
+        st.replaceWith(mark);
+        if (real.isConnected) real.replaceWith(st);
+        mark.replaceWith(real);
+    });
 };
 
 // Display titles (Anton has no Chinese): runs of CJK characters go in their own span (zl-cjk), set in a heavy CJK face at
