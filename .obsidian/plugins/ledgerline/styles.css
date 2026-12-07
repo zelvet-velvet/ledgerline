@@ -1967,7 +1967,13 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
     .zl-app .zl-scroll:has(> .zl-page.is-pinned) { overflow-y: hidden; }
     .zl-app .zl-page.zl-c-list.is-pinned { height: 100%; min-height: 0; padding-bottom: 0; box-sizing: border-box; }
     .zl-app .zl-page.is-pinned > .zl-wtop { flex: none; position: relative; }
-    .zl-app .zl-page.is-pinned > .zl-pin-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; padding-bottom: 16px; }
+    /* the scroller spans the room edge to edge, its content padded back in: the scroll bar runs at the screen's edge, off the
+       rows' arrows (owner, 2026-12-07) */
+    .zl-app .zl-page.is-pinned > .zl-pin-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; margin: 0 -16px; padding: 0 16px 16px; }
+    body:not(.is-ios) .zl-app .zl-page.is-pinned > .zl-pin-body { padding-right: 4px; }   /* a desktop scroll bar takes 12 px of room, the iPhone's none */
+    /* Watchlist: the line over the rows is the top's own bottom edge, where the rows' top line was, so it stays put too */
+    .zl-app .zl-page.is-pinned > .zl-wtop:not(.zl-zn-top) { padding-bottom: 10px; border-bottom: 2px solid var(--zl-text); margin-bottom: -20px; }
+    .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-c-group:first-child > .zl-figs:first-child { border-top: 0; }
     .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-zns { margin-top: 0; }
     .zl-app .zl-page.is-pinned:has(> .zl-pin-body > .zl-zns:first-child) > .zl-wtop { margin-bottom: -24px; }
 }
