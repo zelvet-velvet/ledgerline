@@ -51,7 +51,7 @@ var SPR = {
   back: [".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."],
   // settings: two sliders (a pixel gear read as noise at 24 px)
   // after pixelarticons (MIT, Gerrit Halfmann) "sliders" turned on its side (owner, 2026-12-07: horizontal): three tracks, a knob 2 cells wide on each (owner, 2026-12-07: thicker levers), 12 × 12
-  settings: ["............", ".......##...", ".##########.", ".......##...", "............", "...##.......", ".##########.", "...##.......", "............", ".......##...", ".##########.", ".......##..."],
+  settings: ["............", ".......##...", ".##########.", ".......##...", "............", "...##.......", ".##########.", "...##.......", "............", "......##....", ".##########.", "......##...."],
   // the watchlist heart on a ticker's page: 13 × 13, drawn at 26 px (a 9 × 9 heart read as a blob; owner, 2026-12-03)
   heart: [".............", "..###...###..", ".#####.#####.", "#############", "#############", "#############", ".###########.", "..#########..", "...#######...", "....#####....", ".....###.....", "......#......", "............."],
   heartempty: [".............", "..###...###..", ".##.##.##.##.", "##...###...##", "#...........#", "##.........##", ".##.......##.", "..##.....##..", "...##...##...", "....##.##....", ".....###.....", "......#......", "............."],
@@ -15704,7 +15704,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 5f31e2e, 2026-12-07T05:44Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 4365ac0, 2026-12-07T05:45Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
