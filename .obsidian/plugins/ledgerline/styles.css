@@ -1959,6 +1959,19 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-invest .zl-loudsum .zl-sum-flap.is-hot .zl-flap .t i, .zl-loudsum .zl-sum-flap.is-hot .zl-flap .t i { color: var(--zl-tile-hot); }
 .zl-invest .zl-loudsum .zl-sum-v.is-hot, .zl-loudsum .zl-sum-v.is-hot { color: var(--zl-loud); }
 
+/* a list page whose top stays put (ui/c.ts pinTop: Watchlist, Buy zones; owner, 2026-12-07): upright, the page fills the room
+   and only what is under the top scrolls, in its own scroller, so the scroll bar starts under the top. Turned, the top has its
+   own column as before. The rows keep their distance to the top: Watchlist 12 px, Buy zones 4 px tucked under it */
+.zl-page.is-pinned > .zl-pin-body { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+@media (orientation: portrait) {
+    .zl-app .zl-scroll:has(> .zl-page.is-pinned) { overflow-y: hidden; }
+    .zl-app .zl-page.zl-c-list.is-pinned { height: 100%; min-height: 0; padding-bottom: 0; box-sizing: border-box; }
+    .zl-app .zl-page.is-pinned > .zl-wtop { flex: none; position: relative; }
+    .zl-app .zl-page.is-pinned > .zl-pin-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; padding-bottom: 16px; }
+    .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-zns { margin-top: 0; }
+    .zl-app .zl-page.is-pinned:has(> .zl-pin-body > .zl-zns:first-child) > .zl-wtop { margin-bottom: -24px; }
+}
+
 /* ==== Obsidian in Ledgerline's look (Settings › Obsidian in Ledgerline's look, body.zl-skin; owner, 2026-11-04: the settings
    window looked nothing like the plugin). Only variables are set (no layout rules): Obsidian's own, Minimal's, and the vault's
    ze-tokens (its snippets point Obsidian at --ze-*). `.zl-skin.zl-skin` outranks the snippets' body.theme-dark:not(.ze-off).

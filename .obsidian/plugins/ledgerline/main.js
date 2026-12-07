@@ -6833,6 +6833,18 @@ var segment = (parent, items2, on, pick, o = {}) => {
   set(on);
   return { el: el2, set };
 };
+var pinTop = (el2, top) => {
+  const body = document.createElement("div");
+  body.className = "zl-pin-body";
+  let n = top.nextSibling;
+  while (n) {
+    const next = n.nextSibling;
+    body.appendChild(n);
+    n = next;
+  }
+  el2.appendChild(body);
+  el2.addClass("is-pinned");
+};
 
 // src/pages/accounts.ts
 var ACCOUNTS_FILE = "Accounts";
@@ -11537,6 +11549,7 @@ var watchPage = (x) => {
       r.removeClass("zl-in");
       r.addClass("zl-kept");
     });
+    pinTop(el2, top);
   }
   return { title, el: el2, actions: [findAct(x, el2)], fab: { icon: "plus", text: t("iWatchAdd").toUpperCase(), label: t("iWatchAdd"), onTap: () => x.addWatch(el2) } };
 };
@@ -11778,6 +11791,7 @@ var zonesPage = (x) => {
     r.addClass("zl-kept");
   });
   SHOWN_TAB = pf.tab;
+  pinTop(el2, top);
   return { title, el: el2 };
 };
 
@@ -14322,9 +14336,6 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.slideT = 0;
     this.fitRO = null;
     this.firstShown = false;
-    // D9 (owner, 2026-12-04, again 2026-12-07 after d48841b): on the phone a list at the very bottom moves up a little every
-    // 5 s, not seen in desktop Chromium. With the debug log on, a live redraw writes the scroller, the masthead, the dock and
-    // the window before and after, then each change in the next 1.5 s (pixels only, no amounts).
     this.finger = false;
     this.lifted = 0;
     this.lastTop = 0;
@@ -14362,7 +14373,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.topTitleEl = h(this.topEl, "div", "zl-top-title");
     this.actsEl = h(this.topEl, "div", "zl-acts");
     this.scrollEl = h(this.appEl, "div", "zl-scroll");
-    this.registerDomEvent(this.scrollEl, "scroll", () => this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36), { passive: true });
+    this.registerDomEvent(this.scrollEl, "scroll", () => this.topEl.toggleClass("is-scrolled", this.sc().scrollTop > 36), { passive: true, capture: true });
     this.registerDomEvent(this.scrollEl, "touchstart", () => {
       this.finger = true;
     }, { passive: true });
@@ -14371,11 +14382,11 @@ var LedgerView = class extends import_obsidian18.ItemView {
       this.lifted = performance.now();
     }, { passive: true });
     this.registerDomEvent(this.scrollEl, "scroll", () => {
-      const top = this.scrollEl.scrollTop, was = this.lastTop;
+      const top = this.sc().scrollTop, was = this.lastTop;
       this.lastTop = top;
       if (!this.plugin.settings.debugLog || this.finger || performance.now() - this.lifted < 2e3 || top >= was - 0.5) return;
       this.plugin.debug.note(`unasked scroll up ${was.toFixed(1)} -> ${top.toFixed(1)} on ${this.key()}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
-    }, { passive: true });
+    }, { passive: true, capture: true });
     let lastEnd = "";
     this.registerInterval(window.setInterval(() => {
       if (!this.plugin.settings.debugLog || !this.onList() || this.finger) {
@@ -14384,7 +14395,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
       }
       const rows = this.scrollEl.querySelectorAll("[data-k]"), row2 = rows[rows.length - 1];
       if (!row2) return;
-      const sb = this.scrollEl.getBoundingClientRect().bottom, end = `last row ${row2.dataset.k} ends ${Math.round(row2.getBoundingClientRect().bottom - sb)} from the scroller's foot`;
+      const sb = this.sc().getBoundingClientRect().bottom, end = `last row ${row2.dataset.k} ends ${Math.round(row2.getBoundingClientRect().bottom - sb)} from the scroller's foot`;
       if (lastEnd && end !== lastEnd) this.plugin.debug.note(`list moved on ${this.key()}: ${lastEnd} -> ${end}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
       lastEnd = end;
     }, 1e3));
@@ -14555,7 +14566,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.plugin.debug.note(`tab tap ${id} (on ${this.router.tab}, depth ${this.router.depth()})`);
     if (id === this.router.tab) {
       if (this.router.popToRoot()) this.move("pop", () => this.draw());
-      else this.scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+      else this.sc().scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     this.router.setTab(id);
@@ -14564,7 +14575,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
   }
   move(kind, swap) {
     const prev = this.cache.get(this.shown);
-    if (prev) prev.scroll = this.scrollEl.scrollTop;
+    if (prev) prev.scroll = this.sc().scrollTop;
     this.scrollSaved = true;
     this.enter = calm() ? null : kind;
     window.clearTimeout(this.enterT);
@@ -14598,6 +14609,14 @@ var LedgerView = class extends import_obsidian18.ItemView {
     const c = pg.cloneNode(true);
     c.removeClass("zl-enter");
     c.style.transform = `translateY(${-s2.scrollTop}px)`;
+    const pb = pg.querySelector(":scope > .zl-pin-body"), cb = c.querySelector(":scope > .zl-pin-body");
+    if (pb && cb && pb.scrollTop) {
+      const t2 = pb.scrollTop;
+      window.requestAnimationFrame(() => {
+        cb.scrollTop = t2;
+      });
+      cb.scrollTop = t2;
+    }
     const from = pg.querySelectorAll("canvas"), to = c.querySelectorAll("canvas");
     to.forEach((cv, i) => {
       const src = from[i];
@@ -14747,10 +14766,10 @@ var LedgerView = class extends import_obsidian18.ItemView {
   }
   mount(key, e, restoreScroll, live = false) {
     const prev = this.cache.get(this.shown);
-    if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
+    if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.sc().scrollTop;
     this.scrollSaved = false;
     const same = this.shown === key;
-    const keep3 = this.scrollEl.scrollTop;
+    const keep3 = this.sc().scrollTop;
     if (same) {
       const sig = (r) => `${Array.from(r.classList).filter((c) => c !== "zl-in" && c !== "zl-kept").join(" ")}|${r.dataset.k ?? r.querySelector(".zl-fig-k")?.textContent ?? r.textContent}`;
       const had = new Set(Array.from(this.scrollEl.querySelectorAll(".zl-in, .zl-kept"), sig));
@@ -14786,8 +14805,9 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.appEl.toggleClass("is-still", !!e.out.still);
     this.shown = key;
     const to = same && !restoreScroll ? keep3 : e.scroll;
-    if (Math.abs(this.scrollEl.scrollTop - to) >= 1) this.scrollEl.scrollTop = to;
-    this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36);
+    const sc = this.sc();
+    if (Math.abs(sc.scrollTop - to) >= 1) sc.scrollTop = to;
+    this.topEl.toggleClass("is-scrolled", sc.scrollTop > 36);
     const acts = e.out.actions ?? [];
     this.setBar(e.out.title, acts.filter((a) => !a.dock), e.out.badge);
     this.setFab(e.out.fab, acts.filter((a) => a.dock));
@@ -14817,9 +14837,17 @@ var LedgerView = class extends import_obsidian18.ItemView {
       this.plugin.debug.note(`first page shown ${key}`);
     }
   }
+  // D9 (owner, 2026-12-04, again 2026-12-07 after d48841b): on the phone a list at the very bottom moves up a little every
+  // 5 s, not seen in desktop Chromium. With the debug log on, a live redraw writes the scroller, the masthead, the dock and
+  // the window before and after, then each change in the next 1.5 s (pixels only, no amounts).
+  // what scrolls the page on screen: a pinned list page's own scroller (ui/c.ts pinTop, upright), else the view's
+  sc() {
+    const b = this.scrollEl.querySelector(":scope > .zl-page > .zl-pin-body");
+    return b && b.scrollHeight > 0 && getComputedStyle(b).overflowY !== "visible" ? b : this.scrollEl;
+  }
   // the scroller and what sets its room: top (1 decimal), content height, room, the masthead's and the dock's place, the window
   probeAt() {
-    const s2 = this.scrollEl, tb = this.topEl.getBoundingClientRect(), fb = this.fabEl.getBoundingClientRect();
+    const s2 = this.sc(), tb = this.topEl.getBoundingClientRect(), fb = this.fabEl.getBoundingClientRect();
     return `top ${s2.scrollTop.toFixed(1)} h ${s2.scrollHeight} room ${s2.clientHeight} bar ${Math.round(tb.height)} dock ${Math.round(fb.top)}-${Math.round(fb.bottom)} win ${window.innerHeight}/${Math.round(window.visualViewport?.height ?? 0)}`;
   }
   probeScroll(key) {
@@ -14859,7 +14887,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
   }
   mountSkeleton(key) {
     const prev = this.cache.get(this.shown);
-    if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
+    if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.sc().scrollTop;
     this.scrollSaved = false;
     const f = this.router.top();
     const def = PAGES[this.router.tab];
@@ -15542,7 +15570,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on a6a4152, 2026-12-07T03:09Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on df072e6, 2026-12-07T03:17Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

@@ -540,3 +540,15 @@ export const segment = <K extends string | number>(parent: HTMLElement, items: [
     set(on);
     return { el, set };
 };
+
+// a list page whose top (market tabs, sort) stays put: everything under the top goes into the page's own scroller, so on a
+// phone held upright the top never moves and the scroll bar starts under it (owner, 2026-12-07: Watchlist's TW | US and SORT
+// moved, and the bar ran behind them). Called last, after the page is built, so a redraw has the same shape (morph)
+export const pinTop = (el: HTMLElement, top: HTMLElement): void => {
+    const body = document.createElement("div");
+    body.className = "zl-pin-body";
+    let n = top.nextSibling;
+    while (n) { const next = n.nextSibling; body.appendChild(n); n = next; }
+    el.appendChild(body);
+    el.addClass("is-pinned");
+};
