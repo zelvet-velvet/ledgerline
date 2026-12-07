@@ -50,6 +50,19 @@ export const tickerBadge = (x: X, tk: string): { text: string; live: boolean } |
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return { text: t("liveOff", { m: mkt, t: day === today() ? hm : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${hm}` }).toUpperCase(), live: false };
 };
+// a market's state in a few words, for the marquee's market cells: LIVE while it trades, why it is shut in its usual hours
+// (HOLIDAY), else when it opens next (22:30 today, MON 09:00 later)
+export const mktState = (x: X, mkt: "TW" | "US"): { live: boolean; text: string } => {
+    const pr = x.ctx.plugin.prices, sym = pr.symbol(mkt === "TW" ? "0050" : "VOO"), now = new Date(), cal = pr.calendar?.cal;
+    if (pr.isOpen(mkt === "TW" ? "0050" : "VOO", now)) return { live: true, text: t("mkLive").toUpperCase() };
+    const why = closedInHours(sym, now, cal);
+    if (why) return { live: false, text: t(WHY[why]).toUpperCase() };
+    const d = nextOpen(sym, now, cal);
+    if (!d) return { live: false, text: "" };
+    const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { live: false, text: (day === today() ? hm : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${hm}`).toUpperCase() };
+};
 export const findAct = (x: X, el: HTMLElement) => ({ icon: "search", label: t("iFind"), dock: true, onTap: () => x.search(el) });   // beside + TRADE in the bottom bar
 
 // The change line (owner, 2026-11-04, like Apple's Stocks): a sideways swipe on a row switches every one on the page together, today's % → today's

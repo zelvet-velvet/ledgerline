@@ -1,7 +1,7 @@
 // Invest WATCHLIST page (Taiwan / US tabs, sort, drag to reorder) and the list rows it shares
 import { t } from "../i18n";
 import { empty, h, page } from "../ui";
-import { figures, segment } from "../ui/c";
+import { figures, pinTop, segment } from "../ui/c";
 import { isTwSym } from "../calc/quotes";
 import { sprite } from "../ui/pixel";
 import type { PageOut } from "./index";
@@ -152,6 +152,7 @@ export const watchPage = (x: X): PageOut => {
         else qrows(x, g, "watch", l.map((tk) => ({ icon: "eye", k: tk, s: ctx.plugin.search.nameOf(tk), chg: chgOf(x, tk), v: lastOf(x, tk), onTap: () => ctx.push(openKey(x, tk)) })),
             sort.by === "manual" && l.length > 1 ? (order) => { void x.moveWatch(sort.desc ? [...order].reverse() : order); } : undefined);
         if (swapped) g.querySelectorAll(".zl-in").forEach((r) => { r.removeClass("zl-in"); r.addClass("zl-kept"); });
+        pinTop(el, top);
     }
     return { title, el, actions: [findAct(x, el)], fab: { icon: "plus", text: t("iWatchAdd").toUpperCase(), label: t("iWatchAdd"), onTap: () => x.addWatch(el) } };
 };
