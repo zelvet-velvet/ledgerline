@@ -51,8 +51,8 @@ export const home = (x: X): PageOut => {
     // count while alerts were sent that the Alerts page has not shown yet
     const fresh = newAlerts(x);
     const acts = [
-        { icon: "map", label: t("fMapT"), onTap: () => ctx.push({ key: "map", title: t("fMapT") }) },
-        { icon: "bell", label: t("alTitle"), cls: fresh ? "is-loud" : "", count: fresh || undefined, onTap: () => ctx.push({ key: "alerts", title: t("alTitle") }) },
+        { icon: "map", label: t("fMapT"), cls: "is-ico", onTap: () => ctx.push({ key: "map", title: t("fMapT") }) },
+        { icon: "bell", label: t("alTitle"), cls: "is-ico" + (fresh ? " is-loud" : ""), count: fresh || undefined, onTap: () => ctx.push({ key: "alerts", title: t("alTitle") }) },
         findAct(x, el),
     ];
     return { title, el, fab, actions: acts, badge: liveBadge(x) };
