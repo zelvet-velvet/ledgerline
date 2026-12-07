@@ -8,6 +8,7 @@ import { fromNow, ladder, multiple, readZone, sortZones, Zone, zoneOf, ZonePlan,
 import { t } from "../i18n";
 import { h, page } from "../ui";
 import { figures, pinTop, sec, segment } from "../ui/c";
+import { tick } from "../ui/haptic";
 import { sprite } from "../ui/pixel";
 import type { PageOut } from "./index";
 import { alignChg, chgEl, chgOf, lastOf, openKey, pctS, qty, todayOf, X } from "./invest-shared";
@@ -34,6 +35,50 @@ const prefs = (x: X): Prefs => {
     return PREFS;
 };
 const keep = (x: X) => x.ctx.app.saveLocalStorage(KEY, PREFS);
+
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+type Buy = { p: number; date: string; shares: number; n: number; el: HTMLElement; x: number };
+function buyHold(ld: HTMLElement, an: HTMLElement, anT: HTMLElement, anS: HTMLElement, buys: Buy[], nb: number, last: number | null): void {
+    let timer = 0, start: { x: number; y: number } | null = null, on: Buy | null = null, was: { t: string; s: string; at: boolean } | null = null;
+    const near = (cx: number): Buy => {
+        const r = ld.getBoundingClientRect(), v = ((cx - r.left) / Math.max(1, r.width)) * 100;
+        return buys.reduce((a, q) => (Math.abs(q.x - v) < Math.abs(a.x - v) ? q : a));
+    };
+    const show = (q: Buy) => {
+        if (q === on) return;
+        on?.el.removeClass("is-on"); on = q; q.el.addClass("is-on");
+        const [, mm, dd] = q.date.split("-");
+        anT.setText(t("znBuyAt", { b: q.n <= nb ? `B${q.n}` : `#${q.n}`, n: qty(q.shares), p: planPrice(q.p) }));
+        anS.setText(`${MON[Number(mm) - 1] ?? ""} ${Number(dd)}${last ? ` \u00b7 ${one(((last - q.p) / q.p) * 100)}` : ""}`);
+        tick();
+    };
+    const end = () => {
+        window.clearTimeout(timer); start = null;
+        if (!was) return;
+        on?.el.removeClass("is-on"); on = null;
+        anT.setText(was.t); anS.setText(was.s); an.toggleClass("is-at", was.at); an.removeClass("is-buy"); ld.removeClass("is-held"); was = null;
+    };
+    ld.addEventListener("pointerdown", (e) => {
+        if (e.button > 0) return;
+        start = { x: e.clientX, y: e.clientY };
+        const id = e.pointerId;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+            if (!start) return;
+            was = { t: anT.getText(), s: anS.getText(), at: an.hasClass("is-at") };
+            an.removeClass("is-at"); an.addClass("is-buy"); ld.addClass("is-held");
+            try { ld.setPointerCapture(id); } catch { /* the finger is already gone */ }
+            show(near(start.x));
+        }, 350);
+    });
+    ld.addEventListener("pointermove", (e) => {
+        if (was) { show(near(e.clientX)); return; }
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { window.clearTimeout(timer); start = null; }   // a scroll, not a hold
+    });
+    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) ld.addEventListener(k, end);
+    ld.addEventListener("touchmove", (e) => { if (was) e.preventDefault(); }, { passive: false });   // held: the page does not scroll
+    ld.addEventListener("contextmenu", (e) => e.preventDefault());
+}
 
 const one = (n: number): string => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
 const tagOf = (z: Zone): string => (z.kind === "batch" ? t("znBatch", { n: z.n }) : t(z.kind === "under" ? "znUnder" : z.kind === "over" ? "znOver" : z.kind === "wait" ? "znWait" : "znNoPrice")).toUpperCase();
@@ -75,11 +120,11 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
 
     const bd = h(c, "div", "zl-zn-b");
     // the answer first: how far the next batch is, and how many are bought (the n-th buy fills batch n, as on NOTES)
-    const buys = (p?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, q) => a.date.localeCompare(q.date) || a.index - q.index).map((tr) => ({ p: tr.p, date: tr.date }));
+    const buys = (p?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, q) => a.date.localeCompare(q.date) || a.index - q.index).map((tr) => ({ p: tr.p, date: tr.date, shares: tr.shares }));
     const s = zoneState(z, buys, last), nx = s.next, at = !!nx && !!last && last <= nx.at;
     const an = h(bd, "div", "zl-zn-a" + (at ? " is-at" : ""));
-    h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
-    h(an, "span", "zl-zn-as", t("znBought", { n: s.bought, of: s.rows.length }));
+    const anT = h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
+    const anS = h(an, "span", "zl-zn-as", t("znBought", { n: s.bought, of: s.rows.length }));
 
     // the ladder: B3 loud, lighter up to batch 1, grey under the cap, fainter above it (owner, 2026-12-04: no dots for the last closes, they read as noise)
     const held = !!p && p.shares > 0;
@@ -92,6 +137,10 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     put("zl-zn-nl" + (L.now === null ? " is-off" : ""), L.now ?? 0);
     const nt = put("zl-zn-t is-now" + (L.now === null ? " is-off" : ""), L.now ?? 0); h(nt, "small", "", t("znNow").toUpperCase()); h(nt, "b", "", last ? planPrice(last) : "-");
     for (const k of ["B3", "B2", "B1", "CAP"]) { const q = L.keys.find((v) => v.k === k); put("zl-zn-k" + (q ? "" : " is-off"), q?.at ?? 0, k); }
+    // the buys (Vellum "Zones · option buys hold", picked 2026-12-07): a thin dashed line at each buy's price; held 0.35 s,
+    // the buy nearest the finger turns loud and the answer line above reads it out (B1 · 10 @ 1,290 · OCT 15 · +7.4%), where the
+    // thumb does not cover it; a drag snaps from buy to buy with a tick, letting go puts the answer back. No buys, no hold.
+    if (buys.length) buyHold(ld, an, anT, anS, buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L.pos(q.p)), x: L.pos(q.p) })), z.batches.length, last);
 
     // each price once: its multiple, how far it is and its state
     const g = h(bd, "div", "zl-zn-cols");

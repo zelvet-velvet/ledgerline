@@ -1092,6 +1092,7 @@ const en = {
     znNext: "Next",
     znWaiting: "Waiting",
     znGot: "Got {p}",
+    znBuyAt: "{b} \u00b7 {n} @ {p}",
     znLimit: "Limit",
     znHold: "Hold {n} \u00b7 cost {c}",
     znRules: "Basis and sell rules",

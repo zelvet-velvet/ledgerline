@@ -38,6 +38,10 @@ test("zones: the ladder keeps its order, leaves out what is far off", () => {
     assert.equal(ladder(z, 90000, null).now, 100);
     assert.equal(ladder(z, null, null).now, null);
     assert.deepEqual(ladder({ ...z, cap: null }, 10400, null).segs.map((s) => s.k), ["b", "b", "b", "under"]);
+    // a buy's line sits where its price is: on B1's mark at B1, clamped to the ends when far off
+    assert.equal(l.pos(z.batches[0]), l.keys.find((k) => k.k === "B1")!.at);
+    assert.equal(l.pos(1), 0);
+    assert.equal(l.pos(1e9), 100);
 });
 test("zones: sorts", () => {
     const o = { order: ["C", "A"], near: (t: string) => ({ A: 5, B: -3 } as Record<string, number>)[t] ?? null, today: (t: string) => ({ B: 1, C: 2 } as Record<string, number>)[t] ?? null };

@@ -2021,6 +2021,11 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 /* map and bell 21 px apart, ink to ink, as the heart and the settings (owner, 2026-12-07: the gaps looked different; the map's ink
    is 20 px in its 24, the heart's 26, so the map steps 3 px toward the bell) */
 .zl-app .zl-acts .zl-btn.is-ico:not(:last-child) { margin-right: -3px; }
+/* Zones: the buys on the bar (Vellum "Zones · option buys hold", 2026-12-07): a thin grey dash per buy, loud while held */
+.zl-zn-ld { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.zl-zn-ld > .zl-zn-bl { top: 22px; height: 20px; margin-left: -1px; border-left: 1px dashed var(--zl-muted); pointer-events: none; }
+.zl-zn-ld > .zl-zn-bl.is-on { width: 2px; margin-left: -1px; border-left: 0; background: var(--zl-loud); top: 18px; height: 28px; }
+.zl-zn-a.is-buy .zl-zn-at { color: var(--zl-loud); }
 
 /* ==== Obsidian in Ledgerline's look (Settings › Obsidian in Ledgerline's look, body.zl-skin; owner, 2026-11-04: the settings
    window looked nothing like the plugin). Only variables are set (no layout rules): Obsidian's own, Minimal's, and the vault's
