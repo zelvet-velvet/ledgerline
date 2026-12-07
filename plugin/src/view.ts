@@ -435,7 +435,11 @@ export class LedgerView extends ItemView {
         this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
         this.appEl.toggleClass("is-still", !!e.out.still);
         this.shown = key;
-        this.scrollEl.scrollTop = same && !restoreScroll ? keep : e.scroll;
+        // the same page redrawn: write the scroll back only if it moved. Writing the value it already has is a no-op in
+        // Chromium, but on the iPhone a list at the very bottom (a fractional top, 1116.8) moved up a little on every live
+        // price (D9, owner 2026-12-07: Watchlist TW, only at the bottom, every 5 s)
+        const to = same && !restoreScroll ? keep : e.scroll;
+        if (Math.abs(this.scrollEl.scrollTop - to) >= 1) this.scrollEl.scrollTop = to;
         this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36);
         const acts = e.out.actions ?? [];
         this.setBar(e.out.title, acts.filter((a) => !a.dock), e.out.badge);

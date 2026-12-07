@@ -14726,7 +14726,8 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
     this.appEl.toggleClass("is-still", !!e.out.still);
     this.shown = key;
-    this.scrollEl.scrollTop = same && !restoreScroll ? keep3 : e.scroll;
+    const to = same && !restoreScroll ? keep3 : e.scroll;
+    if (Math.abs(this.scrollEl.scrollTop - to) >= 1) this.scrollEl.scrollTop = to;
     this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36);
     const acts = e.out.actions ?? [];
     this.setBar(e.out.title, acts.filter((a) => !a.dock), e.out.badge);
