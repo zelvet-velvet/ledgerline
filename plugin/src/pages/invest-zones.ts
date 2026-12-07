@@ -56,8 +56,9 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     const l2 = h(b, "span", "zl-zn-l");
     h(l2, "span", `zl-zn-tag is-${zone.kind}`, tagOf(zone));
     if (z.draft) h(l2, "span", "zl-zn-tag is-draft", t("znDraft").toUpperCase());
-    const tm = themeOf(themesOf(x), tk);   // #31: a themed ticker's cap is the theme's
-    if (tm) h(l2, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
+    // #31: a themed ticker's cap is the theme's; its tag is in the open card, not on this line (owner, 2026-12-07: with
+    // DRAFT and a theme, 2382's line ran 37 px past the card and cut TODAY off)
+    const tm = themeOf(themesOf(x), tk);
     const m = multiple(z, last);
     h(l2, "span", "zl-zn-m", m === null ? " " : `${m.toFixed(1)}x`);
     h(l2, "span", "zl-zn-pm");
@@ -103,6 +104,11 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     [...s.rows].reverse().forEach((q) => col(`B${q.n}`, q.at, q.bought ? t("znGot", { p: planPrice(q.bought.p) }) : q === nx ? t("znNext") : t("znWaiting"), (last && last <= q.at ? " is-hit" : "") + (q.bought ? " is-got" : q === nx ? " is-next" : "")));
     if (z.cap) col("CAP", z.cap, t("znLimit"));
 
+    if (tm) {   // the theme: its tag, and the tickers it shares one cap with
+        const e = h(bd, "div", "zl-zn-th"), others = tm.tickers.filter((q) => q !== tk.toUpperCase());
+        h(e, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
+        h(e, "span", "", others.length ? t("znThemeWith", { tks: others.join(" \u00b7 ") }) : t("znThemeOne"));
+    }
     if (held) {
         const rp = p.price !== null && p.cost > 0 ? (p.pl / p.cost) * 100 : null, e = h(bd, "div", "zl-zn-hold");
         h(e, "span", "", t("znHold", { n: qty(p.shares), c: planPrice(p.avgP) }));

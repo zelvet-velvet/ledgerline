@@ -1067,6 +1067,8 @@ const en = {
     znWait: "Above batch 1",
     znNoPrice: "No price",
     znDraft: "Draft",
+    znThemeWith: "One cap with {tks}",
+    znThemeOne: "The cap is the theme's",
     znAt: "At batch {n}",
     znAway: "Batch {n} is {p} away",
     znAll: "All batches bought",
