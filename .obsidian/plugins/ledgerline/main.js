@@ -14336,6 +14336,10 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.slideT = 0;
     this.fitRO = null;
     this.firstShown = false;
+    // a pinned list page (ui/c.ts pinTop) whose rows overflow gets the fixed line at the foot of its scroller (is-pin-over, on the
+    // view: a live redraw in place takes the page's classes from the page just built). Decided without the line's own effect
+    // (the scroller's bottom padding and the line's 2 px), so it cannot flip back and forth near the edge
+    this.pinRO = null;
     this.finger = false;
     this.lifted = 0;
     this.lastTop = 0;
@@ -14604,6 +14608,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
     this.appEl.querySelectorAll(".zl-ghost").forEach((g2) => g2.remove());
     const g = document.createElement("div");
     g.className = "zl-ghost";
+    if (s2.hasClass("is-pin-over")) g.addClass("is-pin-over");
     const cs = getComputedStyle(s2);
     Object.assign(g.style, { top: `${s2.offsetTop}px`, left: `${s2.offsetLeft}px`, width: `${s2.offsetWidth}px`, height: `${s2.offsetHeight}px`, right: "auto", padding: cs.padding, boxSizing: cs.boxSizing });
     const c = pg.cloneNode(true);
@@ -14832,6 +14837,7 @@ var LedgerView = class extends import_obsidian18.ItemView {
         if (el2.isConnected && el2.scrollHeight < this.scrollEl.clientHeight * 0.7) el2.addClass("is-short");
       });
     }
+    this.watchPin();
     if (!this.firstShown) {
       this.firstShown = true;
       this.plugin.debug.note(`first page shown ${key}`);
@@ -14844,6 +14850,31 @@ var LedgerView = class extends import_obsidian18.ItemView {
   sc() {
     const b = this.scrollEl.querySelector(":scope > .zl-page > .zl-pin-body");
     return b && b.scrollHeight > 0 && getComputedStyle(b).overflowY !== "visible" ? b : this.scrollEl;
+  }
+  watchPin() {
+    this.pinRO?.disconnect();
+    this.pinRO = null;
+    const body = () => this.scrollEl.querySelector(":scope > .zl-page.is-pinned > .zl-pin-body");
+    const b = body();
+    if (!b) {
+      this.scrollEl.removeClass("is-pin-over");
+      return;
+    }
+    const set = () => {
+      const bb = body();
+      if (!bb) return;
+      const on = this.scrollEl.hasClass("is-pin-over"), cs = getComputedStyle(bb);
+      if (cs.overflowY === "visible") {
+        this.scrollEl.removeClass("is-pin-over");
+        return;
+      }
+      const need = bb.scrollHeight - parseFloat(cs.paddingBottom), room = bb.clientHeight + (on ? 2 : 0);
+      this.scrollEl.toggleClass("is-pin-over", need > room + 1);
+    };
+    this.pinRO = new ResizeObserver(() => set());
+    this.pinRO.observe(b);
+    for (const c of Array.from(b.children)) this.pinRO.observe(c);
+    set();
   }
   // the scroller and what sets its room: top (1 decimal), content height, room, the masthead's and the dock's place, the window
   probeAt() {
@@ -15570,7 +15601,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on df072e6, 2026-12-07T03:17Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 9c0d3d6, 2026-12-07T03:28Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
