@@ -3538,6 +3538,7 @@ var en = {
   znNext: "Next",
   znWaiting: "Waiting",
   znGot: "Got {p}",
+  znBuyAt: "{b} \xB7 {n} @ {p}",
   znLimit: "Limit",
   znHold: "Hold {n} \xB7 cost {c}",
   znRules: "Basis and sell rules",
@@ -9306,7 +9307,7 @@ var ladder = (z, last, cost) => {
   segs.push({ from, to: 100, k: z.cap ? "over" : "under", n: 0 });
   const keys = [];
   for (const k of [...z.batches.map((v, i) => ({ k: `B${i + 1}`, at: at(v) })).reverse(), ...z.cap ? [{ k: "CAP", at: at(z.cap) }] : []]) if (!keys.length || k.at - keys[keys.length - 1].at >= 7) keys.push(k);
-  return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null };
+  return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null, pos: at };
 };
 var sortZones = (tks, by, o) => {
   if (by === "az") return [...tks].sort((a, b) => a.localeCompare(b));
@@ -11666,6 +11667,70 @@ var prefs = (x) => {
   return PREFS;
 };
 var keep2 = (x) => x.ctx.app.saveLocalStorage(KEY3, PREFS);
+var MON7 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+function buyHold(ld, an, anT, anS, buys, nb, last) {
+  let timer2 = 0, start = null, on = null, was = null;
+  const near = (cx) => {
+    const r = ld.getBoundingClientRect(), v = (cx - r.left) / Math.max(1, r.width) * 100;
+    return buys.reduce((a, q) => Math.abs(q.x - v) < Math.abs(a.x - v) ? q : a);
+  };
+  const show = (q) => {
+    if (q === on) return;
+    on?.el.removeClass("is-on");
+    on = q;
+    q.el.addClass("is-on");
+    const [, mm, dd] = q.date.split("-");
+    anT.setText(t("znBuyAt", { b: q.n <= nb ? `B${q.n}` : `#${q.n}`, n: qty(q.shares), p: planPrice(q.p) }));
+    anS.setText(`${MON7[Number(mm) - 1] ?? ""} ${Number(dd)}${last ? ` \xB7 ${one((last - q.p) / q.p * 100)}` : ""}`);
+    tick();
+  };
+  const end = () => {
+    window.clearTimeout(timer2);
+    start = null;
+    if (!was) return;
+    on?.el.removeClass("is-on");
+    on = null;
+    anT.setText(was.t);
+    anS.setText(was.s);
+    an.toggleClass("is-at", was.at);
+    an.removeClass("is-buy");
+    ld.removeClass("is-held");
+    was = null;
+  };
+  ld.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    start = { x: e.clientX, y: e.clientY };
+    const id = e.pointerId;
+    window.clearTimeout(timer2);
+    timer2 = window.setTimeout(() => {
+      if (!start) return;
+      was = { t: anT.getText(), s: anS.getText(), at: an.hasClass("is-at") };
+      an.removeClass("is-at");
+      an.addClass("is-buy");
+      ld.addClass("is-held");
+      try {
+        ld.setPointerCapture(id);
+      } catch {
+      }
+      show(near(start.x));
+    }, 350);
+  });
+  ld.addEventListener("pointermove", (e) => {
+    if (was) {
+      show(near(e.clientX));
+      return;
+    }
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+      window.clearTimeout(timer2);
+      start = null;
+    }
+  });
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) ld.addEventListener(k, end);
+  ld.addEventListener("touchmove", (e) => {
+    if (was) e.preventDefault();
+  }, { passive: false });
+  ld.addEventListener("contextmenu", (e) => e.preventDefault());
+}
 var one = (n) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
 var tagOf = (z) => (z.kind === "batch" ? t("znBatch", { n: z.n }) : t(z.kind === "under" ? "znUnder" : z.kind === "over" ? "znOver" : z.kind === "wait" ? "znWait" : "znNoPrice")).toUpperCase();
 var card = (x, parent, r) => {
@@ -11698,11 +11763,11 @@ var card = (x, parent, r) => {
     keep2(x);
   });
   const bd = h(c, "div", "zl-zn-b");
-  const buys = (p?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, q) => a.date.localeCompare(q.date) || a.index - q.index).map((tr) => ({ p: tr.p, date: tr.date }));
+  const buys = (p?.trades ?? []).filter((tr) => tr.type === "BUY").sort((a, q) => a.date.localeCompare(q.date) || a.index - q.index).map((tr) => ({ p: tr.p, date: tr.date, shares: tr.shares }));
   const s2 = zoneState(z, buys, last), nx = s2.next, at = !!nx && !!last && last <= nx.at;
   const an = h(bd, "div", "zl-zn-a" + (at ? " is-at" : ""));
-  h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
-  h(an, "span", "zl-zn-as", t("znBought", { n: s2.bought, of: s2.rows.length }));
+  const anT = h(an, "span", "zl-zn-at", !nx ? t("znAll") : !last ? t("znNoPrice") : at ? t("znAt", { n: nx.n }) : t("znAway", { n: nx.n, p: `${Math.abs(nx.away ?? 0).toFixed(1)}%` }));
+  const anS = h(an, "span", "zl-zn-as", t("znBought", { n: s2.bought, of: s2.rows.length }));
   const held = !!p && p.shares > 0;
   const L2 = ladder(z, last, held ? p.avgP : null), ld = h(bd, "div", "zl-zn-ld");
   const put = (cls, left, text2) => {
@@ -11727,6 +11792,7 @@ var card = (x, parent, r) => {
     const q = L2.keys.find((v) => v.k === k);
     put("zl-zn-k" + (q ? "" : " is-off"), q?.at ?? 0, k);
   }
+  if (buys.length) buyHold(ld, an, anT, anS, buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L2.pos(q.p)), x: L2.pos(q.p) })), z.batches.length, last);
   const g = h(bd, "div", "zl-zn-cols");
   const col = (k, v, st, cls = "") => {
     const e = h(g, "div", "zl-zn-col" + cls), mm = multiple(z, v), d = fromNow(v, last);
@@ -15704,7 +15770,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 28f3d1b, 2026-12-07T06:13Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 75188a0, 2026-12-07T07:40Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

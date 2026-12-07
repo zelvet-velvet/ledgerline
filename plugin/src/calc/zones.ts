@@ -41,7 +41,7 @@ export const zoneState = (z: ZonePlan, buys: { p: number; date: string }[], last
 
 // the ladder: each part as % of its width. Its scale covers the plan and the price; a cost far off the plan is
 // left out (a wide scale would squeeze the bands), a price far off sits at the edge.
-export interface Ladder { segs: { from: number; to: number; k: "b" | "under" | "over"; n: number }[]; keys: { k: string; at: number }[]; now: number | null; cost: number | null }
+export interface Ladder { segs: { from: number; to: number; k: "b" | "under" | "over"; n: number }[]; keys: { k: string; at: number }[]; now: number | null; cost: number | null; pos: (v: number) => number }
 export const ladder = (z: ZonePlan, last: number | null, cost: number | null): Ladder => {
     const low = z.batches[z.batches.length - 1], top = Math.max(z.cap ?? 0, z.batches[0]);
     const span = Math.max(top - low, top * 0.04), near = (v: number) => v >= low - span && v <= top + span;
@@ -57,7 +57,7 @@ export const ladder = (z: ZonePlan, last: number | null, cost: number | null): L
     // a label too close to the one before it is left out
     const keys: Ladder["keys"] = [];
     for (const k of [...z.batches.map((v, i) => ({ k: `B${i + 1}`, at: at(v) })).reverse(), ...(z.cap ? [{ k: "CAP", at: at(z.cap) }] : [])]) if (!keys.length || k.at - keys[keys.length - 1].at >= 7) keys.push(k);
-    return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null };
+    return { segs, keys, now: last ? at(last) : null, cost: c ? at(c) : null, pos: at };   // pos: any price on it (a buy), clamped to its ends
 };
 
 // the page's order, kept per device: MINE (dragged; a new ticker comes last), NEAR batch 1 (cheapest against it first), TODAY

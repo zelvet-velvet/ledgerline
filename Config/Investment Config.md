@@ -79,6 +79,23 @@ assets:
         price: 1025
         date: 2026-10-15
         settled: 2026-10-17
+  - ticker: "2308"
+    name: Delta Electronics
+    category: stock
+    currency: TWD
+    market: tw
+    broker: Broker A
+    transactions:
+      - type: BUY
+        shares: 10
+        price: 1095
+        date: 2026-10-15
+        settled: 2026-10-17
+      - type: BUY
+        shares: 10
+        price: 995
+        date: 2026-11-20
+        settled: 2026-11-24
   - ticker: VOO
     name: Vanguard S&P 500 ETF
     category: etf
