@@ -50,14 +50,16 @@ var SPR = {
   close: [".........", ".##...##.", "..##.##..", "...###...", "...###...", "..##.##..", ".##...##.", ".........", "........."],
   back: [".........", "....#....", "...##....", "..#######", ".########", "..#######", "...##....", "....#....", "........."],
   // settings: two sliders (a pixel gear read as noise at 24 px)
-  settings: [".........", "..##.....", "#########", "..##.....", ".........", ".....##..", "#########", ".....##..", "........."],
+  // three sliders, filling the 9 × 9 square (owner, 2026-12-07: two lines read wider than tall)
+  settings: [".##......", "#########", ".##......", ".....##..", "#########", ".....##..", "...##....", "#########", "...##...."],
   // the watchlist heart on a ticker's page: 13 × 13, drawn at 26 px (a 9 × 9 heart read as a blob; owner, 2026-12-03)
   heart: [".............", "..###...###..", ".#####.#####.", "#############", "#############", "#############", ".###########.", "..#########..", "...#######...", "....#####....", ".....###.....", "......#......", "............."],
   heartempty: [".............", "..###...###..", ".##.##.##.##.", "##...###...##", "#...........#", "##.........##", ".##.......##.", "..##.....##..", "...##...##...", "....##.##....", ".....###.....", "......#......", "............."],
-  // Invest home's masthead (Vellum "Invest · option PLAN"): the market map (a folded map) and the alerts (a bell with its
+  // Invest home's masthead (Vellum "Invest · option PLAN"): the market map (a folded map: three panels, the middle one raised a row,
+  // no diagonals; owner, 2026-12-07: the slanted edges read badly) and the alerts (a bell with its
   // clapper), 12 × 12 so they draw at 24 px in 2 px cells, the mock's icons, edge to edge so each fills its square as the heart
   // and the settings do (owner, 2026-12-07: the tiles were not the mock; the icons looked small)
-  map: ["....#.....##", "..#####.##.#", "##..#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#..##", "#.##.#####..", "##.....#...."],
+  map: ["....####....", "#####..#####", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...#..#...#", "#...####...#", "#####..#####"],
   bell: ["....####....", "...#....#...", "..#......#..", "..#......#..", "..#......#..", "..#......#..", "..#......#..", ".#........#.", "#..........#", "############", "............", "....####...."],
   flows: [".........", "..#......", "..#..#...", "#########", "....#..#.", "....#..#.", ".......#.", ".........", "........."],
   list: [".........", "##.######", ".........", ".........", "##.######", ".........", ".........", "##.######", "........."],
@@ -15702,7 +15704,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 4e8c4ff, 2026-12-07T05:18Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on f9f3120, 2026-12-07T05:26Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
