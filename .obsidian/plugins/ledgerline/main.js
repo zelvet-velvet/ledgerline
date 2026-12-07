@@ -3511,6 +3511,8 @@ var en = {
   znWait: "Above batch 1",
   znNoPrice: "No price",
   znDraft: "Draft",
+  znThemeWith: "One cap with {tks}",
+  znThemeOne: "The cap is the theme's",
   znAt: "At batch {n}",
   znAway: "Batch {n} is {p} away",
   znAll: "All batches bought",
@@ -11587,7 +11589,6 @@ var card = (x, parent, r) => {
   h(l2, "span", `zl-zn-tag is-${zone.kind}`, tagOf(zone));
   if (z.draft) h(l2, "span", "zl-zn-tag is-draft", t("znDraft").toUpperCase());
   const tm = themeOf(themesOf(x), tk);
-  if (tm) h(l2, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
   const m = multiple(z, last);
   h(l2, "span", "zl-zn-m", m === null ? "\xA0" : `${m.toFixed(1)}x`);
   h(l2, "span", "zl-zn-pm");
@@ -11641,6 +11642,11 @@ var card = (x, parent, r) => {
   };
   [...s2.rows].reverse().forEach((q) => col(`B${q.n}`, q.at, q.bought ? t("znGot", { p: planPrice(q.bought.p) }) : q === nx ? t("znNext") : t("znWaiting"), (last && last <= q.at ? " is-hit" : "") + (q.bought ? " is-got" : q === nx ? " is-next" : "")));
   if (z.cap) col("CAP", z.cap, t("znLimit"));
+  if (tm) {
+    const e = h(bd, "div", "zl-zn-th"), others = tm.tickers.filter((q) => q !== tk.toUpperCase());
+    h(e, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
+    h(e, "span", "", others.length ? t("znThemeWith", { tks: others.join(" \xB7 ") }) : t("znThemeOne"));
+  }
   if (held) {
     const rp = p.price !== null && p.cost > 0 ? p.pl / p.cost * 100 : null, e = h(bd, "div", "zl-zn-hold");
     h(e, "span", "", t("znHold", { n: qty(p.shares), c: planPrice(p.avgP) }));
@@ -15602,7 +15608,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 27802d7, 2026-12-07T03:47Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 664c36e, 2026-12-07T03:49Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

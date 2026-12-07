@@ -1951,6 +1951,7 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-cp-split { font: 400 12px/1.4 var(--zl-ui); color: var(--zl-muted); }
 /* Zones: a theme's tag, EDIT PLAN on the card */
 .zl-zn-tag.is-theme { border-color: var(--zl-dim); color: var(--zl-muted); }
+.zl-zn-th { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 12px var(--zl-ui); color: var(--zl-muted); }   /* the theme in the open card (#31) */
 /* NOTES tabs */
 .zl-nt-tabs { margin-bottom: 0; }
 .zl-fig.is-loud { border-left: 3px solid var(--zl-loud); padding-left: 8px; }
