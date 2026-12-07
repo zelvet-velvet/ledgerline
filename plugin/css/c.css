@@ -1688,7 +1688,7 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-app .zl-ths-tile:active { transform: translateY(2px); }
 /* the ticker page's chart controls, quiet (owner picked Vellum "Ticker · option quiet controls", 2026-12-07): words, no frames;
    the chosen range and view in ink with a 2 px line under, the rest muted; DRAW a dim word. Only on chart pages (.zl-chartg). */
-.zl-chartg .zl-ch-ranges.is-seg { border: 0; }   /* no line over the ranges: they stand bare like the views under them (owner, 2026-12-07) */
+.zl-chartg .zl-ch-ranges.is-seg { border: 0; border-top: 2px solid var(--zl-ink); padding-top: 4px; }   /* the line over the ranges in ink, 2 px, as the footprint's line under BOOK (owner, 2026-12-07) */
 .zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range { position: relative; color: var(--zl-muted); background: none; padding: 6px 0 7px; }
 .zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range.is-on { background: none; color: var(--zl-ink); }
 .zl-app .zl-chartg .zl-ch-ranges.is-seg button.zl-ch-range.is-on::after,
