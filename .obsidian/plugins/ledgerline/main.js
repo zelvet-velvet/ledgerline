@@ -15704,7 +15704,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 4365ac0, 2026-12-07T05:45Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 28f3d1b, 2026-12-07T06:13Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
