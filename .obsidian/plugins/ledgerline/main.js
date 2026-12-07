@@ -9706,6 +9706,15 @@ var planPage = (x) => {
     });
   };
   card2(
+    t("thsLink"),
+    String(due.length),
+    t("plCheckDue"),
+    due.length > 0,
+    [due[0] ? t("plCheckOn", { tk: due[0].tk, d: shortDate(due[0].th.check) }) : t("plNoCheck"), missing.length ? t("plNotWritten", { n: missing.length }) : t("plAllWritten")],
+    (b) => cells(b, ths.map((q) => q.st === "due" || q.st === "soon" ? "hot" : q.th && q.th.expect ? "on" : "off")),
+    () => ctx.push({ key: "theses", title: t("thsTitle") })
+  );
+  card2(
     t("znLink"),
     String(at.length),
     t("plAtBatch"),
@@ -9714,14 +9723,15 @@ var planPage = (x) => {
     (b) => cells(b, zs.map((q) => q.zone.kind === "batch" ? "hot" : q.zone.kind === "under" ? "on" : "off")),
     () => ctx.push({ key: "zones", title: t("znTitle") })
   );
+  const tr = themeRows(x), worst = [...tr].sort((a, b) => b.used - a.used)[0];
   card2(
-    t("thsLink"),
-    String(due.length),
-    t("plCheckDue"),
-    due.length > 0,
-    [due[0] ? t("plCheckOn", { tk: due[0].tk, d: shortDate(due[0].th.check) }) : t("plNoCheck"), missing.length ? t("plNotWritten", { n: missing.length }) : t("plAllWritten")],
-    (b) => cells(b, ths.map((q) => q.st === "due" || q.st === "soon" ? "hot" : q.th && q.th.expect ? "on" : "off")),
-    () => ctx.push({ key: "theses", title: t("thsTitle") })
+    t("iRules"),
+    String(broken.length),
+    t("plBroken"),
+    broken.length > 0,
+    [broken[0]?.k ?? t("iRulesOk"), worst ? t("plThemeUsed", { th: worst.name, n: worst.used }) : t("plCapIs", { n: num(x.cap) })],
+    (b) => meter(b, worst ? worst.used : 0, !!worst && worst.used > 100, 100),
+    () => ctx.push({ key: "rules", title: t("iRules") })
   );
   card2(
     t("iMixLink"),
@@ -9734,16 +9744,6 @@ var planPage = (x) => {
     },
     () => ctx.push({ key: "mix", title: t("iMixT") }),
     (mb.left ?? 0) >= 1e4
-  );
-  const tr = themeRows(x), worst = [...tr].sort((a, b) => b.used - a.used)[0];
-  card2(
-    t("iRules"),
-    String(broken.length),
-    t("plBroken"),
-    broken.length > 0,
-    [broken[0]?.k ?? t("iRulesOk"), worst ? t("plThemeUsed", { th: worst.name, n: worst.used }) : t("plCapIs", { n: num(x.cap) })],
-    (b) => meter(b, worst ? worst.used : 0, !!worst && worst.used > 100, 100),
-    () => ctx.push({ key: "rules", title: t("iRules") })
   );
   return { title, el: el2, fab: { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(void 0, el2) } };
 };
@@ -15770,7 +15770,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on f1eeb9d, 2026-12-07T08:11Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on fd059ff, 2026-12-07T08:18Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
