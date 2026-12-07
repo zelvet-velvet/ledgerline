@@ -11527,6 +11527,7 @@ var PREFS = null;
 var ORDER = false;
 var RULES = /* @__PURE__ */ new Set();
 var HOW = false;
+var SHOWN_TAB = null;
 var prefs = (x) => {
   if (!PREFS) {
     const p = x.ctx.app.loadLocalStorage(KEY3) ?? {};
@@ -11752,6 +11753,11 @@ var zonesPage = (x) => {
     HOW = !HOW;
     ht.toggleClass("is-on", HOW);
   });
+  if (SHOWN_TAB !== null && SHOWN_TAB !== pf.tab) el2.querySelectorAll(".zl-in").forEach((r) => {
+    r.removeClass("zl-in");
+    r.addClass("zl-kept");
+  });
+  SHOWN_TAB = pf.tab;
   return { title, el: el2 };
 };
 

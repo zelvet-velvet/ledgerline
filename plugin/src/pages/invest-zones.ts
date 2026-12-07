@@ -23,6 +23,9 @@ let PREFS: Prefs | null = null;
 let ORDER = false;   // the drag handles are out (this visit only)
 const RULES = new Set<string>();   // folded texts that are open: kept here, so a price update does not close them
 let HOW = false;
+// the tab drawn last: a switch (SATELLITE / TW / US) swaps the lists at once, its rows drawn as kept, not revealed (Rules -
+// Motion: a switch that swaps the list shows the other rows at once; owner, 2026-12-07: VOO and QQQ blinked in on US)
+let SHOWN_TAB: Tab | null = null;
 const prefs = (x: X): Prefs => {
     if (!PREFS) {
         const p = (x.ctx.app.loadLocalStorage(KEY) ?? {}) as Partial<Prefs>;
@@ -184,5 +187,7 @@ export const zonesPage = (x: X): PageOut => {
     sprite(hb, "back", "zl-px zl-zn-go");
     const ht = h(how, "div", "zl-field-note zl-zn-how" + (HOW ? " is-on" : ""), t("znHowS"));
     hb.addEventListener("click", (e) => { e.preventDefault(); HOW = !HOW; ht.toggleClass("is-on", HOW); });
+    if (SHOWN_TAB !== null && SHOWN_TAB !== pf.tab) el.querySelectorAll(".zl-in").forEach((r) => { r.removeClass("zl-in"); r.addClass("zl-kept"); });
+    SHOWN_TAB = pf.tab;
     return { title, el };
 };
