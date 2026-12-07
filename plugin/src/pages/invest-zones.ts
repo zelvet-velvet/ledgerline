@@ -7,7 +7,7 @@ import { readThesis } from "../calc/thesis";
 import { fromNow, ladder, multiple, readZone, sortZones, Zone, zoneOf, ZonePlan, ZoneSort, zoneState } from "../calc/zones";
 import { t } from "../i18n";
 import { h, page } from "../ui";
-import { figures, sec, segment } from "../ui/c";
+import { figures, pinTop, sec, segment } from "../ui/c";
 import { sprite } from "../ui/pixel";
 import type { PageOut } from "./index";
 import { alignChg, chgEl, chgOf, lastOf, openKey, pctS, qty, todayOf, X } from "./invest-shared";
@@ -189,5 +189,6 @@ export const zonesPage = (x: X): PageOut => {
     hb.addEventListener("click", (e) => { e.preventDefault(); HOW = !HOW; ht.toggleClass("is-on", HOW); });
     if (SHOWN_TAB !== null && SHOWN_TAB !== pf.tab) el.querySelectorAll(".zl-in").forEach((r) => { r.removeClass("zl-in"); r.addClass("zl-kept"); });
     SHOWN_TAB = pf.tab;
+    pinTop(el, top);
     return { title, el };
 };
