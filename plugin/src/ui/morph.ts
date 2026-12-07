@@ -5,9 +5,11 @@
 // caller swaps the page as before. The page on screen keeps its own buttons and their taps: only for a redraw whose data
 // did not change (a price), never after a note changed.
 
-// the still copy adopt() leaves on the page on screen when a kept part (a split-flap, a board) moves into the page being
-// built: in a morph, the kept part goes back in its place
+// the still copy adopt() puts in the page being built for a kept part (a split-flap, a board) that is on the page on screen:
+// in a morph the part on screen stays and the copy is dropped
 export const STILL_ATTR = "data-zl-still";
+let standOf: (el: Element) => HTMLElement | undefined = () => undefined;
+export const setStandOf = (f: typeof standOf): void => { standOf = f; };
 
 // the page on screen that stands in for a page built but never shown (a morph kept the old one): a tap on the new page's
 // buttons (search, + TRADE) finds the app through it
@@ -17,7 +19,7 @@ export const onScreen = (el: HTMLElement): HTMLElement => { let e = el; for (let
 type Op = () => void;
 
 const plan = (o: Element, n: Element, ops: Op[]): boolean => {
-    if (o.hasAttribute(STILL_ATTR)) { ops.push(() => o.replaceWith(n)); return true; }
+    if (n.hasAttribute(STILL_ATTR)) { const real = standOf(n); if (real && real !== o) ops.push(() => o.replaceWith(real)); return !!real; }
     if (o.tagName !== n.tagName) return false;
     // a canvas is drawn, not described by its attributes: the new one takes its place (same size: the same part redrawn)
     if (o instanceof HTMLCanvasElement) { ops.push(() => o.replaceWith(n)); return true; }

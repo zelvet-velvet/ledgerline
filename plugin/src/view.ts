@@ -6,7 +6,7 @@ import { padPage } from "./pages/amount";
 import type { Frame } from "./router";
 import type { Part, Shot } from "./capture";
 import type { TabId } from "./settings";
-import { h, icon, skeleton, titleText } from "./ui";
+import { h, icon, skeleton, titleText, unstand } from "./ui";
 import { calm, hasSprite, sprite } from "./ui/pixel";
 import { dock, liveTick } from "./ui/c";
 import { morph } from "./ui/morph";
@@ -449,6 +449,7 @@ export class LedgerView extends ItemView {
         if (same && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key)
             for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
         if (this.scrollEl.firstElementChild !== e.out.el) {
+            unstand(e.out.el);   // the kept parts (flaps, boards) still on the page leaving come into this one
             this.scrollEl.replaceChildren(e.out.el);
             this.animateIn(e.out.el);
         }
