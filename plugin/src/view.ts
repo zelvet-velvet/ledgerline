@@ -54,6 +54,15 @@ export class LedgerView extends ItemView {
         this.actsEl = h(this.topEl, "div", "zl-acts");
         this.scrollEl = h(this.appEl, "div", "zl-scroll");
         this.registerDomEvent(this.scrollEl, "scroll", () => this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36), { passive: true });
+        // D9 probe (debug log on): a scroll up that no finger made (none down, the last lift over 2 s ago, so no momentum)
+        this.registerDomEvent(this.scrollEl, "touchstart", () => { this.finger = true; }, { passive: true });
+        for (const ev of ["touchend", "touchcancel"] as const) this.registerDomEvent(this.scrollEl, ev, () => { this.finger = false; this.lifted = performance.now(); }, { passive: true });
+        this.registerDomEvent(this.scrollEl, "scroll", () => {
+            const top = this.scrollEl.scrollTop, was = this.lastTop;
+            this.lastTop = top;
+            if (!this.plugin.settings.debugLog || this.finger || performance.now() - this.lifted < 2000 || top >= was - 0.5) return;
+            this.plugin.debug.note(`unasked scroll up ${was.toFixed(1)} -> ${top.toFixed(1)} on ${this.key()}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
+        }, { passive: true });
         this.fabEl = h(this.appEl, "div", "zl-fab");
         this.tabsEl = h(this.appEl, "div", "zl-tabs");
         // a turned phone: the dock lines up with the left column of a two-column page (CSS reads --zl-dock-x / --zl-dock-w)
@@ -467,12 +476,22 @@ export class LedgerView extends ItemView {
     }
     private firstShown = false;
 
-    // D9 (owner, 2026-12-04): on the phone a list at the very bottom moves up one row on a live price, not seen in desktop
-    // Chromium. With the debug log on, a live redraw writes the scroller's top / height / room before and after, then each
-    // change in the next 1.5 s (pixels only, no amounts).
+    // D9 (owner, 2026-12-04, again 2026-12-07 after d48841b): on the phone a list at the very bottom moves up a little every
+    // 5 s, not seen in desktop Chromium. With the debug log on, a live redraw writes the scroller, the masthead, the dock and
+    // the window before and after, then each change in the next 1.5 s (pixels only, no amounts).
+    private finger = false;
+    private lifted = 0;
+    private lastTop = 0;
+    private redrawAt = 0;
+    // the scroller and what sets its room: top (1 decimal), content height, room, the masthead's and the dock's place, the window
+    private probeAt(): string {
+        const s = this.scrollEl, tb = this.topEl.getBoundingClientRect(), fb = this.fabEl.getBoundingClientRect();
+        return `top ${s.scrollTop.toFixed(1)} h ${s.scrollHeight} room ${s.clientHeight} bar ${Math.round(tb.height)} dock ${Math.round(fb.top)}-${Math.round(fb.bottom)} win ${window.innerHeight}/${Math.round(window.visualViewport?.height ?? 0)}`;
+    }
     private probeScroll(key: string): void {
+        this.redrawAt = performance.now();
         if (!this.plugin.settings.debugLog) return;
-        const s = this.scrollEl, at = () => `top ${Math.round(s.scrollTop)} h ${s.scrollHeight} room ${s.clientHeight}`;
+        const at = () => this.probeAt();
         const t0 = performance.now(), out = [`live ${key} before: ${at()}`];
         queueMicrotask(() => out.push(`after mount: ${at()}`));
         let last = "";
