@@ -63,6 +63,17 @@ export class LedgerView extends ItemView {
             if (!this.plugin.settings.debugLog || this.finger || performance.now() - this.lifted < 2000 || top >= was - 0.5) return;
             this.plugin.debug.note(`unasked scroll up ${was.toFixed(1)} -> ${top.toFixed(1)} on ${this.key()}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
         }, { passive: true });
+        // and once a second on a list page: where the last row ends on screen, when that changed (a list that moves with no
+        // scroll at all shows here)
+        let lastEnd = "";
+        this.registerInterval(window.setInterval(() => {
+            if (!this.plugin.settings.debugLog || !this.onList() || this.finger) { lastEnd = ""; return; }
+            const rows = this.scrollEl.querySelectorAll<HTMLElement>("[data-k]"), row = rows[rows.length - 1];
+            if (!row) return;
+            const sb = this.scrollEl.getBoundingClientRect().bottom, end = `last row ${row.dataset.k} ends ${Math.round(row.getBoundingClientRect().bottom - sb)} from the scroller's foot`;
+            if (lastEnd && end !== lastEnd) this.plugin.debug.note(`list moved on ${this.key()}: ${lastEnd} -> ${end}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
+            lastEnd = end;
+        }, 1000));
         this.fabEl = h(this.appEl, "div", "zl-fab");
         this.tabsEl = h(this.appEl, "div", "zl-tabs");
         // a turned phone: the dock lines up with the left column of a two-column page (CSS reads --zl-dock-x / --zl-dock-w)

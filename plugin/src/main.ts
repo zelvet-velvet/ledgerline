@@ -21,6 +21,7 @@ import { DEFAULTS, TabId, tabOrderOf, LedgerSettingTab, LedgerSettings } from ".
 import { VIEW_TYPE, LedgerView } from "./view";
 import { capture, SCREENS } from "./capture";
 import { registerDiagramIcons } from "./diagramicons";
+declare const __BUILD__: string;   // set by esbuild.config.mjs
 
 const FUGLE_KEY = "ledgerline-fugle-key";
 
@@ -65,7 +66,7 @@ export default class LedgerlinePlugin extends Plugin {
         this.alerts = new AlertWatch(this);
         this.app.workspace.onLayoutReady(() => { void this.alerts.tick(); });
         this.registerInterval(window.setInterval(() => { void this.alerts.tick(); }, 60 * 1000));
-        this.debug.note(`plugin load ${this.manifest.version} (${Platform.isMobile ? "mobile" : "desktop"})`);
+        this.debug.note(`plugin load ${this.manifest.version} built ${__BUILD__} (${Platform.isMobile ? "mobile" : "desktop"})`);
 
         this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
         this.addRibbonIcon("wallet", t("open"), () => { void this.activate(false); });
