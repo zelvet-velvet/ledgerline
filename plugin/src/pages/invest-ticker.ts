@@ -40,15 +40,16 @@ const heartAct = (x: X, tk: string) => {
 // One with nothing behind it (a US stock's 法人, an ETF's revenue, no trades yet) stays, dim and without a tap.
 const tickerTiles = (x: X, el: HTMLElement, tk: string, p?: Position): void => {
     const { ctx } = x, thoughts = x.journal(tk);
-    const none = (k: string, icon: string, v = "-") => ({ k, icon, v, s: "\u00a0", dim: true, off: true, onTap: () => undefined });
+    // an empty tile shows a dash and says why (owner picked "Ticker · option quiet controls", 2026-12-07: a big 0 read as a number)
+    const none = (k: string, icon: string, why: string) => ({ k, icon, v: "\u2013", s: why, dim: true, off: true, onTap: () => undefined });
     const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
     const off = !!p && p.trades.some((tr) => { const l = x.links.get(tr.id); return !l || !!l.diff; });   // a trade not booked, or off
     tileGrid(h(el, "div", "zl-c-group zl-tstrip"), [   // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
-        flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
-        revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
-        p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\u00a0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+        flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows", t("iTileTwOnly")),
+        revenueTile(x, tk) ?? none(t("rvTile"), "receipt", t("iTileNoRev")),
+        p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\u00a0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", t("iTileNoTrades")),
         // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
-        { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), s: "\u00a0", dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) },
+        { k: t("iJournal"), icon: "receipt", v: thoughts.length ? String(thoughts.length) : "\u2013", s: thoughts.length ? "\u00a0" : t("iTileNoThoughts"), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) },
     ]);
 };
 
@@ -199,7 +200,8 @@ export const chartBlock = (x: X, el: HTMLElement, tk: string, currency: string, 
     // Vellum "Chart · view and draw row" R4 (owner picked 2026-11-18): the views as a compact switch, one DRAW button; DRAW swaps
     // the row for FIB · LINE · LEVEL and DONE while drawing (DONE also puts down a tool still armed)
     if (fm) dock.appendChild(fm);
-    const drawB = h(dock, "button", "zl-ch-drawb", `\u270e ${t("dDraw").toUpperCase()} \u25be`);
+    // quiet controls (owner picked Vellum "Ticker · option quiet controls", 2026-12-07): DRAW is a dim word, no frame
+    const drawB = h(dock, "button", "zl-ch-drawb", t("dDraw").toUpperCase());
     if (tools) dock.appendChild(tools);
     const doneB = h(dock, "button", "zl-ch-doneb", t("done").toUpperCase());
     drawB.addEventListener("click", (e) => { e.preventDefault(); dock.addClass("is-drawing"); });

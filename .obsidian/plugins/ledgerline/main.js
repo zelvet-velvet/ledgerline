@@ -3159,6 +3159,10 @@ var en = {
   iWhyNote: "What you think",
   iThought: "Add thought",
   iJournal: "Journal",
+  iTileTwOnly: "Taiwan only",
+  iTileNoRev: "no revenue",
+  iTileNoTrades: "none yet",
+  iTileNoThoughts: "no thoughts",
   // the ticker's notes page (#25): thesis, batch plan, journal
   nTitle: "Notes",
   nJournal: "Journal \xB7 {n}",
@@ -3428,6 +3432,15 @@ var en = {
   thsNoExpect: "No expect",
   thsNone: "No thesis yet",
   thsWriteS: "write why you would hold it",
+  thsWrittenS: "Written",
+  thsAll: "All",
+  thsMore: "{n} more",
+  thsDue: "Due",
+  thsDueS: "Check due: did it hold?",
+  thsNoExpectS: "No EXPECT yet",
+  thsNoCheckS: "No check day set",
+  thsCheckS: "Check {d}",
+  thsNoneWritten: "None written yet",
   thsEmpty: "No single stocks held or watched",
   thsWrite: "Write a thesis",
   thsWhich: "Which ticker?",
@@ -3448,6 +3461,7 @@ var en = {
   mxBroken: "{n} rules broken",
   ruBrokenNow: "Broken now",
   ruDo: "What to do",
+  ruMore: "{n} more to do",
   ruDoCap: "Hold it; no more buys until it is under the cap",
   ruTheme: "{th} is {n} over its cap",
   ruDoTheme: "No more buys of {tks}",
@@ -6582,9 +6596,11 @@ var figures = (parent, list5) => {
     if (f.s) {
       const m = h(r, "span", "zl-fig-main");
       h(m, "span", "zl-fig-k", f.k);
-      h(m, "span", "zl-fig-s", f.s);
+      h(m, "span", "zl-fig-s" + (f.sHot ? " is-hot" : ""), f.s);
     } else h(r, "span", "zl-fig-k", f.k);
-    const v = h(r, "span", "zl-fig-v" + (f.hot ? " is-hot" : ""), f.v);
+    const vb = f.vs !== void 0 ? h(r, "span", "zl-fig-vb") : r;
+    const v = h(vb, "span", "zl-fig-v" + (f.hot ? " is-hot" : "") + (f.tone ? ` is-${f.tone}` : ""), f.v);
+    if (f.vs !== void 0) h(vb, "span", "zl-fig-vs", f.vs);
     if (f.onTap) {
       const fn = f.onTap;
       sprite(r, "back", "zl-px zl-fig-go");
@@ -6631,7 +6647,7 @@ var tileGrid = (parent, list5, cols) => {
     if (x.off) b.disabled = true;
     const top = h(b, "span", "zl-tg-top");
     sprite(top, x.icon ?? rowSprite(x.k), "zl-px zl-tg-ic");
-    h(top, "span", "zl-tg-k", x.k);
+    h(top, "span", "zl-tg-k" + (/[\u3400-\u9fff]/.test(x.k) ? " is-cjk" : ""), x.k);
     const v = h(b, "span", "zl-tg-v", x.v);
     if (x.u) h(v, "span", "zl-tg-u", x.u);
     if (x.s) h(b, "span", "zl-tg-s", x.s);
@@ -9789,7 +9805,66 @@ var research = (x, parent, tk, o = {}) => {
     }
   });
 };
+var thState = (q) => {
+  const th = q.th;
+  if (q.st === "due") return { s: t("thsDueS"), hot: true };
+  if (!th.expect) return { s: t("thsNoExpectS"), hot: true };
+  if (!th.check) return { s: t("thsNoCheckS"), hot: false };
+  return { s: `${t("thsCheckS", { d: shortDate(th.check) })} \xB7 ${t("thDays", { n: daysBetween(today(), th.check) })}`, hot: q.st === "soon" };
+};
 var thesesPage = (x) => {
+  const { ctx } = x, title = t("thsTitle"), el2 = page(title);
+  el2.addClass("zl-c-stack", "zl-ths", "zl-loudsum");
+  const rows = thesisRows(x), wr = rows.filter((q) => q.th), none = rows.filter((q) => !q.th);
+  const due = wr.filter((q) => q.st === "due" || q.st === "soon").length, noExp = wr.filter((q) => !q.th.expect).length;
+  const all = () => ctx.push({ key: "theses:all", title: t("thsTitle") });
+  summary(el2, { key: "theses", label: t("thsWritten"), value: `${wr.length}`, items: [[t("plCheckDue"), String(due), due > 0], [t("thsNoExpect"), String(noExp), noExp > 0], [t("thsNone"), String(none.length)]] });
+  let figs = null, shown2 = wr.length;
+  const wg = h(el2, "div", "zl-c-group zl-ths-rows");
+  const head = sec(wg, `${t("thsWrittenS")} \xB7 ${wr.length}`.toUpperCase(), all, t("thsAll").toUpperCase());
+  if (wr.length) {
+    figs = figures(wg, wr.map((q) => {
+      const st = thState(q), d = q.th.since ? vs0050(x, q.tk, q.th.since) : null;
+      return {
+        icon: "receipt",
+        k: `${q.tk} \xB7 ${ctx.plugin.search.nameOf(q.tk) || ""}`.replace(/ \u00b7 $/, ""),
+        s: st.s,
+        sHot: st.hot,
+        v: q.st === "due" ? t("thsDue").toUpperCase() : d ? pctS(d.diff) : "-",
+        hot: q.st === "due",
+        tone: q.st === "due" || !d ? void 0 : d.diff > 0 ? "up" : d.diff < 0 ? "down" : void 0,
+        vs: q.st === "due" ? "" : t("thVsShort", { b: BENCH }),
+        onTap: () => ctx.push({ key: "notes:" + q.tk, title: t("nTitle") })
+      };
+    }));
+  } else figures(wg, [{ k: t("thsNoneWritten"), v: "-", dim: true }]);
+  if (none.length) {
+    const g = h(el2, "div", "zl-c-group zl-ths-none");
+    sec(g, `${t("thsNone")} \xB7 ${none.length}`.toUpperCase(), all, t("thsAll").toUpperCase());
+    const grid2 = h(g, "div", "zl-ths-tiles");
+    for (const it of gridOf(none.map((q) => ({ tk: q.tk })), 8, (n) => ({ tk: `+${n}`, more: n }))) {
+      const b = h(grid2, "button", "zl-ths-tile" + (it.more ? " is-more" : ""));
+      h(b, "span", "", it.tk);
+      if (!it.more) sprite(b, "plus", "zl-px");
+      b.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (it.more) all();
+        else x.editThesis(it.tk);
+      });
+    }
+  }
+  const trim = () => {
+    const last = figs?.lastElementChild;
+    if (!figs || shown2 <= 1 || !last) return false;
+    last.remove();
+    shown2--;
+    const go = head.querySelector(".zl-sec-go");
+    if (go) go.firstChild.textContent = t("thsMore", { n: wr.length - shown2 }).toUpperCase();
+    return true;
+  };
+  return { title, el: el2, trim, fab: { icon: "plus", text: t("thsWrite").toUpperCase(), label: t("thsWrite"), onTap: () => x.search(el2, (tk) => x.editThesis(tk), t("thsWhich")) } };
+};
+var thesesAllPage = (x) => {
   const { ctx } = x, title = t("thsTitle"), el2 = page(title);
   el2.addClass("zl-c-list", "zl-ths", "zl-loudsum");
   const rows = thesisRows(x), wr = rows.filter((q) => q.th), none = rows.filter((q) => !q.th);
@@ -9926,19 +10001,24 @@ var rulesPage = (x) => {
   const { ctx, P } = x;
   const title = t("iRules");
   const el2 = page(title);
-  el2.addClass("zl-c-list", "zl-loudsum");
+  el2.addClass("zl-c-stack", "zl-ru", "zl-loudsum");
   const broken = brokenRules(x);
-  summary(el2, { key: "rules", label: t("ruBrokenNow"), value: String(broken.length), hot: broken.length > 0, dim: !broken.length });
+  summary(el2, { key: "rules", size: "lg", label: t("ruBrokenNow"), value: String(broken.length), hot: broken.length > 0, dim: !broken.length });
   const g = h(el2, "div", "zl-c-group");
   sec(g, t("ruDo").toUpperCase());
-  figures(g, broken.length ? broken.map((b) => ({ icon: b.icon, k: b.k, s: b.s, v: b.v, hot: true, onTap: b.onTap })) : [{ k: t("iRulesOk").toUpperCase(), v: "-", dim: true }]);
+  const shown2 = broken.length > 4 ? broken.slice(0, 3) : broken;
+  const rows = shown2.map((b) => ({ icon: b.icon, k: b.k, s: b.s, v: b.v, hot: true, onTap: b.onTap }));
+  if (broken.length > shown2.length) rows.push({ icon: "list", k: t("ruMore", { n: broken.length - shown2.length }), v: "", dim: true });
+  const figs = figures(g, rows.length ? rows : [{ k: t("iRulesOk").toUpperCase(), v: "-", dim: true }]);
   const caps = () => ctx.push({ key: "caps", title: t("cpTitle") });
-  const cg = h(el2, "div", "zl-c-group");
+  const cg = h(el2, "div", "zl-c-group zl-ru-caps");
   sec(cg, t("cpTitle").toUpperCase(), caps, t("cpThemesLink").toUpperCase());
-  const rows = themeRows(x), themes = themesOf(x);
-  for (const r2 of rows) bline(cg, { name: r2.name, spent: r2.cost, quota: r2.cap, pace: 0, value: `${r2.used}%`, of: t("cpOf", { n: num(r2.cap) }), hot: r2.room < 0, onTap: caps });
-  for (const p of P.positions.filter((q) => q.shares > 0 && q.category === "stock" && !themeOf(themes, q.ticker)).sort((a, b) => b.cost - a.cost))
-    bline(cg, { name: p.ticker, spent: p.cost, quota: x.cap, pace: 0, value: `${x.cap > 0 ? Math.round(p.cost / x.cap * 100) : 0}%`, of: t("cpOf", { n: num(x.cap) }), hot: p.cost > x.cap, onTap: caps });
+  const themes = themesOf(x);
+  const capRows = [
+    ...themeRows(x).map((r2) => ({ name: r2.name, spent: r2.cost, quota: r2.cap, used: r2.used, of: r2.cap, hot: r2.room < 0 })),
+    ...P.positions.filter((q) => q.shares > 0 && q.category === "stock" && !themeOf(themes, q.ticker)).map((p) => ({ name: p.ticker, spent: p.cost, quota: x.cap, used: x.cap > 0 ? Math.round(p.cost / x.cap * 100) : 0, of: x.cap, hot: p.cost > x.cap }))
+  ].sort((a, b) => b.used - a.used).slice(0, 2);
+  for (const r2 of capRows) bline(cg, { name: r2.name, spent: r2.spent, quota: r2.quota, pace: 0, value: `${r2.used}%`, of: t("cpOf", { n: num(r2.of) }), hot: r2.hot, onTap: caps });
   const r = h(el2, "div", "zl-c-group zl-tstrip");
   sec(r, t("iRulesT").toUpperCase());
   tileGrid(r, [
@@ -9946,7 +10026,19 @@ var rulesPage = (x) => {
     { k: t("ruMixK"), v: `\xB1${P.threshold}%`, s: t("ruMixS"), icon: "percent", onTap: () => void ctx.plugin.openPath(ctx.plugin.store.path(FILES.invest)) },
     { k: t("ruReasonK"), v: t("ruReasonV"), s: t("ruReasonS"), icon: "list", onTap: () => ctx.push({ key: "theses", title: t("thsTitle") }) }
   ]);
-  return { title, el: el2 };
+  const trim = () => {
+    const bl = cg.querySelectorAll(".zl-bline");
+    if (bl.length > 1) {
+      bl[bl.length - 1].remove();
+      return true;
+    }
+    if (figs.children.length > 2) {
+      figs.lastElementChild.remove();
+      return true;
+    }
+    return false;
+  };
+  return { title, el: el2, trim };
 };
 var editCap = (x) => {
   const { store } = x.ctx.plugin, base2 = x.capBase, bucket2 = base2.cash + base2.cost;
@@ -10978,6 +11070,7 @@ var seen = (x) => {
 };
 var revCode = (x, tk) => Flows.code(x.ctx.plugin.prices.symbol(tk));
 var statsOf = (x, code) => revStats(x.ctx.plugin.revenue.get(code));
+var pct1 = (n) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
 var revenueTile = (x, tk) => {
   const code = revCode(x, tk);
   if (!code || /^00\d/.test(code)) return null;
@@ -10985,7 +11078,7 @@ var revenueTile = (x, tk) => {
   rv.ensure(code);
   const val = () => {
     const s2 = statsOf(x, code);
-    return s2 ? { v: s2.yoy === null ? revShort(s2.latest.v) : pctS(s2.yoy), s: `${monthName(s2.latest.ym).toUpperCase()} \xB7 ${t("rvYoy")}`, n: s2.yoy ?? 0, fresh: seen(x)[code] !== s2.latest.ym } : { v: "-", s: "", n: 0, fresh: false };
+    return s2 ? { v: s2.yoy === null ? revShort(s2.latest.v) : pct1(s2.yoy), s: `${monthName(s2.latest.ym).toUpperCase()} \xB7 ${t("rvYoy")}`, n: s2.yoy ?? 0, fresh: seen(x)[code] !== s2.latest.ym } : { v: "-", s: "", n: 0, fresh: false };
   };
   const v0 = val();
   const paint = (b) => {
@@ -11093,7 +11186,7 @@ var heartAct = (x, tk) => {
 };
 var tickerTiles = (x, el2, tk, p) => {
   const { ctx } = x, thoughts = x.journal(tk);
-  const none = (k, icon3, v = "-") => ({ k, icon: icon3, v, s: "\xA0", dim: true, off: true, onTap: () => void 0 });
+  const none = (k, icon3, why) => ({ k, icon: icon3, v: "\u2013", s: why, dim: true, off: true, onTap: () => void 0 });
   const st = checkState(thesisOf(x, tk)?.check ?? "", today()), due = st === "due" || st === "soon";
   const off = !!p && p.trades.some((tr) => {
     const l = x.links.get(tr.id);
@@ -11101,11 +11194,11 @@ var tickerTiles = (x, el2, tk, p) => {
   });
   tileGrid(h(el2, "div", "zl-c-group zl-tstrip"), [
     // a ruled strip, not boxes (Vellum tiles E4a, owner 2026-11-18)
-    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows"),
-    revenueTile(x, tk) ?? none(t("rvTile"), "receipt"),
-    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\xA0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", "0"),
+    flowsTile(ctx, tk, flowCodes(ctx, flowTickers(x.P))) ?? none(t("fRowK"), "flows", t("iTileTwOnly")),
+    revenueTile(x, tk) ?? none(t("rvTile"), "receipt", t("iTileNoRev")),
+    p?.trades.length ? { k: t("iTrades"), icon: "list", v: String(p.trades.length), s: "\xA0", hot: off, onTap: () => ctx.push({ key: "trades:" + tk, title: t("iTrades") }) } : none(t("iTrades"), "list", t("iTileNoTrades")),
     // the notes page (thesis, batch plan, journal); loud while the thesis check is due or within 7 days
-    { k: t("iJournal"), icon: "receipt", v: String(thoughts.length), s: "\xA0", dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
+    { k: t("iJournal"), icon: "receipt", v: thoughts.length ? String(thoughts.length) : "\u2013", s: thoughts.length ? "\xA0" : t("iTileNoThoughts"), dim: !thoughts.length && !due, hot: due, onTap: () => ctx.push({ key: "notes:" + tk, title: t("nTitle") }) }
   ]);
 };
 var assetPage = (x, p) => {
@@ -11263,7 +11356,7 @@ var chartBlock = (x, el2, tk, currency, cost) => {
   const box = cv.el, dock2 = h(cg, "div", "zl-ch zl-ch-dock");
   const fm = srcRow.querySelector(":scope > .zl-fmode"), tools = box.querySelector(":scope > .zl-ch-tools");
   if (fm) dock2.appendChild(fm);
-  const drawB = h(dock2, "button", "zl-ch-drawb", `\u270E ${t("dDraw").toUpperCase()} \u25BE`);
+  const drawB = h(dock2, "button", "zl-ch-drawb", t("dDraw").toUpperCase());
   if (tools) dock2.appendChild(tools);
   const doneB = h(dock2, "button", "zl-ch-doneb", t("done").toUpperCase());
   drawB.addEventListener("click", (e) => {
@@ -12210,6 +12303,7 @@ var investPage = {
       if (key === "zones") return zonesPage(x);
       if (key === "plan") return planPage(x);
       if (key === "theses") return thesesPage(x);
+      if (key === "theses:all") return thesesAllPage(x);
       if (key === "caps") return capsPage(x, () => editCap(x));
       if (key === "score") return scorePage(x);
       if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));
@@ -15608,7 +15702,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 664c36e, 2026-12-07T03:49Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 4e8c4ff, 2026-12-07T05:18Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

@@ -22,7 +22,7 @@ const list = (v: unknown): FM[] => (Array.isArray(v) ? v : v ? [v] : []) as FM[]
 export const thesisOf = (x: X, tk: string): Thesis | null => readThesis(x.ctx.plugin.store.fm(journalPath(tk)));
 
 // the ticker against 0050 since it was watched (or the thesis written); the day bars load in the background
-const vs0050 = (x: X, tk: string, since: string): { diff: number; from: string } | null => {
+export const vs0050 = (x: X, tk: string, since: string): { diff: number; from: string } | null => {
     const pr = x.ctx.plugin.prices;
     pr.refreshSeries(tk, "D"); pr.refreshSeries(BENCH, "D");
     return tk === BENCH ? null : vsBench(pr.series(tk, "D")?.bars, pr.series(BENCH, "D")?.bars, since);

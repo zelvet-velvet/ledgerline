@@ -14,7 +14,7 @@ import type { PageDef, PageOut } from "./index";
 import { PLAN_KEY, qty, X, liveBadge, flowTickers, guessCur, warnText } from "./invest-shared";
 import { home } from "./invest-home";
 import { editCap, mixPage, rulesPage } from "./invest-mix";
-import { capsPage, planPage, scorePage, thesesPage } from "./invest-plan";
+import { capsPage, planPage, scorePage, thesesAllPage, thesesPage } from "./invest-plan";
 import { assetPage, tradesPage, tickerPage, journalPage } from "./invest-ticker";
 import { notesPage } from "./invest-notes";
 import { holdingsPage } from "./invest-holdings";
@@ -316,6 +316,7 @@ export const investPage: PageDef = {
             if (key === "zones") return zonesPage(x);
             if (key === "plan") return planPage(x);
             if (key === "theses") return thesesPage(x);
+            if (key === "theses:all") return thesesAllPage(x);
             if (key === "caps") return capsPage(x, () => editCap(x));
             if (key === "score") return scorePage(x);
             if (key.startsWith("brokers:")) return brokersPage(ctx, key.slice(8), (tk) => buy(tk));

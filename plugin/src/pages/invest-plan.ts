@@ -7,18 +7,18 @@ import { FILES } from "../data/store";
 import { isTwEtf, journalPath, toP } from "../calc/invest";
 import { investBuckets } from "../calc/log";
 import { isTwSym } from "../calc/quotes";
-import { checkState, readThesis, Thesis } from "../calc/thesis";
+import { checkState, daysBetween, readThesis, Thesis } from "../calc/thesis";
 import { readZone, zoneOf } from "../calc/zones";
 import { readThemes, Theme, themeCap, themeOf, themeRow, ThemeRow } from "../calc/caps";
 import { closeOn, replay, Score, ScoreTrade, total } from "../calc/score";
 import { num, shortDate, today } from "../format";
 import { t } from "../i18n";
 import { h, page } from "../ui";
-import { bline, budgetBar, figures, Fig, sec, summary } from "../ui/c";
+import { bline, budgetBar, figures, Fig, gridOf, sec, summary } from "../ui/c";
 import { sprite } from "../ui/pixel";
 import type { PageOut } from "./index";
 import { MINUS, PLAN_KEY, pctS, signed, warnText, X } from "./invest-shared";
-import { BENCH, thesisCard } from "./invest-thesis";
+import { BENCH, thesisCard, vs0050 } from "./invest-thesis";
 import { planPrice } from "./invest-notes";
 
 // ---------- what the PLAN pages share ----------
@@ -173,7 +173,60 @@ export const research = (x: X, parent: HTMLElement, tk: string, o: { head?: bool
 };
 
 // ---------- THESES ----------
+// THESES (owner picked Vellum "Theses · option rows", 2026-12-07): one screen. Each written thesis is one row, its state on the
+// line under (check due, no EXPECT, the next check) and vs 0050 on the right; a tap opens its notes (the card and the research
+// are there). The tickers with none are tiles, a tap writes one; past 8 the last tile is +N. ALL › opens every thesis in full.
+const thState = (q: ThRow): { s: string; hot: boolean } => {
+    const th = q.th!;
+    if (q.st === "due") return { s: t("thsDueS"), hot: true };
+    if (!th.expect) return { s: t("thsNoExpectS"), hot: true };
+    if (!th.check) return { s: t("thsNoCheckS"), hot: false };
+    return { s: `${t("thsCheckS", { d: shortDate(th.check) })} \u00b7 ${t("thDays", { n: daysBetween(today(), th.check) })}`, hot: q.st === "soon" };
+};
 export const thesesPage = (x: X): PageOut => {
+    const { ctx } = x, title = t("thsTitle"), el = page(title);
+    el.addClass("zl-c-stack", "zl-ths", "zl-loudsum");
+    const rows = thesisRows(x), wr = rows.filter((q) => q.th), none = rows.filter((q) => !q.th);
+    const due = wr.filter((q) => q.st === "due" || q.st === "soon").length, noExp = wr.filter((q) => !q.th!.expect).length;
+    const all = () => ctx.push({ key: "theses:all", title: t("thsTitle") });
+    summary(el, { key: "theses", label: t("thsWritten"), value: `${wr.length}`, items: [[t("plCheckDue"), String(due), due > 0], [t("thsNoExpect"), String(noExp), noExp > 0], [t("thsNone"), String(none.length)]] });
+    let figs: HTMLElement | null = null, shown = wr.length;
+    const wg = h(el, "div", "zl-c-group zl-ths-rows");
+    const head = sec(wg, `${t("thsWrittenS")} \u00b7 ${wr.length}`.toUpperCase(), all, t("thsAll").toUpperCase());
+    if (wr.length) {
+        figs = figures(wg, wr.map((q) => {
+            const st = thState(q), d = q.th!.since ? vs0050(x, q.tk, q.th!.since) : null;
+            return { icon: "receipt", k: `${q.tk} \u00b7 ${ctx.plugin.search.nameOf(q.tk) || ""}`.replace(/ \u00b7 $/, ""), s: st.s, sHot: st.hot,
+                v: q.st === "due" ? t("thsDue").toUpperCase() : d ? pctS(d.diff) : "-", hot: q.st === "due",
+                tone: q.st === "due" || !d ? undefined : d.diff > 0 ? "up" as const : d.diff < 0 ? "down" as const : undefined,
+                vs: q.st === "due" ? "" : t("thVsShort", { b: BENCH }), onTap: () => ctx.push({ key: "notes:" + q.tk, title: t("nTitle") }) };
+        }));
+    } else figures(wg, [{ k: t("thsNoneWritten"), v: "-", dim: true }]);
+    if (none.length) {
+        const g = h(el, "div", "zl-c-group zl-ths-none");
+        sec(g, `${t("thsNone")} \u00b7 ${none.length}`.toUpperCase(), all, t("thsAll").toUpperCase());
+        const grid = h(g, "div", "zl-ths-tiles");
+        for (const it of gridOf<{ tk: string; more?: number }>(none.map((q) => ({ tk: q.tk })), 8, (n) => ({ tk: `+${n}`, more: n }))) {
+            const b = h(grid, "button", "zl-ths-tile" + (it.more ? " is-more" : ""));
+            h(b, "span", "", it.tk);
+            if (!it.more) sprite(b, "plus", "zl-px");
+            b.addEventListener("click", (e) => { e.preventDefault(); if (it.more) all(); else x.editThesis(it.tk); });
+        }
+    }
+    // still too tall (a small phone, many theses): the last row goes and the head counts what is left out
+    const trim = (): boolean => {
+        const last = figs?.lastElementChild;
+        if (!figs || shown <= 1 || !last) return false;
+        last.remove(); shown--;
+        const go = head.querySelector(".zl-sec-go");
+        if (go) go.firstChild!.textContent = t("thsMore", { n: wr.length - shown }).toUpperCase();
+        return true;
+    };
+    return { title, el, trim, fab: { icon: "plus", text: t("thsWrite").toUpperCase(), label: t("thsWrite"), onTap: () => x.search(el, (tk) => x.editThesis(tk), t("thsWhich")) } };
+};
+
+// ALL › on THESES: every followed single stock's thesis in full, with its research (a C list)
+export const thesesAllPage = (x: X): PageOut => {
     const { ctx } = x, title = t("thsTitle"), el = page(title);
     el.addClass("zl-c-list", "zl-ths", "zl-loudsum");
     const rows = thesisRows(x), wr = rows.filter((q) => q.th), none = rows.filter((q) => !q.th);

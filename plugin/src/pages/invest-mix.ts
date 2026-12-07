@@ -6,7 +6,7 @@ import { FormSheet } from "../ui/sheet";
 import { toast } from "../ui/toast";
 import { t } from "../i18n";
 import { empty, h, page } from "../ui";
-import { bline, figures, sec, summary, tileGrid } from "../ui/c";
+import { bline, Fig, figures, sec, summary, tileGrid } from "../ui/c";
 import type { PageOut } from "./index";
 import { PLAN_KEY, X, findAct } from "./invest-shared";
 import { brokenRules, themeRows, themesOf } from "./invest-plan";
@@ -49,24 +49,32 @@ export const mixPage = (x: X): PageOut => {
 // RULES (owner, 2026-12-04, Vellum "Rules · option what to do"; under PLAN, the caps folded in): how many are broken as the
 // one number, a row per broken rule with what to do, the caps (each theme and each single stock against its cap; THEMES › to
 // the Caps page), then your rules as a strip of three, each opening its sheet
+// RULES (owner picked Vellum "Rules · option one screen", 2026-12-07): one screen. BROKEN NOW is a line, not the big flap;
+// WHAT TO DO shows four rows at most (past that three and "N more"); CAPS the two fullest, THEMES › for all of them.
 export const rulesPage = (x: X): PageOut => {
     const { ctx, P } = x;
     const title = t("iRules");
     const el = page(title);
-    el.addClass("zl-c-list", "zl-loudsum");
+    el.addClass("zl-c-stack", "zl-ru", "zl-loudsum");
     const broken = brokenRules(x);
-    summary(el, { key: "rules", label: t("ruBrokenNow"), value: String(broken.length), hot: broken.length > 0, dim: !broken.length });
+    summary(el, { key: "rules", size: "lg", label: t("ruBrokenNow"), value: String(broken.length), hot: broken.length > 0, dim: !broken.length });
     const g = h(el, "div", "zl-c-group");
     sec(g, t("ruDo").toUpperCase());
-    figures(g, broken.length ? broken.map((b) => ({ icon: b.icon, k: b.k, s: b.s, v: b.v, hot: true, onTap: b.onTap })) : [{ k: t("iRulesOk").toUpperCase(), v: "-", dim: true }]);
-    // the caps: themes first (one cap shared), then the single stocks on their own
+    const shown = broken.length > 4 ? broken.slice(0, 3) : broken;
+    const rows: Fig[] = shown.map((b) => ({ icon: b.icon, k: b.k, s: b.s, v: b.v, hot: true, onTap: b.onTap }));
+    if (broken.length > shown.length) rows.push({ icon: "list", k: t("ruMore", { n: broken.length - shown.length }), v: "", dim: true });
+    const figs = figures(g, rows.length ? rows : [{ k: t("iRulesOk").toUpperCase(), v: "-", dim: true }]);
+    // the caps: themes and single stocks together, the fullest first; CAPS has them all
     const caps = () => ctx.push({ key: "caps", title: t("cpTitle") });
-    const cg = h(el, "div", "zl-c-group");
+    const cg = h(el, "div", "zl-c-group zl-ru-caps");
     sec(cg, t("cpTitle").toUpperCase(), caps, t("cpThemesLink").toUpperCase());
-    const rows = themeRows(x), themes = themesOf(x);
-    for (const r of rows) bline(cg, { name: r.name, spent: r.cost, quota: r.cap, pace: 0, value: `${r.used}%`, of: t("cpOf", { n: num(r.cap) }), hot: r.room < 0, onTap: caps });
-    for (const p of P.positions.filter((q) => q.shares > 0 && q.category === "stock" && !themeOf(themes, q.ticker)).sort((a, b) => b.cost - a.cost))
-        bline(cg, { name: p.ticker, spent: p.cost, quota: x.cap, pace: 0, value: `${x.cap > 0 ? Math.round((p.cost / x.cap) * 100) : 0}%`, of: t("cpOf", { n: num(x.cap) }), hot: p.cost > x.cap, onTap: caps });
+    const themes = themesOf(x);
+    const capRows = [
+        ...themeRows(x).map((r) => ({ name: r.name, spent: r.cost, quota: r.cap, used: r.used, of: r.cap, hot: r.room < 0 })),
+        ...P.positions.filter((q) => q.shares > 0 && q.category === "stock" && !themeOf(themes, q.ticker))
+            .map((p) => ({ name: p.ticker, spent: p.cost, quota: x.cap, used: x.cap > 0 ? Math.round((p.cost / x.cap) * 100) : 0, of: x.cap, hot: p.cost > x.cap })),
+    ].sort((a, b) => b.used - a.used).slice(0, 2);
+    for (const r of capRows) bline(cg, { name: r.name, spent: r.spent, quota: r.quota, pace: 0, value: `${r.used}%`, of: t("cpOf", { n: num(r.of) }), hot: r.hot, onTap: caps });
     const r = h(el, "div", "zl-c-group zl-tstrip");
     sec(r, t("iRulesT").toUpperCase());
     tileGrid(r, [
@@ -74,7 +82,14 @@ export const rulesPage = (x: X): PageOut => {
         { k: t("ruMixK"), v: `\u00b1${P.threshold}%`, s: t("ruMixS"), icon: "percent", onTap: () => void ctx.plugin.openPath(ctx.plugin.store.path(FILES.invest)) },
         { k: t("ruReasonK"), v: t("ruReasonV"), s: t("ruReasonS"), icon: "list", onTap: () => ctx.push({ key: "theses", title: t("thsTitle") }) },
     ]);
-    return { title, el };
+    // still too tall (a small phone): a cap row goes first, then the last thing to do
+    const trim = (): boolean => {
+        const bl = cg.querySelectorAll(".zl-bline");
+        if (bl.length > 1) { bl[bl.length - 1].remove(); return true; }
+        if (figs.children.length > 2) { figs.lastElementChild!.remove(); return true; }
+        return false;
+    };
+    return { title, el, trim };
 };
 
 // the single-stock cap, edited in the app (owner picked the Vellum mock "Single-stock cap · share", 2026-11-20): Share of
