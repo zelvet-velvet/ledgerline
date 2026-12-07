@@ -135,7 +135,9 @@ export class LedgerView extends ItemView {
         const nameOf = (el: HTMLElement) => (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || ([...el.classList].find((c) => c.startsWith("zl-")) ?? "section").replace(/^zl-/, "");
         const kindOf = (el: HTMLElement) => el.querySelector("canvas, svg.zl-chart, .zl-fchart") ? "card" : el.querySelector(".zl-flap, .zl-board") ? "hero" : el.querySelector("button, input") && !el.querySelector(".zl-row") ? "action" : "list";
         const parts: [string, string, HTMLElement][] = [["Top bar", "nav", this.topEl]];
-        for (const c of Array.from(pageEl?.children ?? []) as HTMLElement[]) parts.push([nameOf(c), kindOf(c), c]);
+        // a pinned list page (ui/c.ts pinTop): the parts in its own scroller are the page's parts too
+        const kids = (el: Element | null): HTMLElement[] => Array.from(el?.children ?? []).flatMap((c) => (c.hasClass("zl-pin-body") ? kids(c) : [c as HTMLElement]));
+        for (const c of kids(pageEl)) parts.push([nameOf(c), kindOf(c), c]);
         parts.push(["Dock", "action", this.fabEl], ["Tab bar", "nav", this.tabsEl]);
         const below = stack.length > 1 ? stack[stack.length - 2] : undefined;
         return { appEl: this.appEl, parts, id: idOf(f), name: f.key === "root" ? t(PAGES[tab].label) : f.title || f.key, parent: f.key === "root" ? undefined : idOf(below) };

@@ -14474,7 +14474,8 @@ var LedgerView = class extends import_obsidian18.ItemView {
     const nameOf = (el2) => (el2.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || ([...el2.classList].find((c) => c.startsWith("zl-")) ?? "section").replace(/^zl-/, "");
     const kindOf = (el2) => el2.querySelector("canvas, svg.zl-chart, .zl-fchart") ? "card" : el2.querySelector(".zl-flap, .zl-board") ? "hero" : el2.querySelector("button, input") && !el2.querySelector(".zl-row") ? "action" : "list";
     const parts = [["Top bar", "nav", this.topEl]];
-    for (const c of Array.from(pageEl?.children ?? [])) parts.push([nameOf(c), kindOf(c), c]);
+    const kids = (el2) => Array.from(el2?.children ?? []).flatMap((c) => c.hasClass("zl-pin-body") ? kids(c) : [c]);
+    for (const c of kids(pageEl)) parts.push([nameOf(c), kindOf(c), c]);
     parts.push(["Dock", "action", this.fabEl], ["Tab bar", "nav", this.tabsEl]);
     const below = stack.length > 1 ? stack[stack.length - 2] : void 0;
     return { appEl: this.appEl, parts, id: idOf(f), name: f.key === "root" ? t(PAGES[tab].label) : f.title || f.key, parent: f.key === "root" ? void 0 : idOf(below) };
@@ -15601,7 +15602,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on 9c0d3d6, 2026-12-07T03:28Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on 27802d7, 2026-12-07T03:47Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
