@@ -1486,6 +1486,8 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
    no frames, their centres 44 px apart so each has its whole tap area; the settings end 8 px in from the margin */
 .zl-app .zl-acts .zl-btn.is-heart { margin-right: 0; }
 .zl-app .zl-acts .zl-btn.is-chartset { margin-right: -2px; }
+/* Invest home's map and bell: in the heart's and the settings' places on a ticker's page (owner, 2026-12-07) */
+.zl-app .zl-acts .zl-btn.is-ico { margin-right: 0; } .zl-app .zl-acts .zl-btn.is-ico:last-child { margin-right: -2px; }
 .zl-app .zl-top .zl-acts:has(.is-heart) { gap: 0; }
 .zl-app .zl-top .zl-btn.is-heart .zl-px { width: 26px; height: 26px; }
 .zl-app .zl-acts .zl-btn.is-heart.is-on { color: var(--zl-loud); }
