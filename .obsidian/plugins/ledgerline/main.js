@@ -14357,6 +14357,18 @@ var LedgerView = class extends import_obsidian18.ItemView {
       if (!this.plugin.settings.debugLog || this.finger || performance.now() - this.lifted < 2e3 || top >= was - 0.5) return;
       this.plugin.debug.note(`unasked scroll up ${was.toFixed(1)} -> ${top.toFixed(1)} on ${this.key()}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
     }, { passive: true });
+    let lastEnd = "";
+    this.registerInterval(window.setInterval(() => {
+      if (!this.plugin.settings.debugLog || !this.onList() || this.finger) {
+        lastEnd = "";
+        return;
+      }
+      const rows = this.scrollEl.querySelectorAll("[data-k]"), row2 = rows[rows.length - 1];
+      if (!row2) return;
+      const sb = this.scrollEl.getBoundingClientRect().bottom, end = `last row ${row2.dataset.k} ends ${Math.round(row2.getBoundingClientRect().bottom - sb)} from the scroller's foot`;
+      if (lastEnd && end !== lastEnd) this.plugin.debug.note(`list moved on ${this.key()}: ${lastEnd} -> ${end}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
+      lastEnd = end;
+    }, 1e3));
     this.fabEl = h(this.appEl, "div", "zl-fab");
     this.tabsEl = h(this.appEl, "div", "zl-tabs");
     const ro = new ResizeObserver(() => this.placeDock());
@@ -15510,7 +15522,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on bb102ec, 2026-12-07T03:01Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);
