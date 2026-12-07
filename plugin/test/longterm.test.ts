@@ -11,7 +11,7 @@ test("thesis: read, check state", () => {
     assert.equal(readThesis(null), null);
     assert.equal(readThesis({ thesis: { why: "" } }), null);
     const th = readThesis({ thesis: { why: "Rack servers", check: "2026-11-14", hold: "margin", sell: "two quarters", since: "2026-09-02" } });
-    assert.deepEqual(th, { why: "Rack servers", check: "2026-11-14", hold: "margin", sell: "two quarters", since: "2026-09-02" });
+    assert.deepEqual(th, { why: "Rack servers", expect: "", check: "2026-11-14", hold: "margin", sell: "two quarters", since: "2026-09-02" });
     assert.equal(checkState("", "2026-11-10"), "none");
     assert.equal(checkState("2026-11-30", "2026-11-10"), "later");
     assert.equal(checkState("2026-11-17", "2026-11-10"), "soon");
@@ -34,7 +34,8 @@ test("thesis: vs 0050 from the same day", () => {
 });
 
 test("buy rules: a single stock, an ETF", () => {
-    const th = { why: "w", check: "2026-11-14", hold: "", sell: "", since: "" };
+    const th = { why: "w", expect: "e", check: "2026-11-14", hold: "", sell: "", since: "" };
+    assert.equal(buyRules({ thesis: { ...th, expect: "" }, single: true, cost: 0, cap: 1, buys: 0, emergency: null, emergencyMin: 0, limit: null, sat: null }).rows[0].met, false);   // #30: no expected outcome
     const r = buyRules({ thesis: th, single: true, cost: 5800, cap: 15000, buys: 1, emergency: 25000, emergencyMin: 25000, limit: 51200, sat: 1.2 });
     assert.deepEqual(r.rows.map((x) => x.met), [true, false, true, true, true, true, true]);
     assert.equal(r.met, 6);

@@ -231,16 +231,19 @@ export const brow = (parent: HTMLElement, o: { icon: string; name: string; spent
 
 // ruled figures: pixel label left, display number right; a row with onTap opens its page
 // `name`: k is a name (a person, a thing), set in display type so it reads at a glance; `scrub`: hold and drag sets the amount
-export interface Fig { k: string; s?: string; v: string; icon?: string; hot?: boolean; dim?: boolean; name?: boolean; beam?: number; onTap?: () => void; scrub?: () => ScrubOpts }
+// sHot: the line under the label is a warning (loud); vs: a small line under the value ("vs 0050"); tone: the value in up / down
+export interface Fig { k: string; s?: string; sHot?: boolean; vs?: string; tone?: "up" | "down"; v: string; icon?: string; hot?: boolean; dim?: boolean; name?: boolean; beam?: number; onTap?: () => void; scrub?: () => ScrubOpts }
 export const figures = (parent: HTMLElement, list: Fig[]): HTMLElement => {
     const box = h(parent, "div", "zl-figs");
     list.forEach((f, i) => {
         const r = h(box, f.onTap ? "button" : "div", "zl-fig zl-in" + (f.dim ? " is-dim" : "") + (f.name ? " is-name" : ""));
         r.style.setProperty("--i", String(i));
         sprite(r, f.icon ?? rowSprite(f.k), "zl-px zl-fig-ic");
-        if (f.s) { const m = h(r, "span", "zl-fig-main"); h(m, "span", "zl-fig-k", f.k); h(m, "span", "zl-fig-s", f.s); }
+        if (f.s) { const m = h(r, "span", "zl-fig-main"); h(m, "span", "zl-fig-k", f.k); h(m, "span", "zl-fig-s" + (f.sHot ? " is-hot" : ""), f.s); }
         else h(r, "span", "zl-fig-k", f.k);
-        const v = h(r, "span", "zl-fig-v" + (f.hot ? " is-hot" : ""), f.v);
+        const vb = f.vs !== undefined ? h(r, "span", "zl-fig-vb") : r;
+        const v = h(vb, "span", "zl-fig-v" + (f.hot ? " is-hot" : "") + (f.tone ? ` is-${f.tone}` : ""), f.v);
+        if (f.vs !== undefined) h(vb, "span", "zl-fig-vs", f.vs);
         if (f.onTap) { const fn = f.onTap; sprite(r, "back", "zl-px zl-fig-go"); r.addEventListener("click", (e) => { e.preventDefault(); fn(); }); }
         if (f.beam !== undefined) { r.addClass("is-beam"); beamStrip(r, f.beam, i); }
         if (f.scrub) { const g = f.scrub; scrub(r, () => { const o = g(); return { ...o, live: (n) => { v.textContent = o.fmt(n); o.live?.(n); } }; }); }
@@ -273,7 +276,7 @@ export const tileGrid = (parent: HTMLElement, list: { k: string; v: string; u?: 
         if (x.off) b.disabled = true;   // nothing behind it (an ETF's revenue): it keeps its place, no tap
         const top = h(b, "span", "zl-tg-top");
         sprite(top, x.icon ?? rowSprite(x.k), "zl-px zl-tg-ic");
-        h(top, "span", "zl-tg-k", x.k);
+        h(top, "span", "zl-tg-k" + (/[\u3400-\u9fff]/.test(x.k) ? " is-cjk" : ""), x.k);   // 三大法人: the pixel face has no Chinese
         const v = h(b, "span", "zl-tg-v", x.v);
         if (x.u) h(v, "span", "zl-tg-u", x.u);   // a unit beside the value, small (法人 in 張): its text node stays the value
         if (x.s) h(b, "span", "zl-tg-s", x.s);
@@ -354,7 +357,7 @@ export const homeTop = (parent: HTMLElement, o: { key: string; value: string; la
 // a detail page's summary (Design Rules, "C detail"): label in pixel type, the number in display type, up to three small figures
 // The number is a split-flap (one per key, so a change flips from the old value); long numbers use smaller tiles.
 const SUMS = new Map<string, Flap>();
-export const summary = (parent: HTMLElement, o: { key?: string; size?: "md"; label: string; value: string; hot?: boolean; dim?: boolean; items?: [string, string, boolean?][] }): HTMLElement => {
+export const summary = (parent: HTMLElement, o: { key?: string; size?: "md" | "lg"; label: string; value: string; hot?: boolean; dim?: boolean; items?: [string, string, boolean?][] }): HTMLElement => {
     const g = h(parent, "div", "zl-c-group zl-c-top zl-sum");
     h(g, "div", "zl-sum-l", o.label.toUpperCase());
     const size = o.size ?? (o.value.length > 7 ? "md" : o.value.length > 6 ? "lg" : "xl");   // size: set where the number arrives after the page (its room is the same before and after)
@@ -539,4 +542,16 @@ export const segment = <K extends string | number>(parent: HTMLElement, items: [
     const set = (k: K | null) => bs.forEach(([q, b]) => { b.toggleClass("is-on", q === k); b.setAttribute("aria-pressed", String(q === k)); });
     set(on);
     return { el, set };
+};
+
+// a list page whose top (market tabs, sort) stays put: everything under the top goes into the page's own scroller, so on a
+// phone held upright the top never moves and the scroll bar starts under it (owner, 2026-12-07: Watchlist's TW | US and SORT
+// moved, and the bar ran behind them). Called last, after the page is built, so a redraw has the same shape (morph)
+export const pinTop = (el: HTMLElement, top: HTMLElement): void => {
+    const body = document.createElement("div");
+    body.className = "zl-pin-body";
+    let n = top.nextSibling;
+    while (n) { const next = n.nextSibling; body.appendChild(n); n = next; }
+    el.appendChild(body);
+    el.addClass("is-pinned");
 };

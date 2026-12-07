@@ -16,7 +16,9 @@ export type Part = [string, string, HTMLElement, boolean?];
 export interface Shot { appEl: HTMLElement; parts: Part[]; id: string; name: string; parent?: string; link?: string; layers?: HTMLElement[] }
 type Item = Record<string, unknown>;
 
-const mask = (s: string) => { let i = 0; return s.replace(/\b20\d\d\b|\d/g, (d) => d.length > 1 ? d : String((Number(d) * 7 + 3 + i++) % 10)); };   // years stay
+// digits are scrambled (a capture on the phone shows real money); years stay, and a 0 stays 0 while 1-9 stay 1-9, so a
+// number never starts with a 0 it did not have ("+1.36%" read "+0…%" on Holdings' split-flaps; owner, 2026-12-04)
+const mask = (s: string) => { let i = 0; return s.replace(/\b20\d\d\b|\d/g, (d) => d.length > 1 || d === "0" ? d : String(((Number(d) * 7 + 3 + i++) % 9) + 1)); };
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const rgb = (c: string): number[] | null => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length >= 3 && (p[3] ?? 1) > 0.02 ? p : null; };
 const hex = (p: number[]) => "#" + p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") + (p[3] !== undefined && p[3] < 1 ? Math.round(p[3] * 255).toString(16).padStart(2, "0") : "");
@@ -103,11 +105,20 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
         const tcs = getComputedStyle(host);
         let words = tcs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
         // a line cut with "…" in the app is cut the same here, and takes the room left in its row
-        const cut = tcs.textOverflow === "ellipsis" && host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0;
-        if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / host.scrollWidth) - 1)).trimEnd() + "…";
+        // measured on the words, not the box: a " ›" drawn after them (::after, the ticker page's tile labels) widens the
+        // box's scrollWidth while the words still fit, and they were written "三大…" (owner, 2026-12-04)
+        const wr = document.createRange(); wr.selectNodeContents(host);
+        const textW = wr.getBoundingClientRect().width;
+        const cut = tcs.textOverflow === "ellipsis" && host.clientWidth > 0 && textW > host.clientWidth + 1;
+        if (cut) words = words.slice(0, Math.max(1, Math.floor(words.length * host.clientWidth / textW) - 1)).trimEnd() + "…";
         const t: Item = { type: "text", v: scope.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), size: r1(parseFloat(tcs.fontSize) * k) };
         const wt = Number(tcs.fontWeight); if (wt && wt !== 400) t.wt = wt;
         if (/anton/i.test(tcs.fontFamily)) t.font = "display";
+        else if (/silkscreen/i.test(tcs.fontFamily)) t.font = '"ZL Silkscreen", monospace';   // pixel labels (WHY, SELL IF): kept, else Vellum drew them in Plex
+        // a left-set label in a column wider than its words (the thesis rows' WHY / NEXT CHECK / SELL IF): the column's width
+        // is kept, so the values beside it start on one line in Vellum as in the app (owner, 2026-12-04)
+        const gw = glyphs(host)?.width ?? 0, bw = host.getBoundingClientRect().width;
+        if (!cut && host !== scope && /^(start|left)$/.test(tcs.textAlign) && gw > 0 && bw - gw > 6 && getComputedStyle(host.parentElement ?? host).display.includes("flex")) t.w = Math.round(bw * k);
         const col = rgb(tcs.color); if (col) { const nm = named(pal, col); if (nm !== "text") t.color = nm; }
         const ls = parseFloat(tcs.letterSpacing); if (ls) t.ls = r1(ls / parseFloat(tcs.fontSize) * 100) / 100;
         if (cut && host !== scope) t.w = "fill";
@@ -259,7 +270,9 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
             }
             let words = cs.textTransform === "uppercase" ? own.toUpperCase() : own;
             // a line cut with "…" (text-overflow) is drawn as cut: only what fits, so it never runs under its neighbour
-            if (cs.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / n.scrollWidth) - 1)).trimEnd() + "…";
+            // (measured on the words, not the box: a " ›" drawn after them widens scrollWidth while they fit)
+            const ww = glyphs(n)?.width ?? 0;
+            if (cs.textOverflow === "ellipsis" && n.clientWidth > 0 && ww > n.clientWidth + 1) words = words.slice(0, Math.max(1, Math.floor(words.length * n.clientWidth / ww) - 1)).trimEnd() + "…";
             // a number pad's keys are labels, not your numbers: they keep their digits
             const t: Item = { type: "text", v: n.closest(".zl-drw-pad, .zl-pad") ? words : mask(words), ...at(tr), size: r1(size) };
             // right-aligned words (a price, a value, a total at a column's edge) hang from the right, so a column of them
@@ -267,6 +280,7 @@ function block(el: HTMLElement, name: string, kind: string, origin: { x: number;
             if (/^(right|end)$/.test(cs.textAlign) || /^(end|flex-end|right|self-end)$/.test(cs.justifySelf)) { t.g = "tr"; t.dx = Math.max(0, Math.round((br.right - tr.right) * k)); }
             const wt = Number(cs.fontWeight); if (wt && wt !== 400) t.wt = wt;
             if (/anton/i.test(cs.fontFamily)) t.font = "display";
+            else if (/silkscreen/i.test(cs.fontFamily)) t.font = '"ZL Silkscreen", monospace';
             if (col) { const c = named(pal, col); if (c !== "text") t.color = c; }
             const ls = parseFloat(cs.letterSpacing); if (ls) t.ls = r1(ls / parseFloat(cs.fontSize) * 100) / 100;
             const lh = parseFloat(cs.lineHeight); if (lh) t.lh = r1(lh / parseFloat(cs.fontSize));

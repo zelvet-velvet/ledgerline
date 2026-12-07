@@ -6,7 +6,7 @@ import { padPage } from "./pages/amount";
 import type { Frame } from "./router";
 import type { Part, Shot } from "./capture";
 import type { TabId } from "./settings";
-import { h, icon, skeleton, titleText } from "./ui";
+import { h, icon, skeleton, titleText, unstand } from "./ui";
 import { calm, hasSprite, sprite } from "./ui/pixel";
 import { dock, liveTick } from "./ui/c";
 import { morph } from "./ui/morph";
@@ -53,7 +53,27 @@ export class LedgerView extends ItemView {
         this.topTitleEl = h(this.topEl, "div", "zl-top-title");
         this.actsEl = h(this.topEl, "div", "zl-acts");
         this.scrollEl = h(this.appEl, "div", "zl-scroll");
-        this.registerDomEvent(this.scrollEl, "scroll", () => this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36), { passive: true });
+        this.registerDomEvent(this.scrollEl, "scroll", () => this.topEl.toggleClass("is-scrolled", this.sc().scrollTop > 36), { passive: true, capture: true });   // capture: a pinned page's own scroller too
+        // D9 probe (debug log on): a scroll up that no finger made (none down, the last lift over 2 s ago, so no momentum)
+        this.registerDomEvent(this.scrollEl, "touchstart", () => { this.finger = true; }, { passive: true });
+        for (const ev of ["touchend", "touchcancel"] as const) this.registerDomEvent(this.scrollEl, ev, () => { this.finger = false; this.lifted = performance.now(); }, { passive: true });
+        this.registerDomEvent(this.scrollEl, "scroll", () => {
+            const top = this.sc().scrollTop, was = this.lastTop;
+            this.lastTop = top;
+            if (!this.plugin.settings.debugLog || this.finger || performance.now() - this.lifted < 2000 || top >= was - 0.5) return;
+            this.plugin.debug.note(`unasked scroll up ${was.toFixed(1)} -> ${top.toFixed(1)} on ${this.key()}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
+        }, { passive: true, capture: true });
+        // and once a second on a list page: where the last row ends on screen, when that changed (a list that moves with no
+        // scroll at all shows here)
+        let lastEnd = "";
+        this.registerInterval(window.setInterval(() => {
+            if (!this.plugin.settings.debugLog || !this.onList() || this.finger) { lastEnd = ""; return; }
+            const rows = this.scrollEl.querySelectorAll<HTMLElement>("[data-k]"), row = rows[rows.length - 1];
+            if (!row) return;
+            const sb = this.sc().getBoundingClientRect().bottom, end = `last row ${row.dataset.k} ends ${Math.round(row.getBoundingClientRect().bottom - sb)} from the scroller's foot`;
+            if (lastEnd && end !== lastEnd) this.plugin.debug.note(`list moved on ${this.key()}: ${lastEnd} -> ${end}, ${this.probeAt()}, last redraw ${this.redrawAt ? Math.round(performance.now() - this.redrawAt) + "ms ago" : "none"}`);
+            lastEnd = end;
+        }, 1000));
         this.fabEl = h(this.appEl, "div", "zl-fab");
         this.tabsEl = h(this.appEl, "div", "zl-tabs");
         // a turned phone: the dock lines up with the left column of a two-column page (CSS reads --zl-dock-x / --zl-dock-w)
@@ -115,7 +135,9 @@ export class LedgerView extends ItemView {
         const nameOf = (el: HTMLElement) => (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || ([...el.classList].find((c) => c.startsWith("zl-")) ?? "section").replace(/^zl-/, "");
         const kindOf = (el: HTMLElement) => el.querySelector("canvas, svg.zl-chart, .zl-fchart") ? "card" : el.querySelector(".zl-flap, .zl-board") ? "hero" : el.querySelector("button, input") && !el.querySelector(".zl-row") ? "action" : "list";
         const parts: [string, string, HTMLElement][] = [["Top bar", "nav", this.topEl]];
-        for (const c of Array.from(pageEl?.children ?? []) as HTMLElement[]) parts.push([nameOf(c), kindOf(c), c]);
+        // a pinned list page (ui/c.ts pinTop): the parts in its own scroller are the page's parts too
+        const kids = (el: Element | null): HTMLElement[] => Array.from(el?.children ?? []).flatMap((c) => (c.hasClass("zl-pin-body") ? kids(c) : [c as HTMLElement]));
+        for (const c of kids(pageEl)) parts.push([nameOf(c), kindOf(c), c]);
         parts.push(["Dock", "action", this.fabEl], ["Tab bar", "nav", this.tabsEl]);
         const below = stack.length > 1 ? stack[stack.length - 2] : undefined;
         return { appEl: this.appEl, parts, id: idOf(f), name: f.key === "root" ? t(PAGES[tab].label) : f.title || f.key, parent: f.key === "root" ? undefined : idOf(below) };
@@ -215,7 +237,7 @@ export class LedgerView extends ItemView {
         this.plugin.debug.note(`tab tap ${id} (on ${this.router.tab}, depth ${this.router.depth()})`);
         if (id === this.router.tab) {
             if (this.router.popToRoot()) this.move("pop", () => this.draw());
-            else this.scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+            else this.sc().scrollTo({ top: 0, behavior: "smooth" });
             return;
         }
         this.router.setTab(id);
@@ -231,7 +253,7 @@ export class LedgerView extends ItemView {
     private enterT = 0;
     private move(kind: "push" | "pop" | "tab", swap: () => void): void {
         const prev = this.cache.get(this.shown);
-        if (prev) prev.scroll = this.scrollEl.scrollTop;
+        if (prev) prev.scroll = this.sc().scrollTop;
         this.scrollSaved = true;
         this.enter = calm() ? null : kind;
         window.clearTimeout(this.enterT);
@@ -259,11 +281,15 @@ export class LedgerView extends ItemView {
         this.appEl.querySelectorAll(".zl-ghost").forEach((g) => g.remove());
         const g = document.createElement("div");
         g.className = "zl-ghost";
+        if (s.hasClass("is-pin-over")) g.addClass("is-pin-over");   // the copy keeps the fixed line at its foot
         const cs = getComputedStyle(s);
         Object.assign(g.style, { top: `${s.offsetTop}px`, left: `${s.offsetLeft}px`, width: `${s.offsetWidth}px`, height: `${s.offsetHeight}px`, right: "auto", padding: cs.padding, boxSizing: cs.boxSizing });
         const c = pg.cloneNode(true) as HTMLElement;
         c.removeClass("zl-enter");
         c.style.transform = `translateY(${-s.scrollTop}px)`;
+        // a pinned page scrolls inside: its copy's own scroller starts where the page's was
+        const pb = pg.querySelector<HTMLElement>(":scope > .zl-pin-body"), cb = c.querySelector<HTMLElement>(":scope > .zl-pin-body");
+        if (pb && cb && pb.scrollTop) { const t = pb.scrollTop; window.requestAnimationFrame(() => { cb.scrollTop = t; }); cb.scrollTop = t; }
         // a clone keeps no canvas drawing (the big number board, charts): copy each one, or the copy shows holes as it moves
         const from = pg.querySelectorAll("canvas"), to = c.querySelectorAll("canvas");
         to.forEach((cv, i) => { const src = from[i]; if (src?.width && src.height) cv.getContext("2d")?.drawImage(src, 0, 0); });
@@ -337,7 +363,7 @@ export class LedgerView extends ItemView {
         void this.render(this.key());
     }
 
-    onList(): boolean { return /^invest\/(holdings|watch)$/.test(this.key()); }
+    onList(): boolean { return /^invest\/(holdings|watch|zones)$/.test(this.key()); }
 
     // A background quote moved while its market trades: Invest pages redraw so every total and percent follows (rows stay
     // still, only changed numbers flip); chart and holding pages change in place (their quote listeners)
@@ -350,7 +376,7 @@ export class LedgerView extends ItemView {
         // (redrawing them every 5 s re-lit their bars). The others are only marked stale for their next visit.
         // a watchlist row being dragged, a finger on Invest home's chart or marquee (zl-touching): no redraw under the finger (the drop saves the order, and that redraws)
         if (this.scrollEl.querySelector(".zl-qrows.is-reorder, .zl-touching")) { this.cache.forEach((e) => { e.stale = true; }); return; }
-        if (!/^invest\/(root|holdings|watch)$/.test(k)) { if (k.startsWith("invest")) this.cache.forEach((e) => { e.stale = true; }); return; }
+        if (!/^invest\/(root|holdings|watch|zones)$/.test(k)) { if (k.startsWith("invest")) this.cache.forEach((e) => { e.stale = true; }); return; }
         this.cache.forEach((e) => { e.stale = true; });
         liveTick(opening === undefined);
         void this.render(k, true).finally(() => {
@@ -395,10 +421,10 @@ export class LedgerView extends ItemView {
 
     private mount(key: string, e: Entry, restoreScroll: boolean, live = false): void {
         const prev = this.cache.get(this.shown);
-        if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
+        if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.sc().scrollTop;
         this.scrollSaved = false;
         const same = this.shown === key;
-        const keep = this.scrollEl.scrollTop;
+        const keep = this.sc().scrollTop;
         // a redraw of the page on screen (new data, a watchlist add): rows that were already there stay still, only new
         // ones reveal (Design Rules › Motion: nothing re-enters); a row is known by its key (data-k: a ticker row's numbers change
         // with every live price), else its name
@@ -416,7 +442,8 @@ export class LedgerView extends ItemView {
         // a live price on Holdings or Watchlist (#19): the page on screen takes the new numbers in place, the scroller keeps its
         // content (swapping the page threw a long list back to the top on the phone); a page of another shape is swapped
         const cur = this.scrollEl.firstElementChild;
-        if (same && live && !restoreScroll && /^invest\/(holdings|watch)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
+        if (same && live) this.probeScroll(key);
+        if (same && live && !restoreScroll && /^invest\/(holdings|watch|zones)$/.test(key) && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key) {
             // the page's own classes set after it was mounted (is-short) are not the new page's: leave them out of the match
             const short = cur.hasClass("is-short");
             cur.removeClass("is-short");
@@ -428,14 +455,20 @@ export class LedgerView extends ItemView {
         if (same && cur instanceof HTMLElement && cur !== e.out.el && cur.dataset.page === key)
             for (const step of ["is-tight", "is-tighter"]) if (cur.hasClass(step)) e.out.el.addClass(step);
         if (this.scrollEl.firstElementChild !== e.out.el) {
+            unstand(e.out.el);   // the kept parts (flaps, boards) still on the page leaving come into this one
             this.scrollEl.replaceChildren(e.out.el);
             this.animateIn(e.out.el);
         }
         this.scrollEl.toggleClass("is-fit", e.out.el.hasClass("zl-c-stack"));
         this.appEl.toggleClass("is-still", !!e.out.still);
         this.shown = key;
-        this.scrollEl.scrollTop = same && !restoreScroll ? keep : e.scroll;
-        this.topEl.toggleClass("is-scrolled", this.scrollEl.scrollTop > 36);
+        // the same page redrawn: write the scroll back only if it moved. Writing the value it already has is a no-op in
+        // Chromium, but on the iPhone a list at the very bottom (a fractional top, 1116.8) moved up a little on every live
+        // price (D9, owner 2026-12-07: Watchlist TW, only at the bottom, every 5 s)
+        const to = same && !restoreScroll ? keep : e.scroll;
+        const sc = this.sc();
+        if (Math.abs(sc.scrollTop - to) >= 1) sc.scrollTop = to;
+        this.topEl.toggleClass("is-scrolled", sc.scrollTop > 36);
         const acts = e.out.actions ?? [];
         this.setBar(e.out.title, acts.filter((a) => !a.dock), e.out.badge);
         this.setFab(e.out.fab, acts.filter((a) => a.dock));
@@ -458,9 +491,65 @@ export class LedgerView extends ItemView {
             el.removeClass("is-short");
             window.requestAnimationFrame(() => { if (el.isConnected && el.scrollHeight < this.scrollEl.clientHeight * 0.7) el.addClass("is-short"); });
         }
+        this.watchPin();
         if (!this.firstShown) { this.firstShown = true; this.plugin.debug.note(`first page shown ${key}`); }
     }
     private firstShown = false;
+
+    // D9 (owner, 2026-12-04, again 2026-12-07 after d48841b): on the phone a list at the very bottom moves up a little every
+    // 5 s, not seen in desktop Chromium. With the debug log on, a live redraw writes the scroller, the masthead, the dock and
+    // the window before and after, then each change in the next 1.5 s (pixels only, no amounts).
+    // what scrolls the page on screen: a pinned list page's own scroller (ui/c.ts pinTop, upright), else the view's
+    private sc(): HTMLElement {
+        const b = this.scrollEl.querySelector<HTMLElement>(":scope > .zl-page > .zl-pin-body");
+        return b && b.scrollHeight > 0 && getComputedStyle(b).overflowY !== "visible" ? b : this.scrollEl;
+    }
+    // a pinned list page (ui/c.ts pinTop) whose rows overflow gets the fixed line at the foot of its scroller (is-pin-over, on the
+    // view: a live redraw in place takes the page's classes from the page just built). Decided without the line's own effect
+    // (the scroller's bottom padding and the line's 2 px), so it cannot flip back and forth near the edge
+    private pinRO: ResizeObserver | null = null;
+    private watchPin(): void {
+        this.pinRO?.disconnect(); this.pinRO = null;
+        const body = () => this.scrollEl.querySelector<HTMLElement>(":scope > .zl-page.is-pinned > .zl-pin-body");
+        const b = body();
+        if (!b) { this.scrollEl.removeClass("is-pin-over"); return; }
+        const set = () => {
+            const bb = body();
+            if (!bb) return;
+            const on = this.scrollEl.hasClass("is-pin-over"), cs = getComputedStyle(bb);
+            if (cs.overflowY === "visible") { this.scrollEl.removeClass("is-pin-over"); return; }   // turned: no pinned scroller
+            const need = bb.scrollHeight - parseFloat(cs.paddingBottom), room = bb.clientHeight + (on ? 2 : 0);
+            this.scrollEl.toggleClass("is-pin-over", need > room + 1);
+        };
+        this.pinRO = new ResizeObserver(() => set());
+        this.pinRO.observe(b);
+        for (const c of Array.from(b.children)) this.pinRO.observe(c);
+        set();
+    }
+    private finger = false;
+    private lifted = 0;
+    private lastTop = 0;
+    private redrawAt = 0;
+    // the scroller and what sets its room: top (1 decimal), content height, room, the masthead's and the dock's place, the window
+    private probeAt(): string {
+        const s = this.sc(), tb = this.topEl.getBoundingClientRect(), fb = this.fabEl.getBoundingClientRect();
+        return `top ${s.scrollTop.toFixed(1)} h ${s.scrollHeight} room ${s.clientHeight} bar ${Math.round(tb.height)} dock ${Math.round(fb.top)}-${Math.round(fb.bottom)} win ${window.innerHeight}/${Math.round(window.visualViewport?.height ?? 0)}`;
+    }
+    private probeScroll(key: string): void {
+        this.redrawAt = performance.now();
+        if (!this.plugin.settings.debugLog) return;
+        const at = () => this.probeAt();
+        const t0 = performance.now(), out = [`live ${key} before: ${at()}`];
+        queueMicrotask(() => out.push(`after mount: ${at()}`));
+        let last = "";
+        const step = () => {
+            const now = at();
+            if (now !== last) { out.push(`+${Math.round(performance.now() - t0)}ms ${now}`); last = now; }
+            if (performance.now() - t0 < 1500) window.requestAnimationFrame(step);
+            else this.plugin.debug.note(out.join(" | "));
+        };
+        window.requestAnimationFrame(step);
+    }
 
     // A one-screen page must never scroll (Design Rules, Room). Phones differ by a few px, so after it is drawn: if it is taller
     // than the room, tighten its spacing one step at a time (gaps, then row padding) until it fits; only past the last step does
@@ -482,7 +571,7 @@ export class LedgerView extends ItemView {
 
     private mountSkeleton(key: string): void {
         const prev = this.cache.get(this.shown);
-        if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.scrollEl.scrollTop;
+        if (prev && this.shown !== key && !this.scrollSaved) prev.scroll = this.sc().scrollTop;
         this.scrollSaved = false;
         const f = this.router.top();
         const def = PAGES[this.router.tab];
@@ -540,6 +629,7 @@ export class LedgerView extends ItemView {
                 if (a.pressed !== undefined) b.setAttribute("aria-pressed", String(a.pressed));
                 if (a.icon) { if (hasSprite(a.icon)) sprite(b, a.icon); else icon(b, a.icon); }
                 if (a.text) h(b, "span", "", a.text);
+                if (a.count) h(b, "span", "zl-btn-n", String(Math.min(99, a.count)));
                 b.addEventListener("click", (ev) => { ev.preventDefault(); this.plugin.debug.note(`action ${a.label}`); a.onTap(); });
             }
             if (first && this.router.tab === "log") {   // settings only on Log's first page (owner, 2026-11-03)
