@@ -118,15 +118,16 @@ export const planPage = (x: X): PageOut => {
         pic(b);
         b.addEventListener("click", (e) => { e.preventDefault(); go(); });
     };
-    card(t("znLink"), String(at.length), t("plAtBatch"), at.length > 0, [at.length ? at.map((q) => q.tk).join(" · ") : t("plNoneAt"), t("plPlanned", { n: zs.length })],
-        (b) => cells(b, zs.map((q) => (q.zone.kind === "batch" ? "hot" : q.zone.kind === "under" ? "on" : "off"))), () => ctx.push({ key: "zones", title: t("znTitle") }));
+    // the columns: THESES | ZONES, RULES | MIX (you, 2026-12-07: the two columns swapped)
     card(t("thsLink"), String(due.length), t("plCheckDue"), due.length > 0, [due[0] ? t("plCheckOn", { tk: due[0].tk, d: shortDate(due[0].th!.check) }) : t("plNoCheck"), missing.length ? t("plNotWritten", { n: missing.length }) : t("plAllWritten")],
         (b) => cells(b, ths.map((q) => (q.st === "due" || q.st === "soon" ? "hot" : q.th && q.th.expect ? "on" : "off"))), () => ctx.push({ key: "theses", title: t("thsTitle") }));
-    card(t("iMixLink"), mb.left !== null ? num(mb.left) : "-", t("plToBuy"), false, [t("plCashWait", { n: num(x.cash) }), drift && Math.abs(drift.drift) >= 1 ? t("plDrift", { b: drift.label, n: Math.abs(Math.round(drift.drift)), w: drift.drift > 0 ? t("plOver") : t("plUnder") }) : t("plOnTarget")],
-        (b) => { for (const k of x.P.buckets.slice(0, 3)) meter(b, k.pct, Math.abs(k.drift) > x.P.threshold, k.target); }, () => ctx.push({ key: "mix", title: t("iMixT") }), (mb.left ?? 0) >= 10000);
+    card(t("znLink"), String(at.length), t("plAtBatch"), at.length > 0, [at.length ? at.map((q) => q.tk).join(" · ") : t("plNoneAt"), t("plPlanned", { n: zs.length })],
+        (b) => cells(b, zs.map((q) => (q.zone.kind === "batch" ? "hot" : q.zone.kind === "under" ? "on" : "off"))), () => ctx.push({ key: "zones", title: t("znTitle") }));
     const tr = themeRows(x), worst = [...tr].sort((a, b) => b.used - a.used)[0];
     card(t("iRules"), String(broken.length), t("plBroken"), broken.length > 0, [broken[0]?.k ?? t("iRulesOk"), worst ? t("plThemeUsed", { th: worst.name, n: worst.used }) : t("plCapIs", { n: num(x.cap) })],
         (b) => meter(b, worst ? worst.used : 0, !!worst && worst.used > 100, 100), () => ctx.push({ key: "rules", title: t("iRules") }));
+    card(t("iMixLink"), mb.left !== null ? num(mb.left) : "-", t("plToBuy"), false, [t("plCashWait", { n: num(x.cash) }), drift && Math.abs(drift.drift) >= 1 ? t("plDrift", { b: drift.label, n: Math.abs(Math.round(drift.drift)), w: drift.drift > 0 ? t("plOver") : t("plUnder") }) : t("plOnTarget")],
+        (b) => { for (const k of x.P.buckets.slice(0, 3)) meter(b, k.pct, Math.abs(k.drift) > x.P.threshold, k.target); }, () => ctx.push({ key: "mix", title: t("iMixT") }), (mb.left ?? 0) >= 10000);
     return { title, el, fab: { icon: "plus", text: t("iTrade").toUpperCase(), label: t("iTrade"), onTap: () => x.buy(undefined, el) } };
 };
 
