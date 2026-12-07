@@ -1720,3 +1720,5 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
 .zl-page.zl-pl > .zl-pl-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
 .zl-app .zl-pl-grid > button.zl-pl-card { aspect-ratio: auto; min-height: 0; }
 .zl-pl-nh { justify-content: space-between; align-items: flex-end; } .zl-pl-nh > .zl-pl-nn { order: 2; } .zl-pl-nh > .zl-pl-nk { padding-bottom: 4px; }
+/* PLAN cards: the number and its unit on the right, as the head's count (you, 2026-12-07) */
+.zl-pl-card > .zl-pl-v, .zl-pl-card > .zl-pl-u { align-self: flex-end; text-align: right; }
