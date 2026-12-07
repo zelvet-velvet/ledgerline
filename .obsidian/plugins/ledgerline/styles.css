@@ -1974,6 +1974,12 @@ body.zl-calm .zl-lastp.is-loading .zl-flap .t, body.zl-calm .zl-lastp.is-loading
     /* Watchlist: the line over the rows is the top's own bottom edge, where the rows' top line was, so it stays put too */
     .zl-app .zl-page.is-pinned > .zl-wtop:not(.zl-zn-top) { padding-bottom: 10px; border-bottom: 2px solid var(--zl-text); margin-bottom: -20px; }
     .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-c-group:first-child > .zl-figs:first-child { border-top: 0; }
+    /* and a fixed line at the foot when the rows overflow (owner, 2026-12-07), as the top's: the rows run under both edges.
+       Watchlist's rows run to the line (their own last line then goes, or it would double); Buy zones ends in a text, kept
+       16 px off the line. A short list has no fixed line: it ends with its own */
+    .zl-app :is(.zl-scroll, .zl-ghost).is-pin-over > .zl-page.is-pinned::after { content: ""; flex: none; height: 2px; margin-top: -20px; background: var(--zl-text); }
+    .zl-app :is(.zl-scroll, .zl-ghost).is-pin-over > .zl-page.is-pinned > .zl-pin-body:has(> .zl-c-group:last-child > .zl-qrows:last-child) { padding-bottom: 0; }
+    .zl-app :is(.zl-scroll, .zl-ghost).is-pin-over > .zl-page.is-pinned > .zl-pin-body > .zl-c-group:last-child > .zl-qrows:last-child > .zl-qrow:last-child { border-bottom-color: transparent; }
     .zl-app .zl-page.is-pinned > .zl-pin-body > .zl-zns { margin-top: 0; }
     .zl-app .zl-page.is-pinned:has(> .zl-pin-body > .zl-zns:first-child) > .zl-wtop { margin-bottom: -24px; }
 }
