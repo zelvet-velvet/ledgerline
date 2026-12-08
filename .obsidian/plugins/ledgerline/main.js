@@ -11668,7 +11668,7 @@ var prefs = (x) => {
 };
 var keep2 = (x) => x.ctx.app.saveLocalStorage(KEY3, PREFS);
 var MON7 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-function buyHold(ld, an, anT, anS, buys, nb, last) {
+function buyHold(ld, area, an, anT, anS, buys, nb, last) {
   let timer2 = 0, start = null, on = null, was = null;
   const near = (cx) => {
     const r = ld.getBoundingClientRect(), v = (cx - r.left) / Math.max(1, r.width) * 100;
@@ -11697,8 +11697,10 @@ function buyHold(ld, an, anT, anS, buys, nb, last) {
     ld.removeClass("is-held");
     was = null;
   };
-  ld.addEventListener("pointerdown", (e) => {
+  const on2 = (k, f) => area.forEach((a) => a.addEventListener(k, f));
+  on2("pointerdown", (e) => {
     if (e.button > 0) return;
+    const tgt = e.currentTarget;
     start = { x: e.clientX, y: e.clientY };
     const id = e.pointerId;
     window.clearTimeout(timer2);
@@ -11709,27 +11711,30 @@ function buyHold(ld, an, anT, anS, buys, nb, last) {
       an.addClass("is-buy");
       ld.addClass("is-held");
       try {
-        ld.setPointerCapture(id);
+        tgt.setPointerCapture(id);
       } catch {
       }
       show(near(start.x));
     }, 350);
   });
-  ld.addEventListener("pointermove", (e) => {
+  on2("pointermove", (e) => {
     if (was) {
       show(near(e.clientX));
       return;
     }
-    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) {
       window.clearTimeout(timer2);
       start = null;
     }
   });
-  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) ld.addEventListener(k, end);
-  ld.addEventListener("touchmove", (e) => {
-    if (was) e.preventDefault();
-  }, { passive: false });
-  ld.addEventListener("contextmenu", (e) => e.preventDefault());
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) on2(k, end);
+  for (const a of area) {
+    a.addEventListener("touchmove", (e) => {
+      if (was) e.preventDefault();
+    }, { passive: false });
+    a.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+    a.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
 }
 var one = (n) => `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(1)}%`;
 var tagOf = (z) => (z.kind === "batch" ? t("znBatch", { n: z.n }) : t(z.kind === "under" ? "znUnder" : z.kind === "over" ? "znOver" : z.kind === "wait" ? "znWait" : "znNoPrice")).toUpperCase();
@@ -11792,7 +11797,7 @@ var card = (x, parent, r) => {
     const q = L2.keys.find((v) => v.k === k);
     put("zl-zn-k" + (q ? "" : " is-off"), q?.at ?? 0, k);
   }
-  if (buys.length) buyHold(ld, an, anT, anS, buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L2.pos(q.p)), x: L2.pos(q.p) })), z.batches.length, last);
+  const bl = buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L2.pos(q.p)), x: L2.pos(q.p) }));
   const g = h(bd, "div", "zl-zn-cols");
   const col = (k, v, st, cls = "") => {
     const e = h(g, "div", "zl-zn-col" + cls), mm = multiple(z, v), d = fromNow(v, last);
@@ -11803,6 +11808,7 @@ var card = (x, parent, r) => {
   };
   [...s2.rows].reverse().forEach((q) => col(`B${q.n}`, q.at, q.bought ? t("znGot", { p: planPrice(q.bought.p) }) : q === nx ? t("znNext") : t("znWaiting"), (last && last <= q.at ? " is-hit" : "") + (q.bought ? " is-got" : q === nx ? " is-next" : "")));
   if (z.cap) col("CAP", z.cap, t("znLimit"));
+  if (bl.length) buyHold(ld, [ld, g], an, anT, anS, bl, z.batches.length, last);
   if (tm) {
     const e = h(bd, "div", "zl-zn-th"), others = tm.tickers.filter((q) => q !== tk.toUpperCase());
     h(e, "span", "zl-zn-tag is-theme", tm.name.toUpperCase());
@@ -15770,7 +15776,7 @@ var LedgerlinePlugin = class extends import_obsidian21.Plugin {
     this.registerInterval(window.setInterval(() => {
       void this.alerts.tick();
     }, 60 * 1e3));
-    this.debug.note(`plugin load ${this.manifest.version} built ${"on b0c1927, 2026-12-08T02:03Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
+    this.debug.note(`plugin load ${this.manifest.version} built ${"on e0f815b, 2026-12-08T02:46Z"} (${import_obsidian21.Platform.isMobile ? "mobile" : "desktop"})`);
     this.registerView(VIEW_TYPE, (leaf) => new LedgerView(leaf, this));
     this.addRibbonIcon("wallet", t("open"), () => {
       void this.activate(false);

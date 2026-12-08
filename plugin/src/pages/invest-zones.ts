@@ -38,7 +38,7 @@ const keep = (x: X) => x.ctx.app.saveLocalStorage(KEY, PREFS);
 
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 type Buy = { p: number; date: string; shares: number; n: number; el: HTMLElement; x: number };
-function buyHold(ld: HTMLElement, an: HTMLElement, anT: HTMLElement, anS: HTMLElement, buys: Buy[], nb: number, last: number | null): void {
+function buyHold(ld: HTMLElement, area: HTMLElement[], an: HTMLElement, anT: HTMLElement, anS: HTMLElement, buys: Buy[], nb: number, last: number | null): void {
     let timer = 0, start: { x: number; y: number } | null = null, on: Buy | null = null, was: { t: string; s: string; at: boolean } | null = null;
     const near = (cx: number): Buy => {
         const r = ld.getBoundingClientRect(), v = ((cx - r.left) / Math.max(1, r.width)) * 100;
@@ -58,8 +58,11 @@ function buyHold(ld: HTMLElement, an: HTMLElement, anT: HTMLElement, anS: HTMLEl
         on?.el.removeClass("is-on"); on = null;
         anT.setText(was.t); anS.setText(was.s); an.toggleClass("is-at", was.at); an.removeClass("is-buy"); ld.removeClass("is-held"); was = null;
     };
-    ld.addEventListener("pointerdown", (e) => {
+    // the hold can start on the bar or on the prices under it (you, 2026-12-08: the bar alone was too small to hit)
+    const on2 = (k: string, f: (e: PointerEvent) => void) => area.forEach((a) => a.addEventListener(k, f as EventListener));
+    on2("pointerdown", (e) => {
         if (e.button > 0) return;
+        const tgt = e.currentTarget as HTMLElement;
         start = { x: e.clientX, y: e.clientY };
         const id = e.pointerId;
         window.clearTimeout(timer);
@@ -67,17 +70,23 @@ function buyHold(ld: HTMLElement, an: HTMLElement, anT: HTMLElement, anS: HTMLEl
             if (!start) return;
             was = { t: anT.getText(), s: anS.getText(), at: an.hasClass("is-at") };
             an.removeClass("is-at"); an.addClass("is-buy"); ld.addClass("is-held");
-            try { ld.setPointerCapture(id); } catch { /* the finger is already gone */ }
+            try { tgt.setPointerCapture(id); } catch { /* the finger is already gone */ }
             show(near(start.x));
         }, 350);
     });
-    ld.addEventListener("pointermove", (e) => {
+    on2("pointermove", (e) => {
         if (was) { show(near(e.clientX)); return; }
-        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { window.clearTimeout(timer); start = null; }   // a scroll, not a hold
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { window.clearTimeout(timer); start = null; }   // a scroll, not a hold
     });
-    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) ld.addEventListener(k, end);
-    ld.addEventListener("touchmove", (e) => { if (was) e.preventDefault(); }, { passive: false });   // held: the page does not scroll
-    ld.addEventListener("contextmenu", (e) => e.preventDefault());
+    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) on2(k, end);
+    for (const a of area) {
+        a.addEventListener("touchmove", (e) => { if (was) e.preventDefault(); }, { passive: false });   // held: the page does not scroll
+        // Obsidian mobile turns a still 0.8 s touch into a contextmenu event and buzzes (vibrate 200) when it is cancelled:
+        // the second tick you felt while holding (2026-12-08). Its listener is on the window: the touch stops here. Passive,
+        // so a swipe still scrolls.
+        a.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+        a.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
 }
 
 const one = (n: number): string => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
@@ -140,7 +149,7 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     // the buys (Vellum "Zones · option buys hold", picked 2026-12-07): a thin dashed line at each buy's price; held 0.35 s,
     // the buy nearest the finger turns loud and the answer line above reads it out (B1 · 10 @ 1,290 · OCT 15 · +7.4%), where the
     // thumb does not cover it; a drag snaps from buy to buy with a tick, letting go puts the answer back. No buys, no hold.
-    if (buys.length) buyHold(ld, an, anT, anS, buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L.pos(q.p)), x: L.pos(q.p) })), z.batches.length, last);
+    const bl = buys.map((q, i) => ({ ...q, n: i + 1, el: put("zl-zn-bl", L.pos(q.p)), x: L.pos(q.p) }));
 
     // each price once: its multiple, how far it is and its state
     const g = h(bd, "div", "zl-zn-cols");
@@ -152,6 +161,7 @@ const card = (x: X, parent: HTMLElement, r: Row): HTMLElement => {
     };
     [...s.rows].reverse().forEach((q) => col(`B${q.n}`, q.at, q.bought ? t("znGot", { p: planPrice(q.bought.p) }) : q === nx ? t("znNext") : t("znWaiting"), (last && last <= q.at ? " is-hit" : "") + (q.bought ? " is-got" : q === nx ? " is-next" : "")));
     if (z.cap) col("CAP", z.cap, t("znLimit"));
+    if (bl.length) buyHold(ld, [ld, g], an, anT, anS, bl, z.batches.length, last);
 
     if (tm) {   // the theme: its tag, and the tickers it shares one cap with
         const e = h(bd, "div", "zl-zn-th"), others = tm.tickers.filter((q) => q !== tk.toUpperCase());
